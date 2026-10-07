@@ -1,0 +1,70 @@
+# [Titre du projet]
+
+> INFO4900 – Réalité virtuelle et technologies immersives · Université de Moncton
+> Application VR pour **Meta Quest 3** (Unity + OpenXR)
+
+## Membres et rôles
+
+| Membre | GitHub | Rôle principal |
+|---|---|---|
+| | @ | Gestionnaire de projet et intégration |
+| | @ | Responsable des interactions VR |
+| | @ | Responsable locomotion, ergonomie et interface |
+| | @ | Responsable environnement et systèmes |
+| | @ | Responsable tests, build et performance |
+
+## Objectif
+
+_À compléter._
+
+## Scénario d'utilisation
+
+_À compléter : que fait l'utilisateur du début à la fin?_
+
+## Fonctionnalités
+
+| # | Exigence | Implémentation | État |
+|---|---|---|---|
+| 1 | Environnement immersif | | ⬜ |
+| 2 | Locomotion | | ⬜ |
+| 3 | Interactions VR (≥ 3) | | ⬜ |
+| 4 | Retour utilisateur | | ⬜ |
+| 5 | Interface immersive | | ⬜ |
+| 6 | Gestion des états | | ⬜ |
+| 7 | Fonctionnalité avancée | | ⬜ |
+| 8 | Stabilité sur Quest 3 | | ⬜ |
+| 9 | Performance (72 Hz) | | ⬜ |
+
+## Environnement technique
+
+- **Unity** : `version à préciser`
+- **XR** : OpenXR + Meta XR / XR Interaction Toolkit `versions à préciser`
+- **Cible** : Meta Quest 3 (Android)
+
+## Ouvrir et construire le projet
+
+1. Installer Git LFS : `git lfs install`
+2. Cloner : `git clone <url>`
+3. Ouvrir le dossier avec Unity Hub (version ci-dessus, module Android).
+4. File → Build Settings → Android → Switch Platform.
+5. Brancher le Quest (mode développeur) → Build And Run.
+
+## Architecture
+
+_Schéma dans `docs/architecture/`. Résumé des scènes, prefabs et scripts principaux._
+
+## Choix techniques importants
+
+_À compléter._
+
+## Limitations connues
+
+_À compléter._
+
+## Livrables
+
+- Build final : voir [Releases](../../releases)
+- Vidéo de démonstration : _lien_
+- Crédits : [CREDITS.md](CREDITS.md)
+- Utilisation de l'IA : [docs/AI_USAGE.md](docs/AI_USAGE.md)
+- Réunions : [docs/meetings/](docs/meetings/)
