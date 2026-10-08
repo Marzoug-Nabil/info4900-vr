@@ -5,13 +5,17 @@
 
 ## Membres et rôles
 
-| Membre | GitHub | Rôle principal |
-|---|---|---|
-| | @ | Gestionnaire de projet et intégration |
-| | @ | Responsable des interactions VR |
-| | @ | Responsable locomotion, ergonomie et interface |
-| | @ | Responsable environnement et systèmes |
-| | @ | Responsable tests, build et performance |
+| Membre | GitHub | Rôle principal | Rôle secondaire |
+|---|---|---|---|
+| | [@nono5822](https://github.com/nono5822) | Gestionnaire de projet et intégration | _à confirmer_ |
+| Nabil Marzoug | [@Marzoug-Nabil](https://github.com/Marzoug-Nabil) | Responsable des interactions VR | _à confirmer_ |
+| | [@hendrybe21](https://github.com/hendrybe21) | Responsable locomotion, ergonomie et interface | _à confirmer_ |
+
+Rôles non attribués (à répartir à la réunion du 9 octobre) :
+- Responsable environnement et systèmes
+- Responsable tests, build et performance
+
+Détail des responsabilités : [docs/ROLES.md](docs/ROLES.md)
 
 ## Objectif
 
