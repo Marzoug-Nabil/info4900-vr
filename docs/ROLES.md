@@ -1,15 +1,18 @@
 # Rôles et responsabilités
 
 Chaque membre a un rôle principal, mais **tout le monde code** et doit comprendre l'ensemble du projet.
-Statut : proposition, à confirmer à la réunion du 9 octobre 2026.
+Statut : proposition, à confirmer en réunion.
 
 | Rôle | Responsable | En une phrase |
 |---|---|---|
 | Gestion de projet et intégration | @nono5822 | Organise l'équipe et assemble le travail de tous |
-| Interactions VR | @Marzoug-Nabil | Ce que l'utilisateur touche et utilise |
+| Interactions VR | @issatobinord-ux | Ce que l'utilisateur touche et utilise |
 | Locomotion, ergonomie et interface | @hendrybe21 | Comment l'utilisateur se déplace et lit les menus |
-| Environnement et systèmes | _à confirmer_ | Le monde 3D et la logique de l'application |
-| Tests, build et performance | _à confirmer_ | L'application fonctionne bien sur le Quest 3 |
+| Environnement et systèmes | @Marzoug-Nabil | Le monde 3D et la logique de l'application |
+| Tests, build et performance | @Marzoug-Nabil (secondaire) | L'application fonctionne bien sur le Quest 3 |
+
+Équipe de 4 pour 5 rôles : le rôle « Tests, build et performance » est porté en secondaire,
+et chaque membre teste aussi ses propres fonctionnalités sur le casque.
 
 ---
 
