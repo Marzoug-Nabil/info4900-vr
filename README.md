@@ -9,10 +9,11 @@
 |---|---|---|---|
 | Noah Léger-Andrade | [@nono5822](https://github.com/nono5822) | Gestionnaire de projet et intégration | _à confirmer_ |
 | Issa TOBINORD | [@issatobinord-ux](https://github.com/issatobinord-ux) | Responsable des interactions VR | _à confirmer_ |
-| Aaron Rakotoarimanana | [@hendrybe21](https://github.com/hendrybe21) | Responsable locomotion, ergonomie et interface | _à confirmer_ |
-| Nabil Marzoug | [@Marzoug-Nabil](https://github.com/Marzoug-Nabil) | Responsable environnement et systèmes | Tests, build et performance |
+| Aaron Rakotoarimanana | [@hendrybe21](https://github.com/hendrybe21) | Responsable locomotion, ergonomie, interface et scènes | _à confirmer_ |
+| Nabil Marzoug | [@Marzoug-Nabil](https://github.com/Marzoug-Nabil) | Responsable systèmes et logique du jeu | Tests, build et performance |
+| Ayoube | _à compléter_ | Responsable environnement visuel et sonore | _à confirmer_ |
 
-> Répartition proposée, à confirmer en réunion. Le rôle « Tests, build et performance » est porté en secondaire ; chaque membre teste aussi ses propres fonctionnalités sur le Quest.
+> Le rôle « Tests, build et performance » est porté en secondaire ; chaque membre teste aussi ses propres fonctionnalités sur le Quest. Vue d'ensemble du projet : [AGENTS.md](AGENTS.md).
 
 Détail des responsabilités : [docs/ROLES.md](docs/ROLES.md)
 
@@ -45,6 +46,8 @@ _À compléter : que fait l'utilisateur du début à la fin?_
 - **Cible** : Meta Quest 3 (Android)
 
 ## Ouvrir et construire le projet
+
+> **Première fois avec Unity ou Git ?** Suivre le [guide débutant](docs/GUIDE_DEBUTANT.md).
 
 1. Installer Git LFS : `git lfs install`
 2. Cloner : `git clone <url>`

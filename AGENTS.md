@@ -1,0 +1,169 @@
+# AGENTS.md
+
+Point de départ pour comprendre le projet, que tu sois un membre de l'équipe ou un assistant IA.
+Lis ce fichier en premier. Les détails sont dans les documents listés à la section 3.
+
+---
+
+## 1. Le projet
+
+- **Cours :** INFO4900 – Réalité virtuelle et technologies immersives, Université de Moncton.
+- **Jeu :** *Aventure de pêche*, une application VR pour le **Meta Quest 3**.
+- **Équipe :** Noah (gestion de projet et intégration), Issa, Aaron, Nabil, Ayoube.
+
+### Déroulement du jeu
+
+| Scène | Fichier | Contenu |
+|---|---|---|
+| 1. Sur le bateau | `Assets/_Projet/Scenes/01_Bateau.unity` | Tutoriel (bouger, ramasser), pêche à la canne ou à l'arc jusqu'à un objectif de poissons. Un bateau arrive, prend les poissons et donne une combinaison de plongée. |
+| 2. Sous l'eau | `Assets/_Projet/Scenes/02_SousLeau.unity` | Attraper des poissons avec les mains, un filet ou un harpon. Victoire quand la quantité est atteinte. |
+
+### Jalons
+
+| Jalon | Date |
+|---|---|
+| 1. Cadrage | 2026-11-13 |
+| 2. Prototype XR | 2026-11-20 |
+| 3. Développement principal | 2026-11-27 |
+| 4. Intégration et validation | en continu |
+| 5. Version finale | 2026-12-04 |
+
+### Qui fait quoi (Jalon 2)
+
+| Membre | Tâche | Dossier de prefabs |
+|---|---|---|
+| Issa | Système d'eau | `Prefabs/Eau/` |
+| Aaron | Bateau, points clés, **intégration des vraies scènes** | `Prefabs/Bateau/`, `Scenes/` |
+| Noah | Objets du joueur : canne, arc, filet, harpon | `Prefabs/Objets/` |
+| Nabil | Poissons : modèles, comportement, hitbox | `Prefabs/Poissons/` |
+| Ayoube | Décor (ciel, arrière-plan), effets sonores | `Prefabs/Decor/`, `Audio/` |
+
+---
+
+## 2. Technique
+
+| Élément | Version |
+|---|---|
+| Unity | **6000.3.25f1** (ne pas changer de version) |
+| Rendu | URP 17.3 |
+| XR | OpenXR + XR Interaction Toolkit **3.5.1**, XR Hands |
+| Entrées | Input System 1.20 |
+| Cible | Android (Meta Quest 3), 72 Hz |
+
+- Les matériaux doivent utiliser **URP** (`Universal Render Pipeline/Lit` ou `Unlit`). Un matériau Standard apparaît rose.
+- XRI 3 : les interactables sont dans `UnityEngine.XR.Interaction.Toolkit.Interactables` et les interactors dans `...Interactors`.
+- Sous Linux, Quest Link ne fonctionne pas : pour tester, il faut faire un build Android (*Build And Run*).
+
+---
+
+## 3. Où trouver quoi
+
+### Documents
+
+| Fichier | Contenu |
+|---|---|
+| `AGENTS.md` | Ce fichier : vue d'ensemble (lu automatiquement par les assistants IA ; `CLAUDE.md` pointe ici) |
+| `README.md` | Présentation officielle du projet (livrable du cours) |
+| `docs/GUIDE_DEBUTANT.md` | Installation, travail quotidien, Asset Store, tests dans le casque, problèmes fréquents |
+| `docs/STRUCTURE.md` | Arborescence des dossiers, règles Git, conventions de noms |
+| `docs/ROLES.md` | Rôle de chaque membre et responsabilités détaillées |
+| `docs/meetings/` | Comptes rendus de réunion (`TEMPLATE.md` comme modèle) |
+| `docs/architecture/` | Schémas d'architecture |
+| `docs/AI_USAGE.md` | **Registre obligatoire** de chaque utilisation importante de l'IA |
+| `CREDITS.md` | **Registre obligatoire** de chaque ressource externe (modèles, sons, code…) |
+
+### Dossiers Unity
+
+```
+Assets/
+├── _Projet/            ← le jeu final
+│   ├── Scenes/         ← 01_Bateau, 02_SousLeau (Aaron seulement)
+│   ├── Prefabs/<Catégorie>/
+│   ├── Scripts/        ← scripts du jeu (Objets/ = canne, arc, flèche)
+│   ├── Materials/  Models/  Audio/
+├── _Dev/<Nom>/         ← scène de test perso de chaque membre (<Nom>_Test.unity)
+├── ThirdParty/         ← assets externes (à privilégier pour les nouveaux packs)
+├── Free medieval weapons/  ← pack Asset Store (modèles de l'arc et des flèches)
+└── Samples/, VRTemplateAssets/, XR/, XRI/, Settings/, TextMesh Pro/  ← template VR, ne pas modifier
+```
+
+### Code existant
+
+| Fichier | Rôle |
+|---|---|
+| `_Projet/Scripts/Objets/CanneAPeche.cs` | Canne : tige qui plie, lancer avec la gâchette, moulinet à tourner avec l'autre main |
+| `_Projet/Scripts/Objets/Arc.cs` | Arc : encoche, tension de la corde, tir |
+| `_Projet/Scripts/Objets/Fleche.cs` | Flèche : vol, se plante dans les surfaces |
+| `_Projet/Scripts/Haptique.cs` | Vibration des manettes |
+| `_Dev/Noah/Editor/CreerObjetsNoah.cs` | Menu **Outils → Noah** : regénère les prefabs `CanneAPeche`, `Arc` et `Fleche` |
+
+> Les prefabs `CanneAPeche`, `Arc` et `Fleche` sont **générés** par le menu *Outils → Noah*. Pour les modifier, change `CreerObjetsNoah.cs`, pas le prefab : sinon le prochain lancement du menu écrase tes changements.
+
+---
+
+## 4. Façon de travailler
+
+1. Chacun travaille dans **sa scène de test** : `Assets/_Dev/<Nom>/<Nom>_Test.unity`.
+2. Ce qui marche devient un **prefab** dans `Assets/_Projet/Prefabs/<Catégorie>/`.
+3. **Seul Aaron modifie les vraies scènes**, en y plaçant les prefabs.
+4. Si tu modifies `ProjectSettings/` (tags, layers, physique) ou `Packages/` (ajout d'un package), **préviens le groupe**.
+
+### Conventions
+- Noms en **français**, en PascalCase : `CanneAPeche.cs`, `PoissonComportement.cs`, `Fleche.prefab`.
+- Un script par fichier, et le nom de la classe = le nom du fichier.
+- Commentaires courts en français.
+
+---
+
+## 5. Sauvegarder son travail (Git)
+
+Tout le monde travaille sur la branche `main`.
+
+**Avant de commencer :**
+```bash
+git pull
+```
+
+**Pour envoyer son travail :**
+1. Dans Unity : **Ctrl+S**, puis **File → Save Project**. Vérifier qu'il n'y a **aucune erreur rouge** dans la Console.
+2. Dans le terminal :
+   ```bash
+   git status
+   ```
+3. Si `ProjectSettings/ProjectSettings.asset` ou `ProjectSettings/UnityConnectSettings.asset` apparaissent alors que tu n'as changé **aucun réglage** (Unity les modifie tout seul après un build), annule-les :
+   ```bash
+   git restore ProjectSettings/ProjectSettings.asset ProjectSettings/UnityConnectSettings.asset
+   ```
+4. Envoyer :
+   ```bash
+   git add -A
+   git commit -m "ce que j'ai fait"
+   git pull
+   git push
+   ```
+
+**À savoir :**
+- Chaque fichier de `Assets/` a un **`.meta`**, qui contient son identifiant. Il faut **toujours l'envoyer avec le fichier**, sinon les références cassent chez les autres. `git add -A` s'en occupe.
+- Les gros fichiers (`.fbx`, `.png`, `.wav`…) passent par **Git LFS**. Il faut avoir fait `git lfs install` une fois.
+- Ne jamais envoyer `Library/`, `Temp/`, `Logs/`, `Builds/` ni les `.apk`. Le `.gitignore` les bloque déjà.
+- Si `git pull` affiche **CONFLICT** : faire `git merge --abort`, puis demander à Noah.
+
+### Ajouter un asset externe (Asset Store, etc.)
+1. Importer seulement ce qui sert. Mettre de préférence le pack dans `Assets/ThirdParty/<NomDuPack>/`, en le déplaçant **dans Unity**.
+2. Si c'est rose : *Window → Rendering → Render Pipeline Converter → Material Upgrade*.
+3. Ajouter une ligne dans `CREDITS.md`.
+4. Envoyer le pack **avec tous ses `.meta`**.
+
+---
+
+## 6. Règles pour les assistants IA
+
+- **Lire ce fichier et `docs/STRUCTURE.md`** avant de modifier le projet.
+- **Ne pas écrire à la main les fichiers `.unity`, `.prefab` ou `.asset`**, sauf pour un changement trivial. Pour créer ou modifier des objets, écrire un **script d'éditeur** (dans un dossier `Editor/`) que l'utilisateur lance depuis un menu Unity. Exemple : `_Dev/Noah/Editor/CreerObjetsNoah.cs`.
+- **Ne pas déplacer, renommer ou supprimer un fichier de `Assets/` sans son `.meta`.**
+- Rester dans le dossier du membre qui demande. Ne pas toucher aux dossiers des autres ni aux vraies scènes, sauf si c'est demandé explicitement.
+- Ne pas modifier le template VR (`Samples/`, `VRTemplateAssets/`, `XR/`, `XRI/`), ni la version de Unity ou des packages, sans accord du groupe.
+- Le code doit compiler pour **Android / Quest 3**. Penser à la performance : peu de polygones, pas de traitement lourd dans `Update`.
+- **Ne pas faire de commit ni de push sans que l'utilisateur le demande.**
+- Après une contribution importante, rappeler à l'utilisateur de l'ajouter dans `docs/AI_USAGE.md` (exigence du cours).
+- Répondre en **français**.

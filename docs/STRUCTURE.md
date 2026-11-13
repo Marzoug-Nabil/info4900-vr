@@ -51,7 +51,7 @@ Les autres dossiers (`Samples`, `VRTemplateAssets`, `XR`, `XRI`, `TextMesh Pro`,
 
 ## Règles Git
 
-On travaille tous sur `main`.
+On travaille tous sur `main`. Étapes détaillées pour envoyer son travail : [guide débutant](GUIDE_DEBUTANT.md#2-chaque-fois-que-tu-travailles).
 
 1. **`git pull`** avant de commencer.
 2. On pousse **seulement du code qui compile** (aucune erreur rouge dans la console Unity).
