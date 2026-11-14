@@ -6,8 +6,8 @@ using UnityEngine.XR.Interaction.Toolkit.Interactors;
 /// <summary>
 /// Canne à pêche.
 /// - Grip sur le manche : prendre la canne.
-/// - Gâchette enfoncée : le doigt bloque la ligne. Faire le geste de lancer et RELÂCHER la gâchette
-///   pendant le mouvement vers l'avant : la ligne part.
+/// - Lancer : ramener la canne vers l'arrière puis la fouetter vers l'avant. La ligne part toute seule
+///   juste après le moment le plus rapide du mouvement vers l'avant (pas de bouton).
 /// - Autre main : grip sur la manivelle du moulinet et faire des cercles pour ramener la ligne.
 /// La tige plie (ressort) et le flotteur se balance comme un pendule.
 /// </summary>
@@ -22,6 +22,12 @@ public class CanneAPeche : MonoBehaviour
     public LineRenderer tige;           // espace local
     public XRSimpleInteractable zoneManivelle;
     public Transform axeManivelle;      // tourne autour de son axe X local
+    [Tooltip("Centre de la poignée de la manivelle (enfant de axeManivelle).")]
+    public Transform poigneeManivelle;
+    [Tooltip("Repère des mains sur la manivelle : suit la poignée sans tourner avec elle (voir PoseMain).")]
+    public Transform repereMainsManivelle;
+    [Tooltip("Optionnel : anneaux de ligne (enfants directs de la canne) qui suivent la flexion de la tige.")]
+    public Transform[] anneaux;
 
     [Header("Flexion de la tige")]
     public float raideur = 150f;
@@ -29,32 +35,43 @@ public class CanneAPeche : MonoBehaviour
     public float flexionMax = 0.5f;
 
     [Header("Lancer")]
-    [Tooltip("Multiplie la vitesse du flotteur au moment où on relâche la gâchette.")]
+    [Tooltip("Multiplie la vitesse du flotteur au moment où la ligne part.")]
     public float multiplicateurLancer = 1.6f;
+    [Tooltip("Vitesse du bout vers l'arrière (m/s) pour armer le lancer.")]
+    public float vitesseArmer = 2f;
+    [Tooltip("Vitesse du bout vers l'avant (m/s) pour lancer.")]
+    public float vitesseLancer = 3f;
+    [Tooltip("Temps maximal (s) entre l'élan arrière et le mouvement vers l'avant.")]
+    public float delaiLancer = 1.2f;
     public float longueurRepos = 0.5f;
     public float longueurMax = 20f;
 
     [Header("Moulinet")]
     public float metresParTour = 0.8f;
 
-    enum Etat { Repos, Pret, Lance, Recuperation }
+    enum Etat { Repos, Lance, Recuperation }
     Etat etat = Etat.Repos;
     float longueur;
 
     XRGrabInteractable grab;
+    float tempsArme = -10f, picAvant;
     Vector3 boutFlex, vitesseFlex, boutFlexPrecedent, vitesseBoutFlex;
 
     IXRSelectInteractor mainManivelle;
     float angleManivelle, angleMainPrecedent, degresDepuisVibration;
 
+    // Anneaux : position sur la courbe (t), décalage et rotation au repos par rapport à la tige.
+    float[] tAnneaux;
+    Vector3[] decalageAnneaux;
+    Quaternion[] rotationAnneaux;
+
     const int PointsLigne = 20;
     const int PointsTige = 12;
+    const float ControleTige = 0.6f; // la base de la tige reste droite jusqu'à 60 %
 
     void Awake()
     {
         grab = GetComponent<XRGrabInteractable>();
-        grab.activated.AddListener(GachetteEnfoncee);
-        grab.deactivated.AddListener(GachetteRelachee);
         grab.selectEntered.AddListener(CannePrise);
         grab.selectExited.AddListener(CanneLachee);
 
@@ -77,6 +94,35 @@ public class CanneAPeche : MonoBehaviour
         longueur = longueurRepos;
         flotteur.isKinematic = false;
         flotteur.position = bout.position + Vector3.down * longueurRepos;
+
+        PreparerAnneaux();
+    }
+
+    /// Calcule où chaque anneau se trouve sur la courbe de la tige (au repos, la tige est droite).
+    void PreparerAnneaux()
+    {
+        if (anneaux == null || anneaux.Length == 0) return;
+        int n = anneaux.Length;
+        tAnneaux = new float[n];
+        decalageAnneaux = new Vector3[n];
+        rotationAnneaux = new Quaternion[n];
+
+        Vector3 a = baseTige.localPosition, b = bout.localPosition;
+        Vector3 dir = (b - a).normalized;
+        float longueurTige = Vector3.Distance(a, b);
+        Quaternion repereTige = Quaternion.LookRotation(dir, Vector3.up);
+        float k = 2f * ControleTige - 1f;
+
+        for (int i = 0; i < n; i++)
+        {
+            Vector3 p = anneaux[i].localPosition;
+            float s = Mathf.Clamp01(Vector3.Dot(p - a, dir) / longueurTige);
+            // Au repos : position(t) = 2·c·t − (2c − 1)·t² ; on inverse pour trouver t.
+            tAnneaux[i] = Mathf.Abs(k) < 1e-4f ? s
+                : (2f * ControleTige - Mathf.Sqrt(4f * ControleTige * ControleTige - 4f * k * s)) / (2f * k);
+            decalageAnneaux[i] = Quaternion.Inverse(repereTige) * (p - (a + dir * s * longueurTige));
+            rotationAnneaux[i] = Quaternion.Inverse(repereTige) * anneaux[i].localRotation;
+        }
     }
 
     void OnDestroy()
@@ -91,20 +137,7 @@ public class CanneAPeche : MonoBehaviour
     void CanneLachee(SelectExitEventArgs args)
     {
         zoneManivelle.enabled = false;
-        if (etat == Etat.Pret) etat = Etat.Repos;
-    }
-
-    void GachetteEnfoncee(ActivateEventArgs args)
-    {
-        if (etat == Etat.Repos) etat = Etat.Pret;
-    }
-
-    void GachetteRelachee(DeactivateEventArgs args)
-    {
-        if (etat != Etat.Pret) return;
-        etat = Etat.Lance;
-        flotteur.linearVelocity *= multiplicateurLancer;
-        Haptique.Vibrer(args.interactorObject, 0.3f, 0.05f);
+        tempsArme = -10f;
     }
 
     void ManivellePrise(SelectEnterEventArgs args)
@@ -138,7 +171,47 @@ public class CanneAPeche : MonoBehaviour
         vitesseBoutFlex = (boutFlex - boutFlexPrecedent) / dt;
         boutFlexPrecedent = boutFlex;
 
+        DetecterLancer();
         TournerManivelle();
+
+        // La main qui tourne suit la poignée, mais garde son orientation (le poignet ne fait pas des tours).
+        if (repereMainsManivelle != null && poigneeManivelle != null)
+            repereMainsManivelle.position = poigneeManivelle.position;
+    }
+
+    // ---------- Lancer par le geste ----------
+
+    /// Élan vers l'arrière, puis fouet vers l'avant : la ligne part juste après le pic de vitesse.
+    /// La direction « avant » est celle du regard (à plat), pour ne pas dépendre de l'angle de la canne.
+    void DetecterLancer()
+    {
+        if (!grab.isSelected || etat != Etat.Repos || Camera.main == null)
+        {
+            picAvant = 0f;
+            return;
+        }
+
+        Vector3 avant = Vector3.ProjectOnPlane(Camera.main.transform.forward, Vector3.up).normalized;
+        float v = Vector3.Dot(vitesseBoutFlex, avant);
+
+        if (picAvant > 0f && v < picAvant * 0.8f)
+        {
+            // Le mouvement vers l'avant ralentit : c'est le moment de lâcher la ligne.
+            etat = Etat.Lance;
+            flotteur.linearVelocity *= multiplicateurLancer;
+            Haptique.Vibrer(grab.firstInteractorSelecting, 0.3f, 0.05f);
+            tempsArme = -10f;
+            picAvant = 0f;
+        }
+        else if (v < -vitesseArmer)
+        {
+            tempsArme = Time.time; // élan arrière
+            picAvant = 0f;
+        }
+        else if (v > vitesseLancer && (picAvant > 0f || Time.time - tempsArme < delaiLancer))
+        {
+            picAvant = Mathf.Max(picAvant, v); // fouet vers l'avant
+        }
     }
 
     void FixedUpdate()
@@ -192,10 +265,11 @@ public class CanneAPeche : MonoBehaviour
         }
     }
 
-    /// Angle de la main autour de l'axe de la manivelle (axe X de la canne).
+    /// Angle de la manette autour de l'axe de la manivelle (axe X de la canne).
+    /// On utilise la vraie manette, car la main visuelle est collée à la poignée.
     float AngleMain()
     {
-        Vector3 main = mainManivelle.GetAttachTransform(zoneManivelle).position;
+        Vector3 main = ((Component)mainManivelle).transform.position;
         Vector3 v = main - axeManivelle.position;
         return Mathf.Atan2(Vector3.Dot(v, transform.forward), Vector3.Dot(v, transform.up)) * Mathf.Rad2Deg;
     }
@@ -220,12 +294,24 @@ public class CanneAPeche : MonoBehaviour
     void DessinerTige()
     {
         Vector3 p0 = baseTige.position;
-        Vector3 p1 = p0 + (bout.position - p0) * 0.6f; // la base reste droite
+        Vector3 p1 = p0 + (bout.position - p0) * ControleTige; // la base reste droite
         Vector3 p2 = boutFlex;
         for (int i = 0; i < PointsTige; i++)
         {
             float t = i / (PointsTige - 1f);
             tige.SetPosition(i, transform.InverseTransformPoint(Bezier(p0, p1, p2, t)));
+        }
+
+        // Les anneaux suivent la courbe et s'inclinent avec elle.
+        if (tAnneaux == null) return;
+        for (int i = 0; i < anneaux.Length; i++)
+        {
+            float t = tAnneaux[i];
+            Vector3 tangente = 2f * (1f - t) * (p1 - p0) + 2f * t * (p2 - p1);
+            if (tangente.sqrMagnitude < 1e-8f) tangente = transform.forward;
+            Quaternion repere = Quaternion.LookRotation(tangente, transform.up);
+            anneaux[i].SetPositionAndRotation(Bezier(p0, p1, p2, t) + repere * decalageAnneaux[i],
+                repere * rotationAnneaux[i]);
         }
     }
 

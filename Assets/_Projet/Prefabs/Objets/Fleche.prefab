@@ -24,7 +24,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2600384939503595950}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: 0.5, y: 0.5, z: 0.5, w: -0.5}
   m_LocalPosition: {x: 0, y: 0, z: -0.31628036}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -285,6 +285,9 @@ GameObject:
   - component: {fileID: 4113853532799259488}
   - component: {fileID: 7861501944033352412}
   - component: {fileID: 3750825013611604424}
+  - component: {fileID: 8949905413634764917}
+  - component: {fileID: 8898831702410163438}
+  - component: {fileID: 6148502177819088096}
   - component: {fileID: 473762004828466812}
   m_Layer: 0
   m_Name: Fleche
@@ -441,7 +444,7 @@ MonoBehaviour:
   m_MatchAttachRotation: 1
   m_SnapToColliderVolume: 1
   m_ReinitializeDynamicAttachEverySingleGrab: 1
-  m_AttachEaseInTime: 0.15
+  m_AttachEaseInTime: 0.12
   m_MovementType: 2
   m_PredictedVisualsTransform: {fileID: 0}
   m_VelocityDamping: 1
@@ -485,11 +488,58 @@ MonoBehaviour:
   m_StartingSingleGrabTransformers: []
   m_StartingMultipleGrabTransformers: []
   m_AddDefaultGrabTransformers: 1
-  m_FarAttachMode: 0
+  m_FarAttachMode: 1
   m_LimitLinearVelocity: 0
   m_LimitAngularVelocity: 0
   m_MaxLinearVelocityDelta: 10
   m_MaxAngularVelocityDelta: 20
+--- !u!114 &8949905413634764917
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6782905251741192478}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 054395857fb1b5a938fc95a5c01ea134, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Surbrillance
+  materiauAura: {fileID: 2100000, guid: 899c73bc485c68531914839aac970b35, type: 2}
+--- !u!114 &8898831702410163438
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6782905251741192478}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 233294a605787e03eb6b5691cc3af7c9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RestePose
+--- !u!114 &6148502177819088096
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6782905251741192478}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4807f6600028ccf5eabf9ba46e96c041, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PoseMain
+  inverserMainGauche: 1
+  repereGauche: {fileID: 0}
+  repereDroite: {fileID: 0}
+  pouce: 0.55
+  index: 0.6
+  majeur: 0.75
+  annulaire: 0.85
+  auriculaire: 0.9
+  indexSuitGachette: 0
+  indexGachetteEnfoncee: 1
 --- !u!114 &473762004828466812
 MonoBehaviour:
   m_ObjectHideFlags: 0

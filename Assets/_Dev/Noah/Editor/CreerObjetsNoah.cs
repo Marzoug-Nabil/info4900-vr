@@ -1,13 +1,16 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.XR.Interaction.Toolkit.Attachment;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
 /// <summary>
-/// Menu Outils → Noah. Construit les prefabs (canne, arc, flèche) et les place sur le cube de la scène ouverte.
+/// Menu Outils → Noah. Construit les prefabs (canne, arc, flèche) et les place appuyés contre le mur de la scène
+/// ouverte (objet « Mur » ou « Cube »). Ils restent en place jusqu'à ce qu'on les prenne (RestePose).
 /// L'arc et les flèches utilisent les modèles du pack « Free medieval weapons » (trouvé n'importe où dans Assets).
 /// Relancer un menu remplace l'ancienne version.
 /// </summary>
@@ -15,8 +18,9 @@ public static class CreerObjetsNoah
 {
     const string DossierPrefabs = "Assets/_Projet/Prefabs/Objets";
     const string DossierMateriaux = "Assets/_Projet/Materials/Objets";
+    const string DossierModeles = "Assets/_Projet/Models/Objets";
     const string DossierPack = "Free medieval weapons";
-    const float DessusCube = 1f; // le cube de Noah_Test est à (0, 0.5, 2), taille 1
+    const int NombreFleches = 10;
 
     [MenuItem("Outils/Noah/Tout recréer (canne + arc + flèches)")]
     static void ToutCreer()
@@ -27,55 +31,114 @@ public static class CreerObjetsNoah
     }
 
     // =====================================================================
-    // Canne à pêche (formes simples)
+    // Canne à pêche (modèles Blender : Models/Objets/Canne_Modele.fbx et Flotteur_Modele.fbx)
     // =====================================================================
 
     [MenuItem("Outils/Noah/Créer canne à pêche")]
     static void CreerCanne()
     {
+        var modeleCanne = ChargerModele("Canne_Modele");
+        var modeleFlotteur = ChargerModele("Flotteur_Modele");
+        if (modeleCanne == null || modeleFlotteur == null) return;
+
         Supprimer("CanneAPeche");
 
-        var matManche = Materiau("Canne_Manche", Lit, new Color(0.40f, 0.24f, 0.12f));
-        var matTige = Materiau("Canne_Tige", Unlit, new Color(0.10f, 0.10f, 0.10f));
-        var matMoulinet = Materiau("Canne_Moulinet", Lit, new Color(0.7f, 0.7f, 0.75f));
-        var matFlotteur = Materiau("Canne_Flotteur", Lit, new Color(0.9f, 0.1f, 0.1f));
+        var bois = AssetDatabase.LoadAssetAtPath<Texture2D>($"{DossierModeles}/Bois.png");
+        var boisTige = AssetDatabase.LoadAssetAtPath<Texture2D>($"{DossierModeles}/Bois_Tige.png");
+
+        var matManche = MateriauLit("Canne_Manche", Color.white, 0f, 0.45f, bois);
+        var matTige = Materiau("Canne_Tige", Unlit, new Color(0.85f, 0.85f, 0.85f), boisTige);
+        matTige.SetTextureScale("_BaseMap", new Vector2(1f, 0.2f)); // quelques veines sur la largeur
         var matLigne = Materiau("Canne_Ligne", Unlit, Color.white);
 
-        // Origine = centre du manche. La canne pointe vers +Z.
+        // Matériaux du FBX (noms donnés dans Blender) → nos matériaux URP.
+        var materiaux = new Dictionary<string, Material>
+        {
+            { "Wood", matManche },
+            { "RodMetal", MateriauLit("Canne_Metal", new Color(0.55f, 0.56f, 0.58f), 1f, 0.7f) },
+            { "ReelBody", MateriauLit("Canne_Moulinet", new Color(0.05f, 0.05f, 0.06f), 0.8f, 0.65f) },
+            { "ReelAccent", MateriauLit("Canne_Accent", new Color(0.8f, 0.55f, 0.2f), 1f, 0.7f) },
+            { "FishingLine", MateriauLit("Canne_Bobine", new Color(0.75f, 0.85f, 0.7f), 0f, 0.5f) },
+            { "BobberRed", MateriauLit("Canne_Flotteur", new Color(0.85f, 0.05f, 0.04f), 0f, 0.75f) },
+            { "BobberWhite", MateriauLit("Canne_FlotteurBlanc", new Color(0.92f, 0.92f, 0.9f), 0f, 0.75f) },
+            { "HookMetal", MateriauLit("Canne_Hamecon", new Color(0.25f, 0.26f, 0.28f), 1f, 0.7f) },
+        };
+
+        // Origine = point de prise (juste derrière le porte-moulinet). La canne pointe vers +Z, moulinet en dessous.
         var racine = new GameObject("CanneAPeche");
         var t = racine.transform;
 
-        var manche = Forme(PrimitiveType.Cylinder, "Manche", t, Vector3.zero, new Vector3(90, 0, 0),
-            new Vector3(0.035f, 0.15f, 0.035f), matManche);
-        var colliderManche = manche.AddComponent<BoxCollider>(); // une boîte ne roule pas
+        var visuel = AjouterModele(modeleCanne, t, materiaux);
+        Transform Trouver(string nom) => visuel.GetComponentsInChildren<Transform>(true).First(o => o.name == nom);
+        var repPrise = Trouver("Repere_Prise");
+        var repBout = Trouver("Repere_Bout");
+        var moulinet = Trouver("Moulinet");
 
-        var baseTige = Vide("BaseTige", t, new Vector3(0, 0, 0.15f));
-        var bout = Vide("Bout", t, new Vector3(0, 0, 1.95f));
-        var pointDePrise = Vide("PointDePrise", t, new Vector3(0, 0, -0.05f));
+        // Oriente le modèle avec ses repères, peu importe les axes d'export du FBX.
+        Vector3 avant = repBout.position - repPrise.position;
+        Vector3 haut = Vector3.ProjectOnPlane(repPrise.position - moulinet.position, avant);
+        visuel.transform.rotation = Quaternion.Inverse(Quaternion.LookRotation(avant, haut)) * visuel.transform.rotation;
+        visuel.transform.position -= repPrise.position;
 
-        // Tige dessinée avec un LineRenderer pour pouvoir plier.
-        var tige = Ligne("Tige", t, matTige, 0.014f, 0.004f, baseTige.localPosition, bout.localPosition);
+        var manche = Trouver("Manche");
+        var colliderManche = manche.gameObject.AddComponent<BoxCollider>(); // une boîte ne roule pas
 
-        // Moulinet sous le manche, manivelle du côté gauche (-X).
-        Forme(PrimitiveType.Sphere, "Moulinet", t, new Vector3(0, -0.06f, 0.1f), Vector3.zero,
-            new Vector3(0.05f, 0.06f, 0.06f), matMoulinet);
-        var axe = Vide("AxeManivelle", t, new Vector3(-0.035f, -0.06f, 0.1f));
-        Forme(PrimitiveType.Cube, "Bras", axe, new Vector3(-0.004f, 0.025f, 0), Vector3.zero,
-            new Vector3(0.006f, 0.05f, 0.008f), matMoulinet);
-        Forme(PrimitiveType.Cylinder, "Poignee", axe, new Vector3(-0.014f, 0.05f, 0), new Vector3(0, 0, 90),
-            new Vector3(0.016f, 0.012f, 0.016f), matManche);
+        var baseTige = Vide("BaseTige", t, t.InverseTransformPoint(Trouver("Repere_BaseTige").position));
+        var bout = Vide("Bout", t, t.InverseTransformPoint(repBout.position));
+        var pointDePrise = Vide("PointDePrise", t, Vector3.zero);
+        foreach (var rep in visuel.GetComponentsInChildren<Transform>(true).Where(o => o.name.StartsWith("Repere_")).ToArray())
+            Object.DestroyImmediate(rep.gameObject);
 
-        var zone = Vide("ZoneManivelle", t, new Vector3(-0.06f, -0.06f, 0.1f));
+        // Tige dessinée avec un LineRenderer pour pouvoir plier (même épaisseur que la tige du modèle).
+        var tige = Ligne("Tige", t, matTige, 0.021f, 0.0056f, baseTige.localPosition, bout.localPosition);
+        tige.textureMode = LineTextureMode.Stretch;
+
+        // Anneaux : enfants directs de la canne, le script les déplace avec la flexion.
+        var anneaux = visuel.GetComponentsInChildren<Transform>(true)
+            .Where(o => o.name.StartsWith("Anneau_")).OrderBy(o => t.InverseTransformPoint(o.position).z).ToArray();
+        foreach (var a in anneaux) a.SetParent(t, true);
+
+        // Manivelle : l'axe tourne autour de son X local. « cote » = côté de la canne où elle se trouve (+1 ou -1).
+        var manivelle = Trouver("Manivelle");
+        var axe = Vide("AxeManivelle", t, t.InverseTransformPoint(manivelle.position));
+        float cote = Mathf.Sign(axe.localPosition.x);
+        var bornesManivelle = manivelle.GetComponent<Renderer>().bounds; // la racine est à l'origine
+        manivelle.SetParent(axe, true);
+
+        // Centre de la poignée : au bout du bras (≈ 2 × le centre du bras), un peu avant l'extrémité extérieure.
+        Vector3 versBras = bornesManivelle.center - axe.position;
+        versBras.x = 0f;
+        var poignee = Vide("Poignee", axe, Vector3.zero);
+        poignee.position = new Vector3(
+            cote > 0 ? bornesManivelle.max.x - 0.012f : bornesManivelle.min.x + 0.012f,
+            axe.position.y + versBras.y * 1.85f, axe.position.z + versBras.z * 1.85f);
+
+        // Repères des mains sur la poignée : doigts vers le moulinet, dos de la main vers la canne.
+        var repereMains = Vide("MainsManivelle", t, t.InverseTransformPoint(poignee.position));
+        Vector3 versMoulinet = new Vector3(-cote, 0f, 0f);
+        var repereDroite = Vide("MainDroite", repereMains, Vector3.zero);
+        repereDroite.localRotation = Quaternion.LookRotation(Vector3.Cross(versMoulinet, Vector3.up), Vector3.up);
+        var repereGauche = Vide("MainGauche", repereMains, Vector3.zero);
+        repereGauche.localRotation = Quaternion.LookRotation(-Vector3.Cross(versMoulinet, Vector3.up), Vector3.up);
+
+        var zone = Vide("ZoneManivelle", t, axe.localPosition + new Vector3(cote * 0.035f, 0, 0));
         var colliderZone = zone.gameObject.AddComponent<SphereCollider>();
-        colliderZone.radius = 0.04f;
+        colliderZone.radius = 0.065f; // couvre le cercle de la poignée
         var interactableZone = zone.gameObject.AddComponent<XRSimpleInteractable>();
         interactableZone.colliders.Clear();
         interactableZone.colliders.Add(colliderZone);
 
-        var flotteur = Forme(PrimitiveType.Sphere, "Flotteur", t, bout.localPosition + Vector3.down * 0.5f,
-            Vector3.zero, Vector3.one * 0.05f, matFlotteur);
-        flotteur.AddComponent<SphereCollider>();
+        // Flotteur rouge et blanc, avec bas de ligne, plomb et hameçon (sans collider).
+        var flotteur = new GameObject("Flotteur");
+        flotteur.transform.SetParent(t, false);
+        flotteur.transform.localPosition = bout.localPosition + Vector3.down * 0.5f;
+        var visuelFlotteur = AjouterModele(modeleFlotteur, flotteur.transform, materiaux);
+        // L'hameçon pend sous le flotteur : le centre des bornes est donc sous l'origine.
+        Vector3 versHaut = flotteur.transform.position - BornesLocales(flotteur.transform).center;
+        visuelFlotteur.transform.rotation = Quaternion.FromToRotation(versHaut, Vector3.up) * visuelFlotteur.transform.rotation;
+        flotteur.AddComponent<SphereCollider>().radius = 0.022f;
         var rbFlotteur = flotteur.AddComponent<Rigidbody>();
+        rbFlotteur.freezeRotation = true; // reste debout, l'hameçon vers le bas
         rbFlotteur.mass = 0.05f;
         rbFlotteur.linearDamping = 0.3f;
         rbFlotteur.interpolation = RigidbodyInterpolation.Interpolate;
@@ -83,7 +146,17 @@ public static class CreerObjetsNoah
 
         var ligne = Ligne("Ligne", t, matLigne, 0.003f, 0.003f, bout.localPosition, flotteur.transform.localPosition);
 
+        // Point de prise : la canne suit l'axe de la poignée de la main (Z) et le moulinet (-Y de la canne)
+        // est du côté des doigts, sous la main, comme une vraie canne.
+        pointDePrise.localRotation = Quaternion.LookRotation(Vector3.forward, Vector3.right);
         Attrapable(racine, 0.5f, pointDePrise, colliderManche);
+        AjouterPose(racine, 0.55f, 0.8f, 0.85f, 0.85f, 0.85f, inverserMainGauche: true);
+
+        // Main qui tourne la manivelle : collée à la poignée, doigts pincés autour.
+        AjouterPose(zone.gameObject, 0.5f, 0.55f, 0.6f, 0.7f, 0.75f);
+        var poseManivelle = zone.GetComponent<PoseMain>();
+        poseManivelle.repereDroite = repereDroite;
+        poseManivelle.repereGauche = repereGauche;
 
         var canne = racine.AddComponent<CanneAPeche>();
         canne.baseTige = baseTige;
@@ -93,9 +166,68 @@ public static class CreerObjetsNoah
         canne.tige = tige;
         canne.zoneManivelle = interactableZone;
         canne.axeManivelle = axe;
+        canne.poigneeManivelle = poignee;
+        canne.repereMainsManivelle = repereMains;
+        canne.anneaux = anneaux;
 
-        // Sur le cube, côté droit, à l'envers (moulinet vers le haut) pour qu'elle reste stable.
-        Placer(racine, "CanneAPeche", new Vector3(0.4f, DessusCube + 0.0175f, 1.65f), Quaternion.Euler(0, 0, 180));
+        // Debout contre le mur, à droite, moulinet vers le joueur (le dessus de la canne, +Y, vers le mur).
+        float arriereManche = -t.InverseTransformPoint(manche.GetComponent<Renderer>().bounds.min).z;
+        var mur = Mur();
+        AppuyerContreMur(racine, "CanneAPeche", mur, mur.center.x + 1.0f, arriereManche + 0.02f, bout.localPosition.z, 12f, Vector3.forward);
+    }
+
+    /// Charge un modèle de Models/Objets et règle son import (pas d'animation, de caméra ni de lumière).
+    static GameObject ChargerModele(string nom)
+    {
+        string chemin = $"{DossierModeles}/{nom}.fbx";
+        if (!(AssetImporter.GetAtPath(chemin) is ModelImporter importer))
+        {
+            Debug.LogError($"Modèle introuvable : {chemin}");
+            return null;
+        }
+        if (importer.animationType != ModelImporterAnimationType.None || importer.importAnimation ||
+            importer.importCameras || importer.importLights || !importer.preserveHierarchy)
+        {
+            importer.animationType = ModelImporterAnimationType.None;
+            importer.importAnimation = false;
+            importer.importCameras = false;
+            importer.importLights = false;
+            importer.preserveHierarchy = true;
+            importer.SaveAndReimport();
+        }
+        return AssetDatabase.LoadAssetAtPath<GameObject>(chemin);
+    }
+
+    /// Copie du modèle, sans lien avec le FBX, avec nos matériaux URP (choisis selon le nom du matériau Blender).
+    static GameObject AjouterModele(GameObject modele, Transform parent, Dictionary<string, Material> materiaux)
+    {
+        var visuel = (GameObject)PrefabUtility.InstantiatePrefab(modele, parent);
+        PrefabUtility.UnpackPrefabInstance(visuel, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+        visuel.name = "Visuel";
+        visuel.transform.localPosition = Vector3.zero;
+        foreach (var c in visuel.GetComponentsInChildren<Animator>()) Object.DestroyImmediate(c);
+        foreach (var c in visuel.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(c);
+        foreach (var r in visuel.GetComponentsInChildren<Renderer>())
+        {
+            var mats = r.sharedMaterials;
+            for (int i = 0; i < mats.Length; i++)
+            {
+                string nom = mats[i] != null ? mats[i].name : "";
+                var remplacement = materiaux.FirstOrDefault(p => nom.StartsWith(p.Key)).Value;
+                if (remplacement != null) mats[i] = remplacement;
+                else Debug.LogWarning($"Matériau « {nom} » de {r.name} sans équivalent URP.");
+            }
+            r.sharedMaterials = mats;
+        }
+        return visuel;
+    }
+
+    static Material MateriauLit(string nom, Color couleur, float metal, float lisse, Texture2D texture = null)
+    {
+        var mat = Materiau(nom, Lit, couleur, texture);
+        mat.SetFloat("_Metallic", metal);
+        mat.SetFloat("_Smoothness", lisse);
+        return mat;
     }
 
     // =====================================================================
@@ -127,10 +259,6 @@ public static class CreerObjetsNoah
         Transform Os(string nom) => visuel.GetComponentsInChildren<Transform>().First(o => o.name == nom);
         visuel.transform.localPosition = -t.InverseTransformPoint(Os("WB.main").position);
 
-        var colliderPoignee = racine.AddComponent<BoxCollider>();
-        colliderPoignee.center = new Vector3(0, 0, 0.01f);
-        colliderPoignee.size = new Vector3(0.04f, 0.15f, 0.05f);
-
         var arc = racine.AddComponent<Arc>();
         arc.attacheHaut = t.InverseTransformPoint(Os("WB.top.horn").position);
         arc.attacheBas = t.InverseTransformPoint(Os("WB.down.horn").position);
@@ -139,10 +267,23 @@ public static class CreerObjetsNoah
         arc.corde = Ligne("Corde", t, Materiau("Arc_Corde", Unlit, new Color(0.95f, 0.95f, 0.9f)), 0.003f, 0.003f,
             arc.attacheHaut, arc.encocheRepos, arc.attacheBas);
 
-        Attrapable(racine, 1f, Vide("PointDePrise", t, Vector3.zero), colliderPoignee);
+        // Collider sur tout l'arc (des deux bouts, de la corde au ventre) : le rayon le touche partout,
+        // ce qui permet de le viser (aura) et de le prendre facilement. On le tient quand même par la poignée.
+        var colliderArc = racine.AddComponent<BoxCollider>();
+        float zMin = Mathf.Min(arc.attacheHaut.z, arc.encocheRepos.z) - 0.01f;
+        colliderArc.center = new Vector3(0f, (arc.attacheHaut.y + arc.attacheBas.y) / 2f, (zMin + 0.08f) / 2f);
+        colliderArc.size = new Vector3(0.04f, arc.attacheHaut.y - arc.attacheBas.y, 0.08f - zMin);
 
-        // Couché à plat sur le cube, au milieu : branches vers l'avant (+Z), tir vers la droite (+X).
-        Placer(racine, "Arc", new Vector3(0.1f, DessusCube + 0.022f, 2f), Quaternion.LookRotation(Vector3.right, Vector3.forward));
+        // La poignée passe dans le poing : branches (Y) le long de l'axe de la poignée de la main,
+        // dos de la main droite vers +X de l'arc → le tir (+Z) part dans le sens des doigts.
+        var priseArc = Vide("PointDePrise", t, new Vector3(0f, 0f, 0.01f));
+        priseArc.localRotation = Quaternion.LookRotation(Vector3.up, Vector3.right);
+        Attrapable(racine, 1f, priseArc, colliderArc);
+        AjouterPose(racine, 0.75f, 0.8f, 0.85f, 0.85f, 0.85f, inverserMainGauche: true);
+
+        // Debout contre le mur, au milieu, à plat contre lui (tir vers la droite).
+        var mur = Mur();
+        AppuyerContreMur(racine, "Arc", mur, mur.center.x + 0.3f, -arc.attacheBas.y + 0.03f, arc.attacheHaut.y, 10f, Vector3.right, axeY: true);
     }
 
     // =====================================================================
@@ -166,27 +307,31 @@ public static class CreerObjetsNoah
 
         float demiLongueur = bornes.extents.z;
         var queue = Vide("Queue", t, new Vector3(0, 0, -demiLongueur));
+        // Pincée près de la queue, la flèche pointe dans le sens des doigts (même repère que l'arc).
         var pointDePrise = Vide("PointDePrise", t, new Vector3(0, 0, -demiLongueur + 0.08f));
+        pointDePrise.localRotation = Quaternion.LookRotation(Vector3.up, Vector3.right);
 
         var collider = racine.AddComponent<BoxCollider>();
         collider.size = new Vector3(Mathf.Max(bornes.size.x, 0.02f), Mathf.Max(bornes.size.y, 0.02f), bornes.size.z);
 
         var rb = Attrapable(racine, 0.05f, pointDePrise, collider).GetComponent<Rigidbody>();
         rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+        // Flèche pincée entre le pouce et l'index, les autres doigts repliés.
+        AjouterPose(racine, 0.55f, 0.6f, 0.75f, 0.85f, 0.9f, inverserMainGauche: true);
 
         racine.AddComponent<Fleche>().queue = queue;
 
         var prefab = PrefabUtility.SaveAsPrefabAsset(racine, $"{DossierPrefabs}/Fleche.prefab");
         Object.DestroyImmediate(racine);
 
-        // 5 flèches alignées sur le cube, côté gauche, queue vers le joueur.
-        for (int i = 0; i < 5; i++)
+        // Flèches debout contre le mur, à gauche de l'arc, pointe en haut.
+        var mur = Mur();
+        for (int i = 0; i < NombreFleches; i++)
         {
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
             instance.name = $"Fleche_{i + 1}";
-            instance.transform.SetPositionAndRotation(
-                new Vector3(-0.4f + i * 0.08f, DessusCube + collider.size.y / 2f + 0.001f, 2f), Quaternion.identity);
             Undo.RegisterCreatedObjectUndo(instance, "Créer flèches");
+            Appuyer(instance.transform, mur, mur.center.x - 0.3f - i * 0.07f, demiLongueur + 0.02f, demiLongueur, 8f, Vector3.back);
         }
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
     }
@@ -250,17 +395,70 @@ public static class CreerObjetsNoah
         return bornes;
     }
 
+    /// Ajoute la pose des doigts de la main qui tient l'objet.
+    static void AjouterPose(GameObject objet, float pouce, float index, float majeur, float annulaire,
+        float auriculaire, bool inverserMainGauche = false)
+    {
+        var pose = objet.AddComponent<PoseMain>();
+        pose.pouce = pouce;
+        pose.index = index;
+        pose.majeur = majeur;
+        pose.annulaire = annulaire;
+        pose.auriculaire = auriculaire;
+        pose.inverserMainGauche = inverserMainGauche;
+    }
+
     static XRGrabInteractable Attrapable(GameObject racine, float masse, Transform pointDePrise, Collider collider)
     {
-        var rb = racine.AddComponent<Rigidbody>();
+        // Un script avec [RequireComponent] (ex. Arc) a pu les ajouter déjà : on les réutilise.
+        var rb = racine.TryGetComponent(out Rigidbody existant) ? existant : racine.AddComponent<Rigidbody>();
         rb.mass = masse;
         rb.interpolation = RigidbodyInterpolation.Interpolate;
 
-        var grab = racine.AddComponent<XRGrabInteractable>();
+        var grab = racine.TryGetComponent(out XRGrabInteractable grabExistant) ? grabExistant : racine.AddComponent<XRGrabInteractable>();
         grab.attachTransform = pointDePrise;
         grab.colliders.Clear();
         grab.colliders.Add(collider); // seul ce collider permet de prendre l'objet
+        grab.farAttachMode = InteractableFarAttachMode.Near; // attrapé de loin : vient dans la main
+        grab.attachEaseInTime = 0.12f;
+
+        // Aura quand une main vise l'objet.
+        racine.AddComponent<Surbrillance>().materiauAura = MateriauAura();
+        racine.AddComponent<RestePose>(); // reste contre le mur jusqu'à ce qu'on le prenne
         return grab;
+    }
+
+    /// Boîte du mur de la scène (objet racine « Mur » ou « Cube »), face au joueur placé à l'origine.
+    static Bounds Mur()
+    {
+        foreach (var go in EditorSceneManager.GetActiveScene().GetRootGameObjects())
+            if ((go.name == "Mur" || go.name == "Cube") && go.TryGetComponent(out Renderer r))
+                return r.bounds;
+        Debug.LogWarning("Aucun objet « Mur » ou « Cube » dans la scène : mur imaginaire à 1,5 m.");
+        return new Bounds(new Vector3(0f, 0.5f, 2f), new Vector3(8f, 1f, 1f));
+    }
+
+    /// Place un objet debout, penché de « inclinaison » degrés vers le mur.
+    /// L'axe long (Z, ou Y si « axeY ») monte ; « bas » / « haut » = distance entre l'origine et le bout du bas / du haut ;
+    /// « direction » = où pointe l'autre axe (Y, ou Z si « axeY »).
+    static void Appuyer(Transform objet, Bounds mur, float x, float bas, float haut, float inclinaison, Vector3 direction, bool axeY = false)
+    {
+        float a = inclinaison * Mathf.Deg2Rad;
+        var axe = new Vector3(0f, Mathf.Cos(a), Mathf.Sin(a)); // vers le haut, penché vers le mur (+Z)
+        float y = bas * axe.y;
+        // Le point d'appui (à la hauteur du mur, ou le bout du haut si l'objet est plus court) touche la face du mur.
+        float s = Mathf.Clamp((mur.max.y - y) / axe.y, 0f, haut);
+        float z = mur.min.z - 0.03f - s * axe.z;
+        var autre = Vector3.ProjectOnPlane(direction, axe);
+        var rotation = axeY ? Quaternion.LookRotation(autre, axe) : Quaternion.LookRotation(axe, autre);
+        objet.SetPositionAndRotation(new Vector3(x, y, z), rotation);
+    }
+
+    static void AppuyerContreMur(GameObject racine, string nom, Bounds mur, float x, float bas, float haut, float inclinaison,
+        Vector3 direction, bool axeY = false)
+    {
+        Placer(racine, nom, Vector3.zero, Quaternion.identity);
+        Appuyer(Selection.activeGameObject.transform, mur, x, bas, haut, inclinaison, direction, axeY);
     }
 
     /// Supprime les objets à la racine de la scène dont le nom commence par « debut ».
@@ -290,21 +488,6 @@ public static class CreerObjetsNoah
         return go.transform;
     }
 
-    /// Forme primitive sans collider (on ajoute les colliders voulus à part).
-    static GameObject Forme(PrimitiveType type, string nom, Transform parent, Vector3 position,
-        Vector3 rotation, Vector3 echelle, Material mat)
-    {
-        var go = GameObject.CreatePrimitive(type);
-        go.name = nom;
-        Object.DestroyImmediate(go.GetComponent<Collider>());
-        go.transform.SetParent(parent, false);
-        go.transform.localPosition = position;
-        go.transform.localEulerAngles = rotation;
-        go.transform.localScale = echelle;
-        go.GetComponent<Renderer>().sharedMaterial = mat;
-        return go;
-    }
-
     static LineRenderer Ligne(string nom, Transform parent, Material mat, float largeurDebut, float largeurFin,
         params Vector3[] points)
     {
@@ -322,7 +505,20 @@ public static class CreerObjetsNoah
         return lr;
     }
 
-    static Material Materiau(string nom, Shader shader, Color couleur)
+    /// Matériau de l'aura (shader Projet/Aura), créé s'il n'existe pas.
+    static Material MateriauAura()
+    {
+        string chemin = "Assets/_Projet/Materials/Aura.mat";
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(chemin);
+        if (mat == null)
+        {
+            mat = new Material(Shader.Find("Projet/Aura"));
+            AssetDatabase.CreateAsset(mat, chemin);
+        }
+        return mat;
+    }
+
+    static Material Materiau(string nom, Shader shader, Color couleur, Texture2D texture = null)
     {
         if (!AssetDatabase.IsValidFolder(DossierMateriaux))
             AssetDatabase.CreateFolder("Assets/_Projet/Materials", "Objets");
@@ -336,6 +532,7 @@ public static class CreerObjetsNoah
         }
         mat.shader = shader;
         mat.SetColor("_BaseColor", couleur);
+        mat.SetTexture("_BaseMap", texture);
         EditorUtility.SetDirty(mat);
         return mat;
     }

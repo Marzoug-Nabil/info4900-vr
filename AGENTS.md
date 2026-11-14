@@ -91,11 +91,17 @@ Assets/
 
 | Fichier | Rôle |
 |---|---|
-| `_Projet/Scripts/Objets/CanneAPeche.cs` | Canne : tige qui plie, lancer avec la gâchette, moulinet à tourner avec l'autre main |
+| `_Projet/Scripts/Objets/CanneAPeche.cs` | Canne : tige qui plie, lancer par le geste (élan arrière puis avant, sans bouton), moulinet à tourner avec l'autre main |
 | `_Projet/Scripts/Objets/Arc.cs` | Arc : encoche, tension de la corde, tir |
 | `_Projet/Scripts/Objets/Fleche.cs` | Flèche : vol, se plante dans les surfaces |
 | `_Projet/Scripts/Haptique.cs` | Vibration des manettes |
-| `_Dev/Noah/Editor/CreerObjetsNoah.cs` | Menu **Outils → Noah** : regénère les prefabs `CanneAPeche`, `Arc` et `Fleche` |
+| `_Projet/Scripts/Objets/RestePose.cs` | L'objet reste où il est placé (ex. appuyé contre le mur) jusqu'à ce qu'on le prenne, puis retombe normalement |
+| `_Projet/Scripts/Joueur/MainVirtuelle.cs` | Main 3D qui remplace la manette : doigts pliés selon grip, gâchette et pouce ; les objets attrapés viennent dans la paume (repère `PriseMain`) et prennent leur pose |
+| `_Projet/Scripts/Joueur/PoseMain.cs` | Pose des doigts pour un objet tenu. À mettre sur le même GameObject que l'interactable. Le point de prise de l'objet : Z = axe de la poignée, Y = dos de la main |
+| `_Projet/Scripts/Joueur/Surbrillance.cs` + `_Projet/Shaders/Aura.shader` | Aura lumineuse sur l'objet visé par une main (matériau `_Projet/Materials/Aura.mat`) |
+| `_Dev/Noah/Editor/CreerMains.cs` | Menus **Outils → Noah** : *Ajouter les mains virtuelles* (installe les mains dans le XR Origin et crée le prefab `_Projet/Prefabs/Joueur/XR Origin Mains`) et *Afficher les mains sur l'objet sélectionné* (aperçu des poses) |
+| `_Dev/Noah/Editor/CreerObjetsNoah.cs` | Menu **Outils → Noah** : regénère les prefabs `CanneAPeche`, `Arc` et `Fleche`, et les place debout contre le mur de la scène (objet `Mur` ou `Cube`) avec 10 flèches |
+| `_Projet/Models/Objets/` | Modèles Blender de la canne (`Canne_Modele.fbx` : manche, moulinet, manivelle, anneaux, repères) et du flotteur, textures bois |
 
 > Les prefabs `CanneAPeche`, `Arc` et `Fleche` sont **générés** par le menu *Outils → Noah*. Pour les modifier, change `CreerObjetsNoah.cs`, pas le prefab : sinon le prochain lancement du menu écrase tes changements.
 
