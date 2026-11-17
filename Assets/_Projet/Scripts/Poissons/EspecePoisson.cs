@@ -1,0 +1,72 @@
+using UnityEngine;
+
+// Fiche d'une espèce de poisson : poids, taille, vitesse, profondeur.
+// Création : clic droit dans Project > Create > Poissons > Espèce.
+[CreateAssetMenu(fileName = "Espece_", menuName = "Poissons/Espèce")]
+public class EspecePoisson : ScriptableObject
+{
+    [Header("Identité")]
+    public string nomAffiche = "Poisson";
+    [Tooltip("Prefab avec les composants Poisson + PoissonComportement")]
+    public Poisson prefab;
+    [Tooltip("Points donnés quand le poisson est livré")]
+    public int points = 1;
+
+    [Header("Poids (kg) et taille")]
+    public float poidsMin = 0.5f;
+    public float poidsMax = 2f;
+    [Tooltip("Échelle du poisson le plus léger / le plus lourd")]
+    public float echelleMin = 0.8f;
+    public float echelleMax = 1.3f;
+
+    [Header("Nage")]
+    public float vitesseMin = 0.6f;
+    public float vitesseMax = 1.5f;
+    [Tooltip("Degrés par seconde")]
+    public float vitesseRotation = 90f;
+    [Tooltip("Profondeur sous la surface en mètres (x = minimum, y = maximum)")]
+    public Vector2 profondeur = new Vector2(0.3f, 3f);
+
+    [Header("Fuite (utile sous l'eau, scène 2)")]
+    public bool peutFuir = false;
+    public float rayonFuite = 2f;
+    public float multiplicateurFuite = 2.5f;
+
+    [Header("Banc (les poissons de cette espèce nagent en groupe)")]
+    public bool enBanc = false;
+    [Tooltip("Distance à laquelle un poisson voit ses voisins")]
+    public float rayonVoisins = 1.5f;
+    [Tooltip("Distance minimale entre deux poissons du banc")]
+    public float distanceSeparation = 0.4f;
+
+    [Header("Sauts hors de l'eau")]
+    public bool peutSauter = false;
+    [Tooltip("Nombre moyen de sauts par minute (par poisson)")]
+    public float sautsParMinute = 1f;
+    [Tooltip("Hauteur du saut au-dessus de la surface en mètres (min, max)")]
+    public Vector2 hauteurSaut = new Vector2(0.5f, 1.2f);
+    [Tooltip("Vitesse horizontale pendant le saut (m/s)")]
+    public float vitesseHorizontaleSaut = 2f;
+
+    [Header("Pêche à la canne")]
+    [Tooltip("Chance (0 à 1) de s'intéresser à un appât proche")]
+    [Range(0f, 1f)] public float appetit = 0.5f;
+    [Tooltip("Durée de base du combat en secondes (plus lourd = plus long)")]
+    public float enduranceCombat = 6f;
+    [Tooltip("Force de traction pendant le combat (0 à 1)")]
+    [Range(0f, 1f)] public float forceCombat = 0.6f;
+
+    [Header("Apparition")]
+    [Tooltip("Chance relative d'apparaître (plus grand = plus fréquent)")]
+    public float frequence = 1f;
+
+    // Poids au hasard entre poidsMin et poidsMax.
+    public float PoidsAleatoire() => Random.Range(poidsMin, poidsMax);
+
+    // Plus le poisson est lourd, plus il est gros.
+    public float EchellePourPoids(float poids)
+    {
+        float t = Mathf.InverseLerp(poidsMin, poidsMax, poids);
+        return Mathf.Lerp(echelleMin, echelleMax, t);
+    }
+}

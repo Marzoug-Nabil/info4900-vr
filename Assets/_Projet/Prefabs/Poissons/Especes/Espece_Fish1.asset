@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2c4ad04699e294c048b127ab319a8308, type: 3}
+  m_Name: Espece_Fish1
+  m_EditorClassIdentifier: Assembly-CSharp::EspecePoisson
+  nomAffiche: Fish1
+  prefab: {fileID: 213685057364135863, guid: 49a6a17b846834017aa76f6fd5c4e250, type: 3}
+  points: 1
+  poidsMin: 0.5
+  poidsMax: 2
+  echelleMin: 0.2
+  echelleMax: 0.4
+  vitesseMin: 0.6
+  vitesseMax: 1.5
+  vitesseRotation: 90
+  profondeur: {x: 0.2, y: 1}
+  peutFuir: 0
+  rayonFuite: 2
+  multiplicateurFuite: 2.5
+  frequence: 1
