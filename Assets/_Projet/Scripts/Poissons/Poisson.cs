@@ -38,9 +38,9 @@ public class Poisson : MonoBehaviour
     [SerializeField] bool hitboxTrigger = false;
 
     [Header("Retours (sons, particules...)")]
-    public UnityEvent quandAttrape;
-    public UnityEvent quandLivre;
-    public UnityEvent quandSaute;
+    public UnityEvent quandAttrape = new UnityEvent();
+    public UnityEvent quandLivre = new UnityEvent();
+    public UnityEvent quandSaute = new UnityEvent();
 
     public EspecePoisson Espece => espece;
     public float Poids { get; private set; }

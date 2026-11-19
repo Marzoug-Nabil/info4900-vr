@@ -341,10 +341,14 @@ public static class CreerPoissonsNabil
         appat.transform.position = new Vector3(zone.transform.position.x, zone.SurfaceY - 0.3f, zone.transform.position.z);
         appat.AddComponent<Appat>();
         appat.AddComponent<TestAppatClavier>();
-        Undo.RegisterCreatedObjectUndo(appat, "Appât de test");
-
         Selection.activeGameObject = appat;
-        EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+
+        // En Play, Unity interdit de marquer la scène comme modifiée : on le fait seulement hors Play.
+        if (!EditorApplication.isPlaying)
+        {
+            Undo.RegisterCreatedObjectUndo(appat, "Appât de test");
+            EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+        }
         Debug.Log("[Pêche] Appât de test créé. En Play : K = ferrer, L = mouliner, O = reset.");
     }
 

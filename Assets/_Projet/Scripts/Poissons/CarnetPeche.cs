@@ -23,10 +23,10 @@ public class CarnetPeche : MonoBehaviour
     [SerializeField] float objectifPoidsKg = 0f;
 
     [Header("Événements (interface, sons, GameManager)")]
-    public UnityEvent<EspecePoisson> quandNouvelleEspece;   // première prise de cette espèce
-    public UnityEvent<EspecePoisson, float> quandNouveauRecord; // plus gros poisson de l'espèce
-    public UnityEvent quandMisAJour;
-    public UnityEvent quandObjectifAtteint;                   // ex. le bateau arrive
+    public UnityEvent<EspecePoisson> quandNouvelleEspece = new UnityEvent<EspecePoisson>();   // première prise de cette espèce
+    public UnityEvent<EspecePoisson, float> quandNouveauRecord = new UnityEvent<EspecePoisson, float>(); // plus gros poisson de l'espèce
+    public UnityEvent quandMisAJour = new UnityEvent();
+    public UnityEvent quandObjectifAtteint = new UnityEvent();                   // ex. le bateau arrive
 
     public static event Action<CarnetPeche> CarnetMisAJour;
 

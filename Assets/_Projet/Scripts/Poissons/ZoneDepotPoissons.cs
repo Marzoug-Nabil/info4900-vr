@@ -15,9 +15,9 @@ public class ZoneDepotPoissons : MonoBehaviour
     [SerializeField] float dureeAspiration = 0.6f;
 
     [Tooltip("Appelé avec (nombre de poissons, poids total en kg) à chaque poisson ajouté")]
-    public UnityEvent<int, float> quandPoissonAjoute;
+    public UnityEvent<int, float> quandPoissonAjoute = new UnityEvent<int, float>();
     [Tooltip("Appelé au début de l'aspiration (pour un son)")]
-    public UnityEvent quandAspiration;
+    public UnityEvent quandAspiration = new UnityEvent();
 
     public int NombrePoissons { get; private set; }
     public float PoidsTotal { get; private set; }

@@ -33,13 +33,13 @@ public class Appat : MonoBehaviour
     [SerializeField] float impulsionMorsure = 0.6f;
 
     [Header("Événements (sons, vibrations, interface)")]
-    public UnityEvent quandTouche;      // le poisson grignote
-    public UnityEvent quandMord;        // il faut ferrer maintenant !
-    public UnityEvent quandFerre;       // poisson accroché, le combat commence
-    public UnityEvent quandRate;        // ferré trop tôt ou trop tard
-    public UnityEvent quandRupture;     // le fil a cassé
-    public UnityEvent quandEpuise;      // le poisson est fatigué : on peut le sortir
-    public UnityEvent quandRamene;      // poisson sorti de l'eau
+    public UnityEvent quandTouche = new UnityEvent();      // le poisson grignote
+    public UnityEvent quandMord = new UnityEvent();        // il faut ferrer maintenant !
+    public UnityEvent quandFerre = new UnityEvent();       // poisson accroché, le combat commence
+    public UnityEvent quandRate = new UnityEvent();        // ferré trop tôt ou trop tard
+    public UnityEvent quandRupture = new UnityEvent();     // le fil a cassé
+    public UnityEvent quandEpuise = new UnityEvent();      // le poisson est fatigué : on peut le sortir
+    public UnityEvent quandRamene = new UnityEvent();      // poisson sorti de l'eau
 
     // Le poisson qui a gagné la course et s'occupe de l'appât (null = personne).
     public PoissonMordeur PoissonInteresse { get; private set; }
