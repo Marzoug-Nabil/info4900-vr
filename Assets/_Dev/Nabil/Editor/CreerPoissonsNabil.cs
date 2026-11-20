@@ -352,6 +352,32 @@ public static class CreerPoissonsNabil
         Debug.Log("[Pêche] Appât de test créé. En Play : K = ferrer, L = mouliner, O = reset.");
     }
 
+    // ---------- 6. Brancher la canne de Noah (test en Play) ----------
+
+    [MenuItem("Outils/Nabil/6. Brancher la canne de Noah aux poissons (en Play)")]
+    static void BrancherCanne()
+    {
+        if (!EditorApplication.isPlaying)
+        {
+            EditorUtility.DisplayDialog("Canne de Noah",
+                "Lance d'abord le jeu (▶). Ce menu ajoute la liaison seulement pendant le test, sans modifier la scène.", "OK");
+            return;
+        }
+
+        CanneAPeche[] cannes = Object.FindObjectsByType<CanneAPeche>(FindObjectsSortMode.None);
+        if (cannes.Length == 0)
+        {
+            EditorUtility.DisplayDialog("Canne de Noah", "Aucune CanneAPeche dans la scène.", "OK");
+            return;
+        }
+
+        foreach (CanneAPeche canne in cannes)
+            if (canne.GetComponent<LiaisonCannePoissons>() == null)
+                canne.gameObject.AddComponent<LiaisonCannePoissons>();
+
+        Debug.Log($"[Pêche] Canne branchée aux poissons ({cannes.Length} canne(s)). Lance le flotteur dans la zone des poissons.");
+    }
+
     // Crée (une seule fois) le prefab de particules des éclaboussures.
     static ParticleSystem EffetEclaboussure()
     {
