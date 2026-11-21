@@ -1,0 +1,251 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c62f1220433af71139aae28e4f654419, type: 3}
+  m_Name: BanqueSons
+  m_EditorClassIdentifier: Assembly-CSharp::BanqueSons
+  sons:
+  - nom: BateauGrincement
+    clips:
+    - {fileID: 8300000, guid: 4d67d6529aac138a3ba34eeba989ded4, type: 3}
+    - {fileID: 8300000, guid: 52c9873016a7a35279de49ab75b9c9b9, type: 3}
+    - {fileID: 8300000, guid: 5b5a2cc5e353ddaa7af8a37b47cf308c, type: 3}
+    volume: 0.35
+    variation: 0.1
+    spatial: 1
+    distanceMin: 1
+    distanceMax: 10
+  - nom: Mouette
+    clips:
+    - {fileID: 8300000, guid: a061c05bde4a96d12a73e6a0a593ce12, type: 3}
+    - {fileID: 8300000, guid: b27c584fa9b5b94ac8bb33fd9df655f9, type: 3}
+    - {fileID: 8300000, guid: 78f5335403b9a0b3688a7a97c4b28bd4, type: 3}
+    - {fileID: 8300000, guid: b1a88a29560541df99037b9b86e89d53, type: 3}
+    volume: 0.45
+    variation: 0.08
+    spatial: 1
+    distanceMin: 6
+    distanceMax: 80
+  - nom: Vague
+    clips:
+    - {fileID: 8300000, guid: b3160ef172bc21d59a76aa1bcd75abf3, type: 3}
+    - {fileID: 8300000, guid: 9a00f43241cbfc8eb891aba07bba357e, type: 3}
+    - {fileID: 8300000, guid: cb5b24cbc3198f92983a453f700a0298, type: 3}
+    - {fileID: 8300000, guid: acb06602b8f0afdc697b6eb95fc1a471, type: 3}
+    volume: 0.55
+    variation: 0.1
+    spatial: 1
+    distanceMin: 3
+    distanceMax: 40
+  - nom: ArcEncoche
+    clips:
+    - {fileID: 8300000, guid: 383620b0296235eacb8862ed21dcad07, type: 3}
+    - {fileID: 8300000, guid: 1f6acd86eca7c8f5baa7505b40381131, type: 3}
+    volume: 0.7
+    variation: 0.05
+    spatial: 1
+    distanceMin: 0.5
+    distanceMax: 8
+  - nom: ArcTension
+    clips:
+    - {fileID: 8300000, guid: 9b4477e93b70112a8b3ed5c341e4bc3a, type: 3}
+    volume: 0.6
+    variation: 0
+    spatial: 1
+    distanceMin: 0.5
+    distanceMax: 8
+  - nom: ArcTir
+    clips:
+    - {fileID: 8300000, guid: 8548db783872bbdafa55c2e701f0e678, type: 3}
+    - {fileID: 8300000, guid: 1e4ca9ceec16968918ad0f480c351137, type: 3}
+    - {fileID: 8300000, guid: f8c26994263522a95b4b60896ab70716, type: 3}
+    volume: 0.9
+    variation: 0.06
+    spatial: 1
+    distanceMin: 1
+    distanceMax: 20
+  - nom: FlecheImpact
+    clips:
+    - {fileID: 8300000, guid: 351da799d583b411d91814cb8307e0e5, type: 3}
+    - {fileID: 8300000, guid: 3e2c1b1185990795280bb89ebf29924c, type: 3}
+    volume: 0.9
+    variation: 0.08
+    spatial: 1
+    distanceMin: 1
+    distanceMax: 25
+  - nom: FlecheVol
+    clips:
+    - {fileID: 8300000, guid: 746f01b542e17768887aac230e55cfab, type: 3}
+    volume: 0.5
+    variation: 0.08
+    spatial: 1
+    distanceMin: 1
+    distanceMax: 15
+  - nom: CanneLancer
+    clips:
+    - {fileID: 8300000, guid: 804e0201a81714c92b9cd8fd2b9704c9, type: 3}
+    - {fileID: 8300000, guid: 69ec75b87533d0c1dbda87da94cda623, type: 3}
+    - {fileID: 8300000, guid: ce78c770fdb9e9274b5c3ea15fadf0e7, type: 3}
+    volume: 0.8
+    variation: 0.1
+    spatial: 1
+    distanceMin: 0.5
+    distanceMax: 10
+  - nom: Moulinet
+    clips:
+    - {fileID: 8300000, guid: f317fad9631496b1a8fe5af19364d7f1, type: 3}
+    - {fileID: 8300000, guid: 06aedb9f0946c88a4b113689fc0cadd6, type: 3}
+    - {fileID: 8300000, guid: ef9c22b7eea8140b3a5c9203157ae4b8, type: 3}
+    - {fileID: 8300000, guid: ff2ee46e22214ea5084ca942d6b901ad, type: 3}
+    volume: 0.45
+    variation: 0.05
+    spatial: 1
+    distanceMin: 0.3
+    distanceMax: 5
+  - nom: MoulinetFin
+    clips:
+    - {fileID: 8300000, guid: ac3c8db419db7d13fa1cb93c201ee0d9, type: 3}
+    volume: 0.7
+    variation: 0.05
+    spatial: 1
+    distanceMin: 0.3
+    distanceMax: 5
+  - nom: TouchePoisson
+    clips:
+    - {fileID: 8300000, guid: af7a540165ba2fc9e959b718242779b6, type: 3}
+    volume: 0.9
+    variation: 0.05
+    spatial: 1
+    distanceMin: 1
+    distanceMax: 30
+  - nom: Bulle
+    clips:
+    - {fileID: 8300000, guid: 220deb704636746d99994ff02b902dda, type: 3}
+    - {fileID: 8300000, guid: ae3ec1c5e47fda1b3bc8a3a1f5988972, type: 3}
+    - {fileID: 8300000, guid: 5fd302c98beb9e24289fc7c836b4d4f6, type: 3}
+    volume: 0.5
+    variation: 0.15
+    spatial: 1
+    distanceMin: 0.5
+    distanceMax: 8
+  - nom: PloufGrand
+    clips:
+    - {fileID: 8300000, guid: aec1f12ff606c0df5a425d69f0376c39, type: 3}
+    - {fileID: 8300000, guid: 1d5d4399081d5a70d9f2868349d76989, type: 3}
+    - {fileID: 8300000, guid: a09a337adb5433e81a78e57f38e3f0cd, type: 3}
+    volume: 1
+    variation: 0.08
+    spatial: 1
+    distanceMin: 2
+    distanceMax: 40
+  - nom: PloufPetit
+    clips:
+    - {fileID: 8300000, guid: 1f7ae46e8280442fe8ef021ff4d3e745, type: 3}
+    - {fileID: 8300000, guid: e196c97cd8c3b4514a66b63e30baa564, type: 3}
+    - {fileID: 8300000, guid: f4eeaa263c9194e28a209a69d41a8350, type: 3}
+    volume: 0.8
+    variation: 0.1
+    spatial: 1
+    distanceMin: 1
+    distanceMax: 30
+  - nom: UIClic
+    clips:
+    - {fileID: 8300000, guid: 997a397d7b1cd22229ac99e353efcd57, type: 3}
+    volume: 0.6
+    variation: 0
+    spatial: 0
+    distanceMin: 1
+    distanceMax: 10
+  - nom: UIConfirmer
+    clips:
+    - {fileID: 8300000, guid: 870393f315e655373b3fc638d7893d11, type: 3}
+    volume: 0.6
+    variation: 0
+    spatial: 0
+    distanceMin: 1
+    distanceMax: 10
+  - nom: UIErreur
+    clips:
+    - {fileID: 8300000, guid: fc0df97eb8d006f3fb6937bdc1deee65, type: 3}
+    volume: 0.6
+    variation: 0
+    spatial: 0
+    distanceMin: 1
+    distanceMax: 10
+  - nom: UIRetour
+    clips:
+    - {fileID: 8300000, guid: 6a65eef45860dd07f86aa57357b2df61, type: 3}
+    volume: 0.6
+    variation: 0
+    spatial: 0
+    distanceMin: 1
+    distanceMax: 10
+  - nom: UISurvol
+    clips:
+    - {fileID: 8300000, guid: a641b9b22b6dae3be907661544f5f3ea, type: 3}
+    volume: 0.4
+    variation: 0
+    spatial: 0
+    distanceMin: 1
+    distanceMax: 10
+  - nom: ObjectifAtteint
+    clips:
+    - {fileID: 8300000, guid: aaef2e27d05824bb4820ba313cbb1026, type: 3}
+    volume: 0.8
+    variation: 0
+    spatial: 0
+    distanceMin: 1
+    distanceMax: 10
+  - nom: PoissonAttrape
+    clips:
+    - {fileID: 8300000, guid: 78e0377098986b8a9b70443e1f764fc8, type: 3}
+    volume: 0.8
+    variation: 0
+    spatial: 0
+    distanceMin: 1
+    distanceMax: 10
+  - nom: Victoire
+    clips:
+    - {fileID: 8300000, guid: ed74c631bfe7a8f0cbbc23cc4a6f6d3e, type: 3}
+    volume: 0.9
+    variation: 0
+    spatial: 0
+    distanceMin: 1
+    distanceMax: 10
+  - nom: ObjetLache
+    clips:
+    - {fileID: 8300000, guid: d8f106af31789e290acdf4a2e3f480b7, type: 3}
+    volume: 0.35
+    variation: 0.1
+    spatial: 1
+    distanceMin: 0.3
+    distanceMax: 5
+  - nom: ObjetPrise
+    clips:
+    - {fileID: 8300000, guid: 5abae618485716f549e099b0621c1d23, type: 3}
+    - {fileID: 8300000, guid: a577616c947ff8292a4a3a1518787cde, type: 3}
+    volume: 0.35
+    variation: 0.1
+    spatial: 1
+    distanceMin: 0.3
+    distanceMax: 5
+  - nom: PasBois
+    clips:
+    - {fileID: 8300000, guid: 4c19e18913806c57f923a0930714028e, type: 3}
+    - {fileID: 8300000, guid: 10d7cd48b2a6e11cd902ee9a11fdf234, type: 3}
+    - {fileID: 8300000, guid: 0069c74269fe106138fc33ec38659d3f, type: 3}
+    - {fileID: 8300000, guid: e6215d33dd631ba2f9faaaa77c38ef34, type: 3}
+    - {fileID: 8300000, guid: 4bfa328d3bd678b7b85e8745834bf23e, type: 3}
+    volume: 0.45
+    variation: 0.1
+    spatial: 1
+    distanceMin: 1
+    distanceMax: 10
