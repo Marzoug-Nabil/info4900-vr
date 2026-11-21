@@ -873,6 +873,7 @@ GameObject:
   - component: {fileID: 8240491693663615414}
   - component: {fileID: 6591716599543081792}
   - component: {fileID: 3614267284443835304}
+  - component: {fileID: 3527925096537008108}
   m_Layer: 0
   m_Name: CanneAPeche
   m_TagString: Untagged
@@ -1156,6 +1157,26 @@ MonoBehaviour:
   longueurRepos: 0.5
   longueurMax: 20
   metresParTour: 0.8
+--- !u!114 &3527925096537008108
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4325322462958010867}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b25ecb7a83cfe4312a3d5fec02987024, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LiaisonCannePoissons
+  vitesseFerrage: 1.5
+  pauseFerrage: 0.5
+  toursParSecondeMax: 1.5
+  flottaison: 1
+  enfoncement: 0.05
+  raideurFlottaison: 40
+  freinageEau: 3
+  vibrations: 1
 --- !u!1 &4484009587707264550
 GameObject:
   m_ObjectHideFlags: 0

@@ -154,20 +154,46 @@ public static class CreerMains
         return modele;
     }
 
-    static GameObject ModeleMain(MainVirtuelle.Cote cote) =>
-        Trouver<GameObject>(cote == MainVirtuelle.Cote.Gauche ? "LeftHand" : "RightHand", "HandVisualizer/Models");
+    static GameObject ModeleMain(MainVirtuelle.Cote cote)
+    {
+        string nom = cote == MainVirtuelle.Cote.Gauche ? "LeftHand" : "RightHand";
+        var go = Trouver<GameObject>(nom, "HandVisualizer/Models");
+        if (go != null) return go;
 
-    /// Matériaux des mains de démo Quest (XRI → Hands Interaction Demo).
+        string direct = $"Assets/Samples/XR Hands/1.8.1/HandVisualizer/Models/{nom}.fbx";
+        return AssetDatabase.LoadAssetAtPath<GameObject>(direct);
+    }
+
+    /// Matériaux des mains (Hands Interaction Demo si présent, sinon XR Hands HandVisualizer ou URP Lit).
     static Material[] Materiaux()
     {
-        var mats = new[] { Trouver<Material>("DepthOnly", "Hands Interaction Demo"), Trouver<Material>("Unity_Hand_Medium", "Hands Interaction Demo") };
-        return mats.Any(m => m == null) ? null : mats;
+        var depth = Trouver<Material>("DepthOnly", "Hands Interaction Demo");
+        var medium = Trouver<Material>("Unity_Hand_Medium", "Hands Interaction Demo");
+        if (depth != null && medium != null)
+            return new[] { depth, medium };
+
+        var defaut = AssetDatabase.LoadAssetAtPath<Material>("Assets/Samples/XR Hands/1.8.1/HandVisualizer/Materials/HandsDefaultMaterial.mat");
+        if (defaut != null)
+            return new[] { defaut };
+
+        string cheminMat = "Assets/_Projet/Materials/MainJoueur.mat";
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(cheminMat);
+        if (mat == null)
+        {
+            if (!AssetDatabase.IsValidFolder("Assets/_Projet/Materials"))
+                AssetDatabase.CreateFolder("Assets/_Projet", "Materials");
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            mat = new Material(shader != null ? shader : Shader.Find("Standard"));
+            mat.color = new Color(0.85f, 0.72f, 0.62f);
+            AssetDatabase.CreateAsset(mat, cheminMat);
+        }
+        return new[] { mat };
     }
 
     /// Trouve un asset par son nom exact dans un dossier dont le chemin contient « dossier ».
     static T Trouver<T>(string nom, string dossier) where T : Object
     {
-        string type = typeof(T) == typeof(GameObject) ? "Model" : typeof(T).Name;
+        string type = typeof(T) == typeof(GameObject) ? "GameObject" : typeof(T).Name;
         string chemin = AssetDatabase.FindAssets($"{nom} t:{type}")
             .Select(AssetDatabase.GUIDToAssetPath)
             .FirstOrDefault(c => c.Contains(dossier) && System.IO.Path.GetFileNameWithoutExtension(c) == nom);

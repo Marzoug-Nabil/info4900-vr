@@ -170,10 +170,37 @@ public static class CreerObjetsNoah
         canne.repereMainsManivelle = repereMains;
         canne.anneaux = anneaux;
 
+        // Liaison avec les poissons de Nabil : le flotteur flotte et sert d'appât (ferrage, moulinet, vibrations).
+        racine.AddComponent<LiaisonCannePoissons>();
+
         // Debout contre le mur, à droite, moulinet vers le joueur (le dessus de la canne, +Y, vers le mur).
         float arriereManche = -t.InverseTransformPoint(manche.GetComponent<Renderer>().bounds.min).z;
         var mur = Mur();
         AppuyerContreMur(racine, "CanneAPeche", mur, mur.center.x + 1.0f, arriereManche + 0.02f, bout.localPosition.z, 12f, Vector3.forward);
+    }
+
+    /// Ajoute LiaisonCannePoissons au prefab existant, sans le regénérer : les références vers la canne
+    /// (ex. le support du râtelier dans le prefab Bateau) restent valides.
+    [MenuItem("Outils/Noah/Brancher la canne aux poissons (prefab existant)")]
+    public static void BrancherCannePoissons()
+    {
+        string chemin = $"{DossierPrefabs}/CanneAPeche.prefab";
+        var contenu = PrefabUtility.LoadPrefabContents(chemin);
+        try
+        {
+            if (contenu.GetComponent<LiaisonCannePoissons>() != null)
+            {
+                Debug.Log("La canne est déjà branchée aux poissons.");
+                return;
+            }
+            contenu.AddComponent<LiaisonCannePoissons>();
+            PrefabUtility.SaveAsPrefabAsset(contenu, chemin);
+            Debug.Log($"LiaisonCannePoissons ajoutée à {chemin}.");
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(contenu);
+        }
     }
 
     /// Charge un modèle de Models/Objets et règle son import (pas d'animation, de caméra ni de lumière).

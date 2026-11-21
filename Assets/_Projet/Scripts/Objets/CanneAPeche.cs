@@ -54,6 +54,7 @@ public class CanneAPeche : MonoBehaviour
     float longueur;
 
     XRGrabInteractable grab;
+    NaughtyWaterBuoyancy.WaterVolume eau; // eau d'Issa (optionnelle) : la ligne tendue traîne le flotteur sur l'eau
     float tempsArme = -10f, picAvant;
     Vector3 boutFlex, vitesseFlex, boutFlexPrecedent, vitesseBoutFlex;
 
@@ -85,6 +86,7 @@ public class CanneAPeche : MonoBehaviour
         foreach (var c in GetComponentsInChildren<Collider>())
             Physics.IgnoreCollision(c, colliderFlotteur);
 
+        eau = FindAnyObjectByType<NaughtyWaterBuoyancy.WaterVolume>();
         ligne.useWorldSpace = false;
         ligne.positionCount = PointsLigne;
         tige.useWorldSpace = false;
@@ -282,6 +284,24 @@ public class CanneAPeche : MonoBehaviour
         Vector3 versFlotteur = flotteur.position - boutFlex;
         float d = versFlotteur.magnitude;
         if (d <= longueur || d < 0.0001f) return;
+
+        // Flotteur dans l'eau : la ligne tendue le fait glisser sur l'eau vers la canne au lieu de le soulever,
+        // tant qu'elle est plus longue que la hauteur du bout. Sinon le bateau qui monte ou un tour de moulinet
+        // le sortirait de l'eau, et les poissons qui arrivent s'enfuiraient.
+        if (eau != null && flotteur.position.y <= eau.GetWaterLevel(flotteur.position) + 0.02f)
+        {
+            float h = boutFlex.y - flotteur.position.y;
+            Vector3 plat = new Vector3(versFlotteur.x, 0f, versFlotteur.z);
+            if (h >= 0f && longueur > h + 0.05f && plat.sqrMagnitude > 1e-6f)
+            {
+                Vector3 dirPlat = plat.normalized;
+                float rayon = Mathf.Sqrt(longueur * longueur - h * h);
+                flotteur.position = new Vector3(boutFlex.x, flotteur.position.y, boutFlex.z) + dirPlat * rayon;
+                float sortantePlat = Vector3.Dot(flotteur.linearVelocity - vitesseBoutFlex, dirPlat);
+                if (sortantePlat > 0f) flotteur.linearVelocity -= dirPlat * sortantePlat;
+                return;
+            }
+        }
 
         Vector3 dir = versFlotteur / d;
         flotteur.position = boutFlex + dir * longueur;
