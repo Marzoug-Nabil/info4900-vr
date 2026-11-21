@@ -69,7 +69,6 @@ Lis ce fichier en premier. Les détails sont dans les documents listés à la se
 | `docs/ROLES.md` | Rôle de chaque membre et responsabilités détaillées |
 | `docs/meetings/` | Comptes rendus de réunion (`TEMPLATE.md` comme modèle) |
 | `docs/architecture/` | Schémas d'architecture |
-| `docs/NOTE_GROUPE_2026-11-21.md` | Note au groupe : changements qui touchent chaque système, problèmes trouvés, tâches de chacun |
 | `docs/VERIFICATION_BATEAU.md` | Vérification de 01_Bateau (2026-11-20) : résultats, changements, problèmes à corriger |
 | `docs/AI_USAGE.md` | **Registre obligatoire** de chaque utilisation importante de l'IA |
 | `CREDITS.md` | **Registre obligatoire** de chaque ressource externe (modèles, sons, code…) |
