@@ -10,7 +10,7 @@ using UnityEngine;
 public class HauteurCamera : MonoBehaviour
 {
     [Tooltip("Hauteur ajoutée à la caméra (m).")]
-    public float hauteurEnPlus = 0.5f;
+    public float hauteurEnPlus = 0f;
 
     XROrigin origine;
 

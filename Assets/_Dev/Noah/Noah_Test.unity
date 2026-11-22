@@ -811,7 +811,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ea48688ebdfc70d20bc80b8a6d47cf9c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HauteurCamera
-  hauteurEnPlus: 0.5
+  hauteurEnPlus: 0
 --- !u!1 &461704195
 GameObject:
   m_ObjectHideFlags: 0

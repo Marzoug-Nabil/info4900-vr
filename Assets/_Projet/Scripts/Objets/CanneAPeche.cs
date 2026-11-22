@@ -192,6 +192,11 @@ public class CanneAPeche : MonoBehaviour
         corps.angularDamping = 0.3f;
         corps.centerOfMass = transform.InverseTransformPoint(Vector3.Lerp(axeManivelle.position, baseTige.position, 0.35f));
         grab.throwVelocityScale = 1f;
+        grab.throwSmoothingDuration = 0.1f;
+        // Lâchée, la canne n'est plus enfant du râtelier : le bateau de la démo est déplacé par son transform
+        // à chaque image (+ Physics.SyncTransforms), ce qui ramenait le corps sur sa position interpolée
+        // (en retard) à chaque image : la chute paraissait lente et saccadée.
+        grab.retainTransformParent = false;
         grab.throwAngularVelocityScale = 0.8f;
 
         // Trois capsules le long de la tige, actives seulement quand la canne n'est pas tenue.
@@ -308,6 +313,7 @@ public class CanneAPeche : MonoBehaviour
         zoneManivelle.enabled = false;
         tempsArme = -10f;
         ActiverCollidersTige(true);
+        transform.SetParent(null, true);
     }
 
     void ManivellePrise(SelectEnterEventArgs args)

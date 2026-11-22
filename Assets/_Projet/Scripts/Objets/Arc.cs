@@ -6,6 +6,8 @@ using UnityEngine.XR.Interaction.Toolkit.Interactables;
 /// - Une main tient l'arc (grip sur la poignée).
 /// - L'autre main prend une flèche et approche sa queue de la corde : la flèche s'encoche.
 /// - Reculer la main pour tendre la corde, relâcher le grip pour tirer.
+///   La flèche reste reliée à cette main par une corde (voir Fleche : rappel et rattrapage).
+/// - Pendant la tension, ViseurArc montre la trajectoire et le point d'impact (ajouté automatiquement).
 /// Repère local : origine = poignée, +Z = direction du tir, +Y = haut. La corde est derrière (-Z).
 /// </summary>
 [RequireComponent(typeof(XRGrabInteractable))]
@@ -33,11 +35,24 @@ public class Arc : MonoBehaviour
 
     Vector3 Encoche => encocheRepos + Vector3.back * tension;
 
+    // Pour le viseur (ViseurArc).
+    public Fleche FlecheEncochee => flecheEncochee;
+    public float Tension01 => tensionMax > 0f ? tension / tensionMax : 0f;
+    /// Vitesse que la flèche aurait si on la lâchait maintenant.
+    public Vector3 VitesseTir => transform.forward * (vitesseMax * Tension01);
+
     void Awake()
     {
         grab = GetComponent<XRGrabInteractable>();
         corde.useWorldSpace = false;
         corde.positionCount = 3;
+        if (GetComponent<ViseurArc>() == null) gameObject.AddComponent<ViseurArc>();
+        // Lâché : la vitesse de la main, sans l'amplifier (×1,5 avant) ni la lisser trop longtemps.
+        grab.throwVelocityScale = 1f;
+        grab.throwSmoothingDuration = 0.1f;
+        // Lâché : plus enfant du râtelier (voir CanneAPeche : le bateau qui bouge fausse la chute).
+        grab.retainTransformParent = false;
+        grab.selectExited.AddListener(_ => transform.SetParent(null, true));
     }
 
     void LateUpdate()
@@ -64,6 +79,7 @@ public class Arc : MonoBehaviour
                 foreach (var cf in f.Colliders)
                     Physics.IgnoreCollision(c, cf);
             Haptique.Vibrer(f.MainQuiTient, 0.3f, 0.05f);
+            Sons.Jouer("ArcEncoche", f.queue.position, 0.8f);
             return;
         }
     }
@@ -111,6 +127,7 @@ public class Arc : MonoBehaviour
         {
             f.Tirer(transform.forward * (vitesseMax * t / tensionMax));
             Haptique.Vibrer(grab.firstInteractorSelecting, 0.6f, 0.1f);
+            Sons.Jouer("ArcTir", transform.position, 0.5f + 0.5f * t / tensionMax);
         }
         else
         {

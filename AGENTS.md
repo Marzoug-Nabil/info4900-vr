@@ -94,7 +94,9 @@ Assets/
 |---|---|
 | `_Projet/Scripts/Objets/CanneAPeche.cs` | Canne : tige qui plie (aussi sous la tension de la ligne), lancer par le geste (élan arrière puis avant, sans bouton, relance possible sans mouliner), ligne en corde simulée (Verlet), moulinet à tourner avec l'autre main, flotte si elle tombe à l'eau |
 | `_Projet/Scripts/Objets/Arc.cs` | Arc : encoche, tension de la corde, tir |
-| `_Projet/Scripts/Objets/Fleche.cs` | Flèche : vol, se plante dans les surfaces |
+| `_Projet/Scripts/Objets/Fleche.cs` | Flèche à corde : vol, se plante dans les surfaces (et suit ce qu'elle a touché), continue 2-3 m sous l'eau puis coule ; reliée par une corde à la main qui a tiré. Grip fermé + coup sec vers soi : elle revient (queue en premier) et on la rattrape en gardant le grip fermé, sinon elle pend sous la main |
+| `_Projet/Scripts/Objets/ViseurArc.cs` | Viseur de l'arc (ajouté tout seul par `Arc`) : trajectoire prédite pendant la tension, cercle au point d'impact (surface de l'eau ou objet), suite du trajet sous l'eau |
+| `_Projet/Scripts/Objets/CordeSimulee.cs` | Corde simulée réutilisable (Verlet) : utilisée par la flèche, même méthode que la ligne de la canne |
 | `_Projet/Scripts/Haptique.cs` | Vibration des manettes |
 | `_Projet/Scripts/Objets/RestePose.cs` | L'objet reste où il est placé (ex. appuyé contre le mur) jusqu'à ce qu'on le prenne, puis retombe normalement |
 | `_Projet/Scripts/Joueur/MainVirtuelle.cs` | Main 3D qui remplace la manette : doigts pliés selon grip, gâchette et pouce ; les objets attrapés viennent dans la paume (repère `PriseMain`) et prennent leur pose |
@@ -103,7 +105,7 @@ Assets/
 | `_Dev/Noah/Editor/CreerMains.cs` | Menus **Outils → Noah** : *Ajouter les mains virtuelles* (installe les mains dans le XR Origin et crée le prefab `_Projet/Prefabs/Joueur/XR Origin Mains`) et *Afficher les mains sur l'objet sélectionné* (aperçu des poses) |
 | `_Dev/Noah/Editor/CreerObjetsNoah.cs` | Menu **Outils → Noah** : regénère les prefabs `CanneAPeche`, `Arc` et `Fleche`, et les place debout contre le mur de la scène (objet `Mur` ou `Cube`) avec 10 flèches. *Brancher la canne aux poissons (prefab existant)* ajoute `LiaisonCannePoissons` sans regénérer |
 | `_Dev/Noah/Editor/VerifierSceneBateau.cs` | Menus **Outils → Noah → Vérifier la scène…** (ou ligne de commande `-executeMethod VerifierSceneBateau.LancerCLI`) : teste téléportation, eau, poissons, canne, mains et sons en mode Play, rapport et captures dans `Logs/` |
-| `_Dev/Noah/Editor/CreerSceneDemoNoah.cs` | Menu **Outils → Noah → Créer la scène démo** : copie `01_Bateau` dans `Noah_Test` et y applique les correctifs (eau, canne, mains), la marche au joystick, la caméra +0,5 m, un bateau réduit qui flotte (`_Dev/Noah/FlottementDemo.cs`), l'eau lointaine trouée et les poissons autour de la coque (`_Dev/Noah/PoissonsHorsCoque.cs`) |
+| `_Dev/Noah/Editor/CreerSceneDemoNoah.cs` | Menu **Outils → Noah → Créer la scène démo** : copie `01_Bateau` dans `Noah_Test` et y applique les correctifs (eau, canne, mains), la marche au joystick, la caméra à la vraie hauteur du joueur, un bateau réduit qui flotte (`_Dev/Noah/FlottementDemo.cs`), l'eau lointaine trouée et les poissons autour de la coque (`_Dev/Noah/PoissonsHorsCoque.cs`) |
 | `_Projet/Scripts/Joueur/ReinitialiserScene.cs` | Bouton Menu (☰) de la manette gauche gardé 0,6 s (ou R au clavier) : recharge la scène. Ajouté tout seul dans `Noah_Test` |
 | `_Projet/Scripts/Joueur/HauteurCamera.cs` | Sur le XR Origin : monte la caméra de `hauteurEnPlus` mètres (réappliqué même en mode Floor) |
 | `_Projet/Models/Objets/` | Modèles Blender de la canne (`Canne_Modele.fbx` : manche, moulinet, manivelle, anneaux, repères) et du flotteur, textures bois |

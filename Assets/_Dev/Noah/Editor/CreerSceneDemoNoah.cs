@@ -124,13 +124,14 @@ public static class CreerSceneDemoNoah
         }
     }
 
-    // 5. Caméra plus haute de 0,5 m.
+    // 5. Hauteur de la caméra : 0 (le +0,5 m rendait le joueur trop grand, et les objets lâchés
+    //    tombaient 50 cm de plus que prévu : la gravité paraissait lente).
     static void MonterCamera()
     {
         var rig = Object.FindAnyObjectByType<Unity.XR.CoreUtils.XROrigin>();
         var hauteur = rig.GetComponent<HauteurCamera>();
         if (hauteur == null) hauteur = rig.gameObject.AddComponent<HauteurCamera>();
-        hauteur.hauteurEnPlus = 0.5f;
+        hauteur.hauteurEnPlus = 0f;
     }
 
     // ---------- 6. Taille du bateau ----------
