@@ -92,7 +92,7 @@ Assets/
 
 | Fichier | Rôle |
 |---|---|
-| `_Projet/Scripts/Objets/CanneAPeche.cs` | Canne : tige qui plie, lancer par le geste (élan arrière puis avant, sans bouton), moulinet à tourner avec l'autre main |
+| `_Projet/Scripts/Objets/CanneAPeche.cs` | Canne : tige qui plie (aussi sous la tension de la ligne), lancer par le geste (élan arrière puis avant, sans bouton, relance possible sans mouliner), ligne en corde simulée (Verlet), moulinet à tourner avec l'autre main, flotte si elle tombe à l'eau |
 | `_Projet/Scripts/Objets/Arc.cs` | Arc : encoche, tension de la corde, tir |
 | `_Projet/Scripts/Objets/Fleche.cs` | Flèche : vol, se plante dans les surfaces |
 | `_Projet/Scripts/Haptique.cs` | Vibration des manettes |
@@ -104,6 +104,7 @@ Assets/
 | `_Dev/Noah/Editor/CreerObjetsNoah.cs` | Menu **Outils → Noah** : regénère les prefabs `CanneAPeche`, `Arc` et `Fleche`, et les place debout contre le mur de la scène (objet `Mur` ou `Cube`) avec 10 flèches. *Brancher la canne aux poissons (prefab existant)* ajoute `LiaisonCannePoissons` sans regénérer |
 | `_Dev/Noah/Editor/VerifierSceneBateau.cs` | Menus **Outils → Noah → Vérifier la scène…** (ou ligne de commande `-executeMethod VerifierSceneBateau.LancerCLI`) : teste téléportation, eau, poissons, canne, mains et sons en mode Play, rapport et captures dans `Logs/` |
 | `_Dev/Noah/Editor/CreerSceneDemoNoah.cs` | Menu **Outils → Noah → Créer la scène démo** : copie `01_Bateau` dans `Noah_Test` et y applique les correctifs (eau, canne, mains), la marche au joystick, la caméra +0,5 m, un bateau réduit qui flotte (`_Dev/Noah/FlottementDemo.cs`), l'eau lointaine trouée et les poissons autour de la coque (`_Dev/Noah/PoissonsHorsCoque.cs`) |
+| `_Projet/Scripts/Joueur/ReinitialiserScene.cs` | Bouton Menu (☰) de la manette gauche gardé 0,6 s (ou R au clavier) : recharge la scène. Ajouté tout seul dans `Noah_Test` |
 | `_Projet/Scripts/Joueur/HauteurCamera.cs` | Sur le XR Origin : monte la caméra de `hauteurEnPlus` mètres (réappliqué même en mode Floor) |
 | `_Projet/Models/Objets/` | Modèles Blender de la canne (`Canne_Modele.fbx` : manche, moulinet, manivelle, anneaux, repères) et du flotteur, textures bois |
 

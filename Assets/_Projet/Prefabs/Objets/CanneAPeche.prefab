@@ -1148,14 +1148,14 @@ MonoBehaviour:
   - {fileID: 8245020506374150498}
   - {fileID: 4721937843093117788}
   raideur: 150
-  amortissement: 6
+  amortissement: 10
   flexionMax: 0.5
-  multiplicateurLancer: 1.6
+  multiplicateurLancer: 1
   vitesseArmer: 2
   vitesseLancer: 3
   delaiLancer: 1.2
   longueurRepos: 0.5
-  longueurMax: 20
+  longueurMax: 12
   metresParTour: 0.8
 --- !u!114 &3527925096537008108
 MonoBehaviour:

@@ -21,6 +21,8 @@ using UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets;
 ///  7. Eau lointaine (EauHorizonJour) trouée là où se trouve l'eau d'Issa (EauJour) : les deux ne se mélangent plus.
 ///  8. Zone des poissons tout autour du bateau (sans traverser la coque : PoissonsHorsCoque).
 ///  9. Le bateau flotte (FlottementDemo) et emmène le joueur.
+/// 10. Rig et ambiance réglés dans la scène même : la démo est identique sur toutes les machines,
+///     peu importe les changements locaux de 01_Bateau ou du prefab « XR Origin Mains ».
 /// Règle aussi le profil de build « Noah_Test » pour qu'il ne construise que la démo.
 /// 01_Bateau n'est pas modifiée.
 /// </summary>
@@ -48,6 +50,8 @@ public static class CreerSceneDemoNoah
         MarcheJoystick();
         ReduireBateau();
         MonterCamera();
+        ReglerRig();
+        AjouterAmbiance();
         TrouerEauHorizon();
         PoissonsAutourDuBateau();
         FlotterBateau();
@@ -93,7 +97,7 @@ public static class CreerSceneDemoNoah
         foreach (var main in Object.FindObjectsByType<MainVirtuelle>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             foreach (var rendu in main.modele.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
-                rendu.sharedMaterials = Enumerable.Repeat(peau, rendu.sharedMaterials.Length).ToArray();
+                rendu.sharedMaterials = Enumerable.Repeat(peau, rendu.sharedMesh != null ? rendu.sharedMesh.subMeshCount : 1).ToArray();
                 PrefabUtility.RecordPrefabInstancePropertyModifications(rendu);
             }
     }
@@ -314,6 +318,51 @@ public static class CreerSceneDemoNoah
         flottement.eau = Object.FindAnyObjectByType<NaughtyWaterBuoyancy.WaterVolume>();
         flottement.joueur = Object.FindAnyObjectByType<Unity.XR.CoreUtils.XROrigin>().transform;
         flottement.coque = Coque();
+    }
+
+    // ---------- 10. Rig et ambiance indépendants de la machine ----------
+
+    static void Activer(Behaviour composant, bool actif)
+    {
+        composant.enabled = actif;
+        PrefabUtility.RecordPrefabInstancePropertyModifications(composant);
+    }
+
+    static void ReglerRig()
+    {
+        var rig = Object.FindAnyObjectByType<Unity.XR.CoreUtils.XROrigin>();
+        rig.RequestedTrackingOriginMode = Unity.XR.CoreUtils.XROrigin.TrackingOriginMode.Floor;
+        rig.CameraYOffset = 1.65f;
+        PrefabUtility.RecordPrefabInstancePropertyModifications(rig);
+
+        foreach (var c in rig.GetComponentsInChildren<UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation.TeleportationProvider>(true)) Activer(c, true);
+        foreach (var c in rig.GetComponentsInChildren<UnityEngine.XR.Interaction.Toolkit.Locomotion.Turning.SnapTurnProvider>(true)) Activer(c, true);
+        foreach (var c in rig.GetComponentsInChildren<UnityEngine.XR.Interaction.Toolkit.Locomotion.Turning.ContinuousTurnProvider>(true)) Activer(c, false);
+        foreach (var c in rig.GetComponentsInChildren<UnityEngine.XR.Interaction.Toolkit.Locomotion.Jump.JumpProvider>(true)) Activer(c, false);
+
+        // Les mains remplacent les manettes : modèles des manettes cachés.
+        foreach (var main in rig.GetComponentsInChildren<MainVirtuelle>(true))
+            foreach (Transform frere in main.transform.parent)
+                if (frere.name.Contains("Controller Visual") || frere.name.StartsWith("XR Controller"))
+                {
+                    frere.gameObject.SetActive(false);
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(frere.gameObject);
+                }
+
+        // Plan de test d'Aaron : jamais visible dans la démo.
+        var plan = EditorSceneManager.GetActiveScene().GetRootGameObjects().FirstOrDefault(r => r.name == "Plane");
+        if (plan != null) plan.SetActive(false);
+    }
+
+    const string CheminAmbiance = "Assets/_Projet/Prefabs/Decor/AmbianceSonore.prefab";
+
+    static void AjouterAmbiance()
+    {
+        if (Object.FindAnyObjectByType<AmbianceSonore>(FindObjectsInactive.Include) != null) return;
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(CheminAmbiance);
+        if (prefab == null) { Debug.LogWarning($"Prefab introuvable : {CheminAmbiance}"); return; }
+        PrefabUtility.InstantiatePrefab(prefab, EditorSceneManager.GetActiveScene());
+        Debug.Log("Ambiance sonore ajoutée à la démo.");
     }
 
     // Le profil « Noah_Test » construit seulement la démo (Build And Run → casque).
