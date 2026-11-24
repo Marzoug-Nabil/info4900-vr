@@ -45,6 +45,16 @@ MonoBehaviour:
     spatial: 1
     distanceMin: 3
     distanceMax: 40
+  - nom: ArcCraque
+    clips:
+    - {fileID: 8300000, guid: 38ce5bb6b85eb584b83b54bc9225a502, type: 3}
+    - {fileID: 8300000, guid: aedeb3073b5e4b04fbc9b7e26a860b1a, type: 3}
+    - {fileID: 8300000, guid: bee6b955ad119bb4abe3af11364f7861, type: 3}
+    volume: 0.55
+    variation: 0.1
+    spatial: 1
+    distanceMin: 0.5
+    distanceMax: 8
   - nom: ArcEncoche
     clips:
     - {fileID: 8300000, guid: 383620b0296235eacb8862ed21dcad07, type: 3}
@@ -212,6 +222,14 @@ MonoBehaviour:
     spatial: 0
     distanceMin: 1
     distanceMax: 10
+  - nom: Vente
+    clips:
+    - {fileID: 8300000, guid: 9a450eef0cc2f6d469057c5578b2be74, type: 3}
+    volume: 0.7
+    variation: 0.03
+    spatial: 1
+    distanceMin: 1
+    distanceMax: 15
   - nom: Victoire
     clips:
     - {fileID: 8300000, guid: ed74c631bfe7a8f0cbbc23cc4a6f6d3e, type: 3}

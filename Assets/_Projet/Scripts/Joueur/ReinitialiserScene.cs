@@ -66,6 +66,7 @@ public class ReinitialiserScene : MonoBehaviour
 
         debutAppui = float.MaxValue; // une seule fois par appui
         Debug.Log("[Réinitialiser] Rechargement de la scène.");
+        Argent.Reinitialiser(); // l'argent repart à zéro avec la scène
         Sons.Jouer2D("UIConfirmer");
         Scene active = SceneManager.GetActiveScene();
         if (active.buildIndex >= 0) SceneManager.LoadScene(active.buildIndex);
