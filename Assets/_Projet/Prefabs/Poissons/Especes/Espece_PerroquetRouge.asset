@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2c4ad04699e294c048b127ab319a8308, type: 3}
+  m_Name: Espece_PerroquetRouge
+  m_EditorClassIdentifier: Assembly-CSharp::EspecePoisson
+  nomAffiche: Poisson-perroquet rouge
+  prefab: {fileID: 8502994301800233132, guid: c60aaac1978a944389e4ef8fc01cfde0, type: 3}
+  points: 3
+  rarete: 1
+  prixParKg: 15
+  prixParPoisson: 30
+  peutEtreRare: 1
+  poidsMin: 2
+  poidsMax: 6
+  echelleMin: 0.060844913
+  echelleMax: 0.094647646
+  vitesseMin: 0.4
+  vitesseMax: 0.8
+  vitesseRotation: 90
+  profondeur: {x: 0.4, y: 1.4}
+  peutFuir: 0
+  rayonFuite: 2
+  multiplicateurFuite: 2.5
+  enBanc: 0
+  rayonVoisins: 1.5
+  distanceSeparation: 0.4
+  peutSauter: 0
+  sautsParMinute: 1
+  hauteurSaut: {x: 0.5, y: 1.2}
+  vitesseHorizontaleSaut: 2
+  appetit: 0.5
+  enduranceCombat: 7
+  forceCombat: 0.55
+  frequence: 1

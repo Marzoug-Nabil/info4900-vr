@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: 04c24523b0fb6a348ba73593a5ffe034
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 399226
+  packageName: "Low Poly Fish Pack \u2014 25 Animated Fish + Schooling"
+  packageVersion: 1.2
+  assetPath: Assets/KOFTE-FishPackPackage/Scripts/DemoOrbitCamera.cs
+  uploadId: 1035022

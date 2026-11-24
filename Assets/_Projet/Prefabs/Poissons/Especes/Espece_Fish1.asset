@@ -15,6 +15,10 @@ MonoBehaviour:
   nomAffiche: Fish1
   prefab: {fileID: 213685057364135863, guid: 49a6a17b846834017aa76f6fd5c4e250, type: 3}
   points: 1
+  rarete: 0
+  prixParKg: 5
+  prixParPoisson: 8
+  peutEtreRare: 1
   poidsMin: 0.5
   poidsMax: 2
   echelleMin: 0.2
@@ -26,4 +30,14 @@ MonoBehaviour:
   peutFuir: 0
   rayonFuite: 2
   multiplicateurFuite: 2.5
-  frequence: 1
+  enBanc: 0
+  rayonVoisins: 1.5
+  distanceSeparation: 0.4
+  peutSauter: 0
+  sautsParMinute: 1
+  hauteurSaut: {x: 0.5, y: 1.2}
+  vitesseHorizontaleSaut: 2
+  appetit: 0.5
+  enduranceCombat: 6
+  forceCombat: 0.6
+  frequence: 2

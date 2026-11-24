@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2c4ad04699e294c048b127ab319a8308, type: 3}
+  m_Name: Espece_Pieuvre
+  m_EditorClassIdentifier: Assembly-CSharp::EspecePoisson
+  nomAffiche: Pieuvre
+  prefab: {fileID: 6575812704078700041, guid: 2c9a90fda6a7a446eb9e26118603705d, type: 3}
+  points: 6
+  rarete: 2
+  prixParKg: 25
+  prixParPoisson: 55
+  peutEtreRare: 1
+  poidsMin: 1
+  poidsMax: 5
+  echelleMin: 0.43168777
+  echelleMax: 0.7554536
+  vitesseMin: 0.08
+  vitesseMax: 0.15
+  vitesseRotation: 90
+  profondeur: {x: 0.5, y: 1.5}
+  peutFuir: 0
+  rayonFuite: 2
+  multiplicateurFuite: 2.5
+  enBanc: 0
+  rayonVoisins: 1.5
+  distanceSeparation: 0.4
+  peutSauter: 0
+  sautsParMinute: 1
+  hauteurSaut: {x: 0.5, y: 1.2}
+  vitesseHorizontaleSaut: 2
+  appetit: 0.4
+  enduranceCombat: 6
+  forceCombat: 0.5
+  frequence: 0.5

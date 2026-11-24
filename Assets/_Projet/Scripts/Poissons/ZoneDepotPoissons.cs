@@ -26,6 +26,7 @@ public class ZoneDepotPoissons : MonoBehaviour
     public int NombrePoissons { get; private set; }
     public float PoidsTotal { get; private set; }
     public int PointsTotal { get; private set; }
+    public float ValeurTotale { get; private set; }
 
     readonly HashSet<Poisson> enCours = new HashSet<Poisson>();
     readonly Dictionary<Poisson, float> arrivees = new Dictionary<Poisson, float>();
@@ -90,6 +91,7 @@ public class ZoneDepotPoissons : MonoBehaviour
 
         NombrePoissons++;
         PoidsTotal += poisson.Poids;
+        ValeurTotale += poisson.Valeur;
         if (poisson.Espece != null) PointsTotal += poisson.Espece.points;
 
         enCours.Remove(poisson);
@@ -101,6 +103,7 @@ public class ZoneDepotPoissons : MonoBehaviour
     {
         NombrePoissons = 0;
         PoidsTotal = 0f;
+        ValeurTotale = 0f;
         PointsTotal = 0;
     }
 }

@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2c4ad04699e294c048b127ab319a8308, type: 3}
+  m_Name: Espece_PoissonCoffre
+  m_EditorClassIdentifier: Assembly-CSharp::EspecePoisson
+  nomAffiche: Poisson-coffre
+  prefab: {fileID: 7137914950447752265, guid: a4635e4a319cf4897b7aaf8c33d2acc2, type: 3}
+  points: 6
+  rarete: 2
+  prixParKg: 150
+  prixParPoisson: 55
+  peutEtreRare: 1
+  poidsMin: 0.1
+  poidsMax: 0.4
+  echelleMin: 0.014131163
+  echelleMax: 0.029439924
+  vitesseMin: 0.2
+  vitesseMax: 0.4
+  vitesseRotation: 90
+  profondeur: {x: 0.4, y: 1.4}
+  peutFuir: 0
+  rayonFuite: 2
+  multiplicateurFuite: 2.5
+  enBanc: 0
+  rayonVoisins: 1.5
+  distanceSeparation: 0.4
+  peutSauter: 0
+  sautsParMinute: 1
+  hauteurSaut: {x: 0.5, y: 1.2}
+  vitesseHorizontaleSaut: 2
+  appetit: 0.5
+  enduranceCombat: 3
+  forceCombat: 0.3
+  frequence: 0.5

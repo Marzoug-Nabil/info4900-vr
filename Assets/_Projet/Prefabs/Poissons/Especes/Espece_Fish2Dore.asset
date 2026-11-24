@@ -15,6 +15,10 @@ MonoBehaviour:
   nomAffiche: "Poisson dor\xE9"
   prefab: {fileID: 168319112289142369, guid: 95373a16f795343d79c2ec065f32b677, type: 3}
   points: 10
+  rarete: 3
+  prixParKg: 100
+  prixParPoisson: 200
+  peutEtreRare: 0
   poidsMin: 0.5
   poidsMax: 2
   echelleMin: 0.2
@@ -33,4 +37,7 @@ MonoBehaviour:
   sautsParMinute: 3
   hauteurSaut: {x: 0.5, y: 1.2}
   vitesseHorizontaleSaut: 2
+  appetit: 0.5
+  enduranceCombat: 6
+  forceCombat: 0.6
   frequence: 0.1

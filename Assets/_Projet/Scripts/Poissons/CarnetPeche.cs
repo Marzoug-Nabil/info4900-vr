@@ -16,9 +16,13 @@ public class CarnetPeche : MonoBehaviour
         public EspecePoisson espece;
         public int nombre;
         public float recordKg;
+        public float valeur;      // valeur totale des poissons de cette espèce
     }
 
     [Header("Objectif de la scène (0 = pas utilisé)")]
+    [Tooltip("Argent à gagner (valeur des poissons livrés). Quota actuel : 600 $.")]
+    [SerializeField] float objectifArgent = 600f;
+    [Tooltip("Avec un objectif d'argent : nombre MINIMUM de poissons en plus. Sans : nombre à atteindre.")]
     [SerializeField] int objectifNombre = 5;
     [SerializeField] float objectifPoidsKg = 0f;
 
@@ -34,8 +38,12 @@ public class CarnetPeche : MonoBehaviour
 
     public int NombreTotal { get; private set; }
     public float PoidsTotal { get; private set; }
+    public float ValeurTotale { get; private set; }   // valeur au marché de toutes les prises
     public int PointsTotal { get; private set; }
     public bool ObjectifAtteint { get; private set; }
+    public int ObjectifNombre => objectifNombre;
+    public float ObjectifArgent => objectifArgent;
+    public float ObjectifPoidsKg => objectifPoidsKg;
     public IEnumerable<Entree> Entrees => entrees.Values;
 
     // Progression vers l'objectif, de 0 à 1 (pour une barre dans l'interface).
@@ -43,6 +51,13 @@ public class CarnetPeche : MonoBehaviour
     {
         get
         {
+            if (objectifArgent > 0f)
+            {
+                // Objectif d'argent (+ minimum de poissons) : on avance au rythme du plus lent des deux.
+                float pa = ValeurTotale / objectifArgent;
+                if (objectifNombre > 0) pa = Mathf.Min(pa, (float)NombreTotal / objectifNombre);
+                return Mathf.Clamp01(pa);
+            }
             float p = 0f;
             if (objectifNombre > 0) p = Mathf.Max(p, (float)NombreTotal / objectifNombre);
             if (objectifPoidsKg > 0f) p = Mathf.Max(p, PoidsTotal / objectifPoidsKg);
@@ -80,6 +95,7 @@ public class CarnetPeche : MonoBehaviour
         }
 
         entree.nombre++;
+        entree.valeur += poisson.Valeur;
         if (poisson.Poids > entree.recordKg)
         {
             bool ancienRecord = entree.recordKg > 0f;
@@ -89,13 +105,16 @@ public class CarnetPeche : MonoBehaviour
 
         NombreTotal++;
         PoidsTotal += poisson.Poids;
+        ValeurTotale += poisson.Valeur;
         PointsTotal += espece.points;
 
         quandMisAJour?.Invoke();
         CarnetMisAJour?.Invoke(this);
 
-        bool atteint = (objectifNombre > 0 && NombreTotal >= objectifNombre) ||
-                       (objectifPoidsKg > 0f && PoidsTotal >= objectifPoidsKg);
+        bool atteint = objectifArgent > 0f
+            ? ValeurTotale >= objectifArgent && (objectifNombre <= 0 || NombreTotal >= objectifNombre)
+            : (objectifNombre > 0 && NombreTotal >= objectifNombre) ||
+              (objectifPoidsKg > 0f && PoidsTotal >= objectifPoidsKg);
         if (atteint && !ObjectifAtteint)
         {
             ObjectifAtteint = true;
@@ -109,6 +128,7 @@ public class CarnetPeche : MonoBehaviour
         entrees.Clear();
         NombreTotal = 0;
         PoidsTotal = 0f;
+        ValeurTotale = 0f;
         PointsTotal = 0;
         ObjectifAtteint = false;
         quandMisAJour?.Invoke();

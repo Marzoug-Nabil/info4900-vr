@@ -67,8 +67,8 @@ public class TestPoissonsSouris : MonoBehaviour
     }
 
     void AfficherAttrape(Poisson p) =>
-        Debug.Log($"[Poissons] Attrapé : {(p.Espece ? p.Espece.nomAffiche : p.name)} ({p.Poids:0.00} kg)");
+        Debug.Log($"[Poissons] Attrapé : {p.NomAffiche} ({p.Poids:0.00} kg, {p.Valeur:0.00} $)");
 
     void AfficherLivre(Poisson p) =>
-        Debug.Log($"[Poissons] Livré : {(p.Espece ? p.Espece.nomAffiche : p.name)} ({p.Poids:0.00} kg)");
+        Debug.Log($"[Poissons] Livré : {p.NomAffiche} ({p.Poids:0.00} kg, {p.Valeur:0.00} $)");
 }
