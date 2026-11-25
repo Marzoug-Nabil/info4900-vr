@@ -169,9 +169,11 @@ namespace NaughtyWaterBuoyancy
             disp.y += a * sinTheta;
             disp.z += dirZ * (a * cosTheta);
 
-            normal.x -= dirX * (steepness * cosTheta);
-            normal.z -= dirZ * (steepness * cosTheta);
-            normal.y -= steepness * sinTheta;
+            // La pente suit la hauteur, comme dans le shader : vagues à 0 = surface plate.
+            float pente = steepness * heightMult;
+            normal.x -= dirX * (pente * cosTheta);
+            normal.z -= dirZ * (pente * cosTheta);
+            normal.y -= pente * sinTheta;
         }
 
         public float GetWaveHeight(float worldX, float worldZ, float time)

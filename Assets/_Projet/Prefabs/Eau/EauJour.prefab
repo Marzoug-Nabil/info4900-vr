@@ -16,6 +16,7 @@ GameObject:
   - component: {fileID: 7661037915528548560}
   - component: {fileID: 1308742556344147708}
   - component: {fileID: 2643478202225436542}
+  - component: {fileID: 3684417548973251708}
   m_Layer: 4
   m_Name: EauJour
   m_TagString: Water Volume
@@ -45,7 +46,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3140138291845054580}
-  m_Mesh: {fileID: 0}
+  m_Mesh: {fileID: 4300000, guid: b2cdb908578d8784c9dc93d4793a7a99, type: 2}
 --- !u!23 &289158631231882112
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -115,7 +116,7 @@ BoxCollider:
   m_Enabled: 1
   serializedVersion: 3
   m_Size: {x: 200, y: 5, z: 200}
-  m_Center: {x: 100, y: -2.5, z: 100}
+  m_Center: {x: 100, y: -1.7280985, z: 100}
 --- !u!114 &1647540566985011378
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -151,7 +152,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   mode: 0
-  heightMultiplier: 0
+  heightMultiplier: 0.5
   speed: 0.27
   waveA: {x: 1, y: 0.1, z: 0.1, w: 40}
   waveB: {x: 0.7, y: 0.7, z: 0.15, w: 22}
@@ -205,3 +206,19 @@ MonoBehaviour:
   deepVignetteIntensity: 0.65
   maxExposureDarkening: -2.5
   transitionSpeed: 5
+--- !u!114 &3684417548973251708
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3140138291845054580}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0765e056f8af579479c03d619a128bca, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NageJoueur
+  hauteurPoitrine: 0.4
+  vitesseNage: 1.5
+  flottabilite: 0.4
+  margeSortie: 0.15

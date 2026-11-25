@@ -6,6 +6,8 @@ Shader "Custom/URP_OceanWater"
         _ShallowColor ("Shallow Water Color (Eau peu profonde)", Color) = (0.12, 0.62, 0.72, 0.45)
         _DeepColor ("Deep Ocean Color (Eau profonde)", Color) = (0.01, 0.11, 0.28, 0.95)
         _DepthDistance ("Depth Fade Distance (Profondeur dégradé)", Range(0.1, 30.0)) = 3.5
+        _EclairageEau ("Éclairage de l'eau (soleil + ciel)", Range(0.0, 1.0)) = 1.0
+        _ContrasteClapotis ("Contraste des clapotis", Range(1.0, 8.0)) = 3.0
         _WaterSmoothness ("Smoothness (Lissage / Brillance)", Range(0.0, 1.0)) = 0.92
         _Metallic ("Metallic", Range(0.0, 1.0)) = 0.02
 
@@ -16,6 +18,9 @@ Shader "Custom/URP_OceanWater"
         _WaveSpeedA ("Wave Speed Layer 1", Vector) = (0.04, 0.02, 0, 0)
         _WaveTilingB ("Wave Tiling Layer 2", Vector) = (0.35, 0.35, 0, 0)
         _WaveSpeedB ("Wave Speed Layer 2", Vector) = (-0.025, -0.035, 0, 0)
+        _NormalFadeStart ("Clapotis : début de l'atténuation (m)", Float) = 25
+        _NormalFadeEnd ("Clapotis : fin de l'atténuation (m)", Float) = 150
+        _SpecularAA ("Anti-scintillement des reflets", Range(0.0, 2.0)) = 1.0
 
         [Header(Foam Effects)]
         _FoamColor ("Foam Color (Couleur écume)", Color) = (0.95, 0.98, 1.0, 1.0)
@@ -35,6 +40,8 @@ Shader "Custom/URP_OceanWater"
         [Toggle(_ENABLE_GERSTNER_WAVES)] _EnableGerstnerWaves ("Enable Gerstner Waves (GPU)", Float) = 1
         _WaveHeightMultiplier ("Wave Height Multiplier", Range(0.0, 3.0)) = 1.0
         _WaveSpeedMultiplier ("Wave Speed Multiplier", Range(0.0, 3.0)) = 1.0
+        _WaveFadeStart ("Vagues : début de l'atténuation (m)", Float) = 80
+        _WaveFadeEnd ("Vagues : fin de l'atténuation (m)", Float) = 200
         _GerstnerWaveA ("Wave A (dirX, dirZ, steepness, wavelength)", Vector) = (1.0, 0.2, 0.20, 40.0)
         _GerstnerWaveB ("Wave B (dirX, dirZ, steepness, wavelength)", Vector) = (0.7, 0.7, 0.15, 22.0)
         _GerstnerWaveC ("Wave C (dirX, dirZ, steepness, wavelength)", Vector) = (-0.3, 0.9, 0.15, 12.0)
@@ -111,6 +118,8 @@ Shader "Custom/URP_OceanWater"
                 float4 _ShallowColor;
                 float4 _DeepColor;
                 float _DepthDistance;
+                float _EclairageEau;
+                float _ContrasteClapotis;
                 float _WaterSmoothness;
                 float _Metallic;
 
@@ -119,6 +128,9 @@ Shader "Custom/URP_OceanWater"
                 float4 _WaveSpeedA;
                 float4 _WaveTilingB;
                 float4 _WaveSpeedB;
+                float _NormalFadeStart;
+                float _NormalFadeEnd;
+                float _SpecularAA;
 
                 float4 _FoamColor;
                 float _FoamDistance;
@@ -133,6 +145,8 @@ Shader "Custom/URP_OceanWater"
                 float _EnableGerstnerWaves;
                 float _WaveHeightMultiplier;
                 float _WaveSpeedMultiplier;
+                float _WaveFadeStart;
+                float _WaveFadeEnd;
                 float4 _GerstnerWaveA;
                 float4 _GerstnerWaveB;
                 float4 _GerstnerWaveC;
@@ -164,9 +178,31 @@ Shader "Custom/URP_OceanWater"
                 disp.y += a * sinTheta;
                 disp.z += dir.y * (a * cosTheta);
 
-                normal.x -= dir.x * (steepness * cosTheta);
-                normal.z -= dir.y * (steepness * cosTheta);
-                normal.y -= steepness * sinTheta;
+                // La pente suit la hauteur : vagues à 0 = surface plate (sinon fausses pentes par sommet).
+                float pente = steepness * heightMult;
+                normal.x -= dir.x * (pente * cosTheta);
+                normal.z -= dir.y * (pente * cosTheta);
+                normal.y -= pente * sinTheta;
+            }
+
+            // Anti-aliasing spéculaire (Kaplanyan 2016) : là où la normale varie trop vite entre
+            // deux pixels, on rend la surface moins brillante pour éviter les reflets qui scintillent.
+            float SmoothnessAA(float3 normalWS, float smoothness)
+            {
+                float3 du = ddx(normalWS);
+                float3 dv = ddy(normalWS);
+                float variance = _SpecularAA * 0.25 * (dot(du, du) + dot(dv, dv));
+                float roughness = 1.0 - smoothness;
+                float a2 = saturate(roughness * roughness * roughness * roughness + min(2.0 * variance, 0.18));
+                return 1.0 - sqrt(sqrt(a2));
+            }
+
+            // Reflet du soleil ; l'intensité baisse quand le reflet s'élargit (énergie conservée).
+            float SunSpecular(float NdotH, float smoothness)
+            {
+                float exponent = exp2(10.0 * smoothness + 1.0);
+                float exponentRef = exp2(10.0 * _WaterSmoothness + 1.0);
+                return pow(NdotH, exponent) * _WaterSmoothness * (exponent + 8.0) / (exponentRef + 8.0);
             }
 
             Varyings vert(Attributes input)
@@ -186,10 +222,15 @@ Shader "Custom/URP_OceanWater"
                 float3 disp = float3(0, 0, 0);
                 float3 waveNormal = float3(0, 1, 0);
 
-                EvaluateGerstnerWave(_GerstnerWaveA, posWS, waveTime, _WaveHeightMultiplier, disp, waveNormal);
-                EvaluateGerstnerWave(_GerstnerWaveB, posWS, waveTime, _WaveHeightMultiplier, disp, waveNormal);
-                EvaluateGerstnerWave(_GerstnerWaveC, posWS, waveTime, _WaveHeightMultiplier, disp, waveNormal);
-                EvaluateGerstnerWave(_GerstnerWaveD, posWS, waveTime, _WaveHeightMultiplier, disp, waveNormal);
+                // Au loin, les cases du maillage sont trop grandes pour les vagues : on les aplatit
+                // (même calcul sur EauJour et l'horizon, donc pas de jonction visible).
+                float distanceVagues = distance(posWS.xz, GetCameraPositionWS().xz);
+                float hauteur = _WaveHeightMultiplier * (1.0 - saturate((distanceVagues - _WaveFadeStart) / max(_WaveFadeEnd - _WaveFadeStart, 0.01)));
+
+                EvaluateGerstnerWave(_GerstnerWaveA, posWS, waveTime, hauteur, disp, waveNormal);
+                EvaluateGerstnerWave(_GerstnerWaveB, posWS, waveTime, hauteur, disp, waveNormal);
+                EvaluateGerstnerWave(_GerstnerWaveC, posWS, waveTime, hauteur, disp, waveNormal);
+                EvaluateGerstnerWave(_GerstnerWaveD, posWS, waveTime, hauteur, disp, waveNormal);
 
                 posWS += disp;
                 normalWS = normalize(waveNormal);
@@ -244,7 +285,14 @@ Shader "Custom/URP_OceanWater"
                 half3 normalMap2 = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, uv2), _BumpScale * 0.75);
                 half3 blendedNormalTS = normalize(normalMap1 + normalMap2);
 
+                // Au loin, les clapotis deviennent plus petits qu'un pixel : on les aplatit progressivement.
+                float distanceCam = distance(GetCameraPositionWS(), input.positionWS);
+                float fadeNormales = 1.0 - saturate((distanceCam - _NormalFadeStart) / max(_NormalFadeEnd - _NormalFadeStart, 0.01));
+                blendedNormalTS = normalize(lerp(half3(0, 0, 1), blendedNormalTS, fadeNormales));
+
                 float3 finalNormalWS = normalize(mul(blendedNormalTS, tbn));
+                // Calculé hors des branches : ddx/ddy doivent être évalués par tous les pixels.
+                float smoothness = SmoothnessAA(finalNormalWS, _WaterSmoothness);
 
                 // If viewed from underwater looking up at the water surface:
                 if (!isFrontFace)
@@ -262,9 +310,7 @@ Shader "Custom/URP_OceanWater"
                     float3 sunDir = -mainLight.direction;
                     float3 halfDir = normalize(sunDir + viewDirWS);
                     float NdotH = saturate(dot(finalNormalWS, halfDir));
-                    float specExponent = exp2(10.0 * _WaterSmoothness + 1.0);
-                    float specularTerm = pow(NdotH, specExponent) * _WaterSmoothness;
-                    float3 sunSpecular = mainLight.color * specularTerm;
+                    float3 sunSpecular = mainLight.color * SunSpecular(NdotH, smoothness);
 
                     float3 ceilingColor = lerp(aboveWaterColor, _DeepColor.rgb, fresnelUnder * 0.85);
                     ceilingColor += sunSpecular * 1.5;
@@ -272,6 +318,9 @@ Shader "Custom/URP_OceanWater"
 
                     return half4(ceilingColor, 0.88);
                 }
+
+                float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
+                Light mainLight = GetMainLight(shadowCoord);
 
                 // -------------------------------------------------------------
                 // 1. Water Depth & Underwater Refraction
@@ -295,6 +344,14 @@ Shader "Custom/URP_OceanWater"
 
                 // Blend underwater color with depth color gradient
                 float3 waterBaseColor = lerp(_ShallowColor.rgb, _DeepColor.rgb, depthFactor);
+
+                // Corps de l'eau éclairé par le soleil et le ciel selon la pente des clapotis :
+                // sans ça l'eau est un aplat de couleur dès qu'on ne regarde pas vers le soleil.
+                float diffus = saturate(dot(finalNormalWS, mainLight.direction) * 0.5 + 0.5);
+                diffus = pow(diffus, _ContrasteClapotis);
+                float3 eclairage = SampleSH(finalNormalWS) + mainLight.color * diffus * mainLight.shadowAttenuation;
+                waterBaseColor *= lerp(1.0, eclairage, _EclairageEau);
+
                 float waterAlpha = lerp(_ShallowColor.a, _DeepColor.a, depthFactor);
                 float3 blendedWater = lerp(underwaterColor, waterBaseColor, waterAlpha);
 
@@ -320,21 +377,16 @@ Shader "Custom/URP_OceanWater"
                 // -------------------------------------------------------------
                 // 3. Directional Lighting & Sun Specular Glint
                 // -------------------------------------------------------------
-                float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
-                Light mainLight = GetMainLight(shadowCoord);
-
                 float3 halfDir = normalize(mainLight.direction + viewDirWS);
                 float NdotH = saturate(dot(finalNormalWS, halfDir));
-                float specExponent = exp2(10.0 * _WaterSmoothness + 1.0);
-                float specularTerm = pow(NdotH, specExponent) * _WaterSmoothness;
-                float3 sunSpecular = mainLight.color * specularTerm * mainLight.shadowAttenuation;
+                float3 sunSpecular = mainLight.color * SunSpecular(NdotH, smoothness) * mainLight.shadowAttenuation;
 
                 // -------------------------------------------------------------
                 // 4. Fresnel & Environmental Reflection (Sky / Reflection Probes)
                 // -------------------------------------------------------------
                 float fresnelTerm = pow(1.0 - saturate(dot(finalNormalWS, viewDirWS)), _FresnelPower);
                 float3 reflectDirWS = reflect(-viewDirWS, finalNormalWS);
-                float3 envReflection = GlossyEnvironmentReflection(reflectDirWS, input.positionWS, 1.0 - _WaterSmoothness, 1.0);
+                float3 envReflection = GlossyEnvironmentReflection(reflectDirWS, input.positionWS, 1.0 - smoothness, 1.0);
 
                 float3 finalColor = withFoamColor;
                 finalColor += envReflection * fresnelTerm * _FresnelColor.rgb;

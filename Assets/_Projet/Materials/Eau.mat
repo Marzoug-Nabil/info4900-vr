@@ -31,8 +31,10 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _BumpScale: 0.85
+    - _BumpScale: 0.5
+    - _ContrasteClapotis: 2
     - _DepthDistance: 3.5
+    - _EclairageEau: 1
     - _EnableGerstnerWaves: 1
     - _FoamCrestCutoff: 0.85
     - _FoamDistance: 0.45
@@ -40,22 +42,27 @@ Material:
     - _FoamSpeed: 0.5
     - _FresnelPower: 4
     - _Metallic: 0.02
+    - _NormalFadeEnd: 250
+    - _NormalFadeStart: 40
     - _RefractionStrength: 0.025
+    - _SpecularAA: 1
     - _WaterSmoothness: 0.92
-    - _WaveHeightMultiplier: 0
+    - _WaveFadeEnd: 200
+    - _WaveFadeStart: 80
+    - _WaveHeightMultiplier: 0.5
     - _WaveSpeedMultiplier: 0.27
     m_Colors:
-    - _DeepColor: {r: 0.01, g: 0.11, b: 0.28, a: 0.95}
+    - _DeepColor: {r: 0.03, g: 0.22, b: 0.42, a: 0.95}
     - _FoamColor: {r: 0.95, g: 0.98, b: 1, a: 1}
     - _FresnelColor: {r: 0.75, g: 0.88, b: 1, a: 1}
     - _GerstnerWaveA: {r: 1, g: 0.1, b: 0.1, a: 40}
     - _GerstnerWaveB: {r: 0.7, g: 0.7, b: 0.15, a: 22}
     - _GerstnerWaveC: {r: -0.3, g: 0.9, b: 0.15, a: 12}
     - _GerstnerWaveD: {r: -0.6, g: -0.6, b: 0.1, a: 6}
-    - _ShallowColor: {r: 0.12, g: 0.62, b: 0.72, a: 0.45}
-    - _WaveSpeedA: {r: 0.04, g: 0.02, b: 0, a: 0}
-    - _WaveSpeedB: {r: -0.025, g: -0.035, b: 0, a: 0}
-    - _WaveTilingA: {r: 0.2, g: 0.2, b: 0, a: 0}
-    - _WaveTilingB: {r: 0.35, g: 0.35, b: 0, a: 0}
+    - _ShallowColor: {r: 0.1, g: 0.65, b: 0.75, a: 0.45}
+    - _WaveSpeedA: {r: 0, g: 0.012, b: 0, a: 0}
+    - _WaveSpeedB: {r: 0.004, g: -0.009, b: 0, a: 0}
+    - _WaveTilingA: {r: 0.015, g: 0.04, b: 0, a: 0}
+    - _WaveTilingB: {r: 0.025, g: 0.06, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
