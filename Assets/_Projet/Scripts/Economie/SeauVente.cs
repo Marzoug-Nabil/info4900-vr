@@ -18,7 +18,7 @@ public class SeauVente : MonoBehaviour
     [Tooltip("Temps (s) qu'un poisson encore accroché doit rester dans la zone avant d'être vendu")]
     [SerializeField] float delaiPoissonAccroche = 0.5f;
     [Tooltip("Coché : le poisson vendu compte aussi dans le carnet de pêche (objectif de la scène).")]
-    [SerializeField] bool compterDansCarnet = false;
+    [SerializeField] bool compterDansCarnet = true;
     [Tooltip("Où apparaît le « +12 $ » (vide = au-dessus du seau).")]
     [SerializeField] Transform pointTexte;
 

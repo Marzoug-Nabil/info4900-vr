@@ -108,7 +108,7 @@ MonoBehaviour:
   pointAspiration: {fileID: 324358894666990908}
   dureeAspiration: 0.4
   delaiPoissonAccroche: 0.5
-  compterDansCarnet: 0
+  compterDansCarnet: 1
   pointTexte: {fileID: 0}
   quandVendu:
     m_PersistentCalls:

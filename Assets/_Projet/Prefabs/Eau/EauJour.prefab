@@ -284,5 +284,5 @@ MonoBehaviour:
   debutCoeur: 0.5
   debutVision: 0.25
   vision: {fileID: 4800000, guid: 5d523a919300f2e4a8a3fc710ea4af9b, type: 3}
-  battement: {fileID: 0}
-  inspiration: {fileID: 0}
+  battement: {fileID: 8300000, guid: 4785961809375a44ea30c3a3c9d4beb7, type: 3}
+  inspiration: {fileID: 8300000, guid: c419a39a7f53b864698b1b498c748b9d, type: 3}

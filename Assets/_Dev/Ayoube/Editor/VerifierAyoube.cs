@@ -124,6 +124,8 @@ public static class VerifierAyoube
         TestPlay("Affichage de l'argent présent", affichage != null);
         TestPlay("Argent à 0 au départ", Argent.Solde == 0);
 
+        var carnet = new GameObject("CarnetTest").AddComponent<CarnetPeche>();
+
         // Un poisson Fish1 attrapé (sans porteur) puis déposé dans le seau.
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Projet/Prefabs/Poissons/Poisson_Fish1.prefab");
         var espece = AssetDatabase.LoadAssetAtPath<EspecePoisson>("Assets/_Projet/Prefabs/Poissons/Especes/Espece_Fish1.asset");
@@ -149,6 +151,8 @@ public static class VerifierAyoube
         while (seau.NombreVendus == 0 && Time.realtimeSinceStartup < fin) yield return null;
         TestPlay("Poisson vendu par le seau", seau.NombreVendus == 1);
         TestPlay("Argent = valeur du poisson (" + attendu + " $)", Argent.Solde == attendu && attendu > 0);
+
+        TestPlay("La vente compte dans le carnet (quota) : " + carnet.ValeurTotale + " $", carnet.NombreTotal == 1 && Mathf.RoundToInt(carnet.ValeurTotale) == attendu);
 
         // Canne : SonsCanne s'ajoute et tourne sans erreur.
         var canne = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Projet/Prefabs/Objets/CanneAPeche.prefab"));

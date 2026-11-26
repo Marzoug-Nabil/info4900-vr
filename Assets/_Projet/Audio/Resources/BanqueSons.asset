@@ -99,6 +99,14 @@ MonoBehaviour:
     spatial: 1
     distanceMin: 1
     distanceMax: 15
+  - nom: CanneEffort
+    clips:
+    - {fileID: 8300000, guid: a85e3ae3732b9f34c91066b247dffd69, type: 3}
+    volume: 0.55
+    variation: 0.08
+    spatial: 1
+    distanceMin: 0.3
+    distanceMax: 8
   - nom: CanneLancer
     clips:
     - {fileID: 8300000, guid: 804e0201a81714c92b9cd8fd2b9704c9, type: 3}
@@ -238,6 +246,22 @@ MonoBehaviour:
     spatial: 0
     distanceMin: 1
     distanceMax: 10
+  - nom: CoeurBattement
+    clips:
+    - {fileID: 8300000, guid: 4785961809375a44ea30c3a3c9d4beb7, type: 3}
+    volume: 1
+    variation: 0.05
+    spatial: 1
+    distanceMin: 1
+    distanceMax: 20
+  - nom: InspirationGrande
+    clips:
+    - {fileID: 8300000, guid: c419a39a7f53b864698b1b498c748b9d, type: 3}
+    volume: 1
+    variation: 0.05
+    spatial: 1
+    distanceMin: 1
+    distanceMax: 20
   - nom: ObjetLache
     clips:
     - {fileID: 8300000, guid: d8f106af31789e290acdf4a2e3f480b7, type: 3}

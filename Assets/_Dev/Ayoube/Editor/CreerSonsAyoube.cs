@@ -37,6 +37,7 @@ public static class CreerSonsAyoube
         { "CanneLancer",      (0.80f, 0.10f, true,  0.5f, 10f) },
         { "Moulinet",         (0.45f, 0.05f, true,  0.3f, 5f) },
         { "MoulinetFin",      (0.70f, 0.05f, true,  0.3f, 5f) },
+        { "CanneEffort",      (0.55f, 0.08f, true,  0.3f, 8f) },
         { "TouchePoisson",    (0.90f, 0.05f, true,  1f, 30f) },
         { "ObjetPrise",       (0.35f, 0.10f, true,  0.3f, 5f) },
         { "ObjetLache",       (0.35f, 0.10f, true,  0.3f, 5f) },

@@ -169,6 +169,7 @@ public static class CreerVenteAyoube
         fondPoint.SetParent(racine.transform, false);
         fondPoint.localPosition = new Vector3(0f, 0.08f, 0f);
         so.FindProperty("pointAspiration").objectReferenceValue = fondPoint;
+        so.FindProperty("compterDansCarnet").boolValue = true; // la vente compte pour le quota de la scène
         so.ApplyModifiedPropertiesWithoutUndo();
 
         // Montant d'argent au-dessus du seau

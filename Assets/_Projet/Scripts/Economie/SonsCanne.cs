@@ -79,6 +79,10 @@ public class SonsCanne : MonoBehaviour
         // Plus on tourne vite, plus le cliquetis est aigu.
         float vitesse = delta / Mathf.Max(Time.deltaTime, 0.001f); // °/s
         Sons.Jouer("Moulinet", canne.axeManivelle.position, 0.8f, Mathf.Clamp(0.9f + vitesse / 1500f, 0.9f, 1.3f));
+
+        // Poisson accroché : le fil tendu grince en plus, plus fort quand la tension monte.
+        if (appat != null && appat.PoissonAccroche)
+            Sons.Jouer("CanneEffort", canne.axeManivelle.position, Mathf.Lerp(0.4f, 1f, Mathf.Clamp01(appat.Tension)), Random.Range(0.9f, 1.1f));
     }
 
     Vector3 Position => canne.flotteur != null ? canne.flotteur.position : transform.position;
