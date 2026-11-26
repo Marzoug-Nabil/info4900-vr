@@ -19,6 +19,7 @@ GameObject:
   - component: {fileID: 3684417548973251708}
   - component: {fileID: 8722093256758473260}
   - component: {fileID: 6622307250390606453}
+  - component: {fileID: 5862015532955647975}
   m_Layer: 4
   m_Name: EauJour
   m_TagString: Water Volume
@@ -266,3 +267,22 @@ MonoBehaviour:
   resolution: 256
   pasParSeconde: 30
   amortissement: 0.985
+--- !u!114 &5862015532955647975
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3140138291845054580}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9cfb534fb914fec43adc986f051fee27, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ApneeJoueur
+  dureeApnee: 40
+  dureeRecharge: 3
+  debutCoeur: 0.5
+  debutVision: 0.25
+  vision: {fileID: 4800000, guid: 5d523a919300f2e4a8a3fc710ea4af9b, type: 3}
+  battement: {fileID: 0}
+  inspiration: {fileID: 0}

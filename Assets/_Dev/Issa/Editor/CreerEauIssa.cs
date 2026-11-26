@@ -10,7 +10,7 @@ using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 
 // Outil unique du système d'eau (menu Outils → Issa → Créer l'eau) :
-// 1. EauJour : maillage enregistré en asset + composants de nage, de brasse et de vaguelettes ;
+// 1. EauJour : maillage enregistré en asset + composants de nage, de brasse, de vaguelettes et d'apnée ;
 // 2. style « mer de jeu vidéo » sur le matériau de EauJour ;
 // 3. EauHorizonJour : maillage percé sous EauJour, mêmes réglages, synchronisation en Play ;
 // 4. dans une scène de test : place les deux eaux et prépare la caméra.
@@ -87,6 +87,15 @@ internal static class CreerEauIssa
             var reglages = new SerializedObject(remous);
             reglages.FindProperty("simulation").objectReferenceValue = Shader.Find("Hidden/SimulationRemous");
             reglages.ApplyModifiedPropertiesWithoutUndo();
+
+            // Apnée (40 s) : le shader du voile de vision est référencé ici pour être inclus dans le build.
+            ApneeJoueur apnee = racine.GetComponent<ApneeJoueur>();
+            if (apnee == null)
+                apnee = racine.AddComponent<ApneeJoueur>();
+            var reglagesApnee = new SerializedObject(apnee);
+            reglagesApnee.FindProperty("vision").objectReferenceValue = Shader.Find("Hidden/VisionApnee");
+            reglagesApnee.FindProperty("dureeApnee").floatValue = 40f;
+            reglagesApnee.ApplyModifiedPropertiesWithoutUndo();
 
             PrefabUtility.SaveAsPrefabAsset(racine, CheminEauJour);
         }
