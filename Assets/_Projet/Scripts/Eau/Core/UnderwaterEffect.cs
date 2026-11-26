@@ -182,9 +182,11 @@ namespace NaughtyWaterBuoyancy
             RenderSettings.fogDensity = Mathf.Lerp(originalFogDensity, currentFogDensity, weight);
 
             // 2. Camera background (prevents seeing bright skybox on underwater horizon)
+            // Changé dès que la caméra passe sous la surface, sans attendre la transition :
+            // sinon on voit le sol gris-marron du ciel sous l'eau pendant les premières images de la plongée.
             if (targetCamera != null)
             {
-                if (weight > 0.5f)
+                if (isUnderwater)
                 {
                     targetCamera.clearFlags = CameraClearFlags.SolidColor;
                     targetCamera.backgroundColor = currentFogColor;

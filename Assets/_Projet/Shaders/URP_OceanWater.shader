@@ -29,6 +29,11 @@ Shader "Custom/URP_OceanWater"
         _FoamSpeed ("Foam Speed", Float) = 0.5
         _FoamCrestCutoff ("Wave Crest Foam Cutoff (Écume crêtes)", Range(0.0, 1.0)) = 0.85
 
+        [Header(Remous des mains et des objets)]
+        _RemousForce ("Remous : relief des vaguelettes", Range(0.0, 3.0)) = 1.0
+        _RemousEcume ("Remous : quantité d'écume", Range(0.0, 2.0)) = 1.0
+        _RemousSeuilEcume ("Remous : hauteur où l'écume apparaît (m)", Range(0.0, 0.1)) = 0.015
+
         [Header(Fresnel and Environment Reflection)]
         _FresnelPower ("Fresnel Exponent (Effet Fresnel)", Range(1.0, 10.0)) = 4.0
         _FresnelColor ("Fresnel Horizon Tint", Color) = (0.75, 0.88, 1.0, 1.0)
@@ -138,6 +143,10 @@ Shader "Custom/URP_OceanWater"
                 float _FoamSpeed;
                 float _FoamCrestCutoff;
 
+                float _RemousForce;
+                float _RemousEcume;
+                float _RemousSeuilEcume;
+
                 float _FresnelPower;
                 float4 _FresnelColor;
                 float _RefractionStrength;
@@ -155,6 +164,34 @@ Shader "Custom/URP_OceanWater"
 
             TEXTURE2D(_BumpMap);
             SAMPLER(sampler_BumpMap);
+
+            // Vaguelettes simulées par RemousEau.cs (variables globales) : hauteur de l'eau autour du joueur.
+            TEXTURE2D(_RemousTex);
+            SAMPLER(sampler_RemousTex);
+            float4 _RemousZone; // centre x, centre z, taille (m), 1 / taille ; taille 0 = pas de simulation
+            float _RemousPas;   // 1 / résolution de la simulation
+
+            // La pente des vaguelettes incline l'éclairage ; là où l'eau est bien soulevée ou creusée, de l'écume.
+            void AppliquerRemous(float3 positionWS, inout float3 normalWS, inout float ecume)
+            {
+                if (_RemousZone.z <= 0.0)
+                    return;
+                float2 uv = (positionWS.xz - _RemousZone.xy) * _RemousZone.w + 0.5;
+                if (any(uv < 0.0) || any(uv > 1.0))
+                    return;
+
+                float h = SAMPLE_TEXTURE2D_LOD(_RemousTex, sampler_RemousTex, uv, 0).r;
+                float hx = SAMPLE_TEXTURE2D_LOD(_RemousTex, sampler_RemousTex, uv + float2(_RemousPas, 0), 0).r
+                         - SAMPLE_TEXTURE2D_LOD(_RemousTex, sampler_RemousTex, uv - float2(_RemousPas, 0), 0).r;
+                float hz = SAMPLE_TEXTURE2D_LOD(_RemousTex, sampler_RemousTex, uv + float2(0, _RemousPas), 0).r
+                         - SAMPLE_TEXTURE2D_LOD(_RemousTex, sampler_RemousTex, uv - float2(0, _RemousPas), 0).r;
+                float2 pente = float2(hx, hz) / (2.0 * _RemousZone.z * _RemousPas);
+
+                float2 bord = min(uv, 1.0 - uv);
+                float fondu = saturate(min(bord.x, bord.y) * 10.0); // pas de coupure nette au bord de la zone
+                normalWS = normalize(normalWS - float3(pente.x, 0.0, pente.y) * (_RemousForce * fondu));
+                ecume += saturate((abs(h) - _RemousSeuilEcume) * 40.0) * fondu;
+            }
 
             void EvaluateGerstnerWave(float4 wave, float3 worldPos, float time, float heightMult, inout float3 disp, inout float3 normal)
             {
@@ -291,6 +328,8 @@ Shader "Custom/URP_OceanWater"
                 blendedNormalTS = normalize(lerp(half3(0, 0, 1), blendedNormalTS, fadeNormales));
 
                 float3 finalNormalWS = normalize(mul(blendedNormalTS, tbn));
+                float ecumeRemous = 0.0;
+                AppliquerRemous(input.positionWS, finalNormalWS, ecumeRemous);
                 // Calculé hors des branches : ddx/ddy doivent être évalués par tous les pixels.
                 float smoothness = SmoothnessAA(finalNormalWS, _WaterSmoothness);
 
@@ -328,7 +367,8 @@ Shader "Custom/URP_OceanWater"
                 float surfaceEyeDepth = input.screenPos.w;
                 float rawSceneDepth = SampleSceneDepth(screenUV);
                 float sceneEyeDepth = LinearEyeDepth(rawSceneDepth, _ZBufferParams);
-                float depthDiff = max(0.0, sceneEyeDepth - surfaceEyeDepth);
+                // Objet devant l'eau (ex. mains transparentes) : ce n'est pas un contact, pas d'écume.
+                float depthDiff = sceneEyeDepth < surfaceEyeDepth ? _DepthDistance * 10.0 : sceneEyeDepth - surfaceEyeDepth;
 
                 float depthFactor = saturate(depthDiff / max(_DepthDistance, 0.01));
 
@@ -370,7 +410,7 @@ Shader "Custom/URP_OceanWater"
 
                 // Wave crest foam
                 float crestFoam = smoothstep(_FoamCrestCutoff, 1.0, input.waveCrest) * foamNoise;
-                float totalFoam = saturate(contactFoam + crestFoam);
+                float totalFoam = saturate(contactFoam + crestFoam + ecumeRemous * _RemousEcume * (0.4 + 0.6 * foamNoise));
 
                 float3 withFoamColor = lerp(blendedWater, _FoamColor.rgb, totalFoam * _FoamColor.a);
 

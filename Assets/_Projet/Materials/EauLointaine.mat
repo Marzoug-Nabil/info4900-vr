@@ -45,6 +45,12 @@ Material:
     - _NormalFadeEnd: 250
     - _NormalFadeStart: 40
     - _RefractionStrength: 0.025
+    - _RemousDuree: 2.5
+    - _RemousEcume: 0.7
+    - _RemousForce: 0.6
+    - _RemousLargeur: 0.2
+    - _RemousSeuilEcume: 0.01
+    - _RemousVitesse: 0.8
     - _SpecularAA: 1
     - _WaterSmoothness: 0.92
     - _WaveFadeEnd: 200

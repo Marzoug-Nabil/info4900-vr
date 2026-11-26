@@ -277,7 +277,7 @@ namespace NaughtyWaterBuoyancy
 
             if (this.waterWaves != null && this.waterWaves.CurrentMode == WaterWaves.WaveMode.GpuGerstnerWaves)
             {
-                return this.transform.position.y + this.waterWaves.GetWaveHeight(worldPoint.x, worldPoint.z, Time.timeSinceLevelLoad);
+                return this.HauteurAffichee(worldPoint);
             }
 
             Vector3[] meshPolygon = this.GetSurroundingTrianglePolygon(worldPoint);
@@ -300,6 +300,69 @@ namespace NaughtyWaterBuoyancy
             }
 
             return this.transform.position.y;
+        }
+
+        // Cases voisines à tester, la case du point en premier : les vagues déplacent aussi l'eau horizontalement.
+        private static readonly Vector2Int[] CasesProches =
+        {
+            new Vector2Int(0, 0), new Vector2Int(-1, 0), new Vector2Int(1, 0), new Vector2Int(0, -1), new Vector2Int(0, 1),
+            new Vector2Int(-1, -1), new Vector2Int(1, -1), new Vector2Int(-1, 1), new Vector2Int(1, 1)
+        };
+
+        // Hauteur de l'eau telle qu'elle est AFFICHÉE : le maillage n'a qu'un sommet tous les QuadSegmentSize mètres,
+        // le GPU déplace ces sommets (vagues de Gerstner) puis remplit les triangles en ligne droite.
+        // La vague « idéale » au point peut s'écarter de l'image de plus de 10 cm (mesuré) : la caméra passait
+        // alors sous la surface affichée et on voyait le vide sous l'eau.
+        private float HauteurAffichee(Vector3 worldPoint)
+        {
+            float temps = Time.timeSinceLevelLoad;
+            float pas = this.QuadSegmentSize;
+            Vector3 local = this.transform.InverseTransformPoint(worldPoint);
+            int colonne = Mathf.FloorToInt(local.x / pas), rangee = Mathf.FloorToInt(local.z / pas);
+
+            foreach (Vector2Int voisine in CasesProches)
+            {
+                int c = colonne + voisine.x, r = rangee + voisine.y;
+                if (c < 0 || r < 0 || c >= this.Columns || r >= this.Rows)
+                    continue;
+
+                // Même découpage que WaterMeshGenerator : (r,c) (r+1,c) (r,c+1) puis (r+1,c) (r+1,c+1) (r,c+1).
+                Vector3 a = this.SommetAffiche(r, c, pas, temps);
+                Vector3 b = this.SommetAffiche(r + 1, c, pas, temps);
+                Vector3 d = this.SommetAffiche(r, c + 1, pas, temps);
+                if (HauteurDansTriangle(worldPoint, a, b, d, out float hauteur))
+                    return hauteur;
+                Vector3 e = this.SommetAffiche(r + 1, c + 1, pas, temps);
+                if (HauteurDansTriangle(worldPoint, b, e, d, out hauteur))
+                    return hauteur;
+            }
+
+            // Hors du maillage (sur l'horizon) : vague calculée directement.
+            return this.transform.position.y + this.waterWaves.GetWaveHeight(worldPoint.x, worldPoint.z, temps);
+        }
+
+        // Sommet du maillage après le déplacement des vagues, comme dans le vertex shader.
+        private Vector3 SommetAffiche(int rangee, int colonne, float pas, float temps)
+        {
+            Vector3 sommet = this.transform.TransformPoint(new Vector3(colonne * pas, 0f, rangee * pas));
+            return sommet + this.waterWaves.GetWaveDisplacement(sommet.x, sommet.z, temps);
+        }
+
+        // Si le point (vu de dessus) est dans le triangle abc, donne la hauteur du triangle à cet endroit.
+        private static bool HauteurDansTriangle(Vector3 p, Vector3 a, Vector3 b, Vector3 c, out float hauteur)
+        {
+            hauteur = 0f;
+            float det = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z);
+            if (Mathf.Abs(det) < 1e-6f)
+                return false;
+            float l1 = ((b.z - c.z) * (p.x - c.x) + (c.x - b.x) * (p.z - c.z)) / det;
+            float l2 = ((c.z - a.z) * (p.x - c.x) + (a.x - c.x) * (p.z - c.z)) / det;
+            float l3 = 1f - l1 - l2;
+            const float marge = -0.0001f;
+            if (l1 < marge || l2 < marge || l3 < marge)
+                return false;
+            hauteur = l1 * a.y + l2 * b.y + l3 * c.y;
+            return true;
         }
 
         public bool IsPointUnderWater(Vector3 worldPoint)

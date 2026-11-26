@@ -17,6 +17,8 @@ GameObject:
   - component: {fileID: 1308742556344147708}
   - component: {fileID: 2643478202225436542}
   - component: {fileID: 3684417548973251708}
+  - component: {fileID: 8722093256758473260}
+  - component: {fileID: 6622307250390606453}
   m_Layer: 4
   m_Name: EauJour
   m_TagString: Water Volume
@@ -218,7 +220,49 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0765e056f8af579479c03d619a128bca, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NageJoueur
-  hauteurPoitrine: 0.4
+  hauteurMenton: 0.08
+  poidsHorsDeLEau: 0.3
   vitesseNage: 1.5
   flottabilite: 0.4
   margeSortie: 0.15
+  zoneSurface: 0.3
+--- !u!114 &8722093256758473260
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3140138291845054580}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 99267aa74b2588044b52b804591ae6a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BrasseJoueur
+  puissanceGeste: 1.2
+  vitesseMinMain: 0.3
+  vitesseMaxGeste: 3
+  freinage: 1.5
+  dureeCycle: 1.4
+  amplitude: 1
+  vitesseTeteMin: 0.6
+  angleOuverture: 90
+  hauteurRemous: 0.35
+  vitesseRemousMin: 0.1
+  puissanceRemous: 0.3
+--- !u!114 &6622307250390606453
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3140138291845054580}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c7ce8bf1e4b2a464a9c2a7389bb8bc0a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RemousEau
+  simulation: {fileID: 4800000, guid: 149aec1c56d71f144a504eb8792f6f87, type: 3}
+  taille: 12
+  resolution: 256
+  pasParSeconde: 30
+  amortissement: 0.985

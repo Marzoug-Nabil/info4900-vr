@@ -10,7 +10,7 @@ using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 
 // Outil unique du système d'eau (menu Outils → Issa → Créer l'eau) :
-// 1. EauJour : maillage enregistré en asset + composant de nage ;
+// 1. EauJour : maillage enregistré en asset + composants de nage, de brasse et de vaguelettes ;
 // 2. style « mer de jeu vidéo » sur le matériau de EauJour ;
 // 3. EauHorizonJour : maillage percé sous EauJour, mêmes réglages, synchronisation en Play ;
 // 4. dans une scène de test : place les deux eaux et prépare la caméra.
@@ -64,8 +64,29 @@ internal static class CreerEauIssa
             maillage.name = "MaillageEauJour";
             racine.GetComponent<MeshFilter>().sharedMesh = EnregistrerMaillage(maillage, CheminMaillageJour);
 
-            if (racine.GetComponent<NageJoueur>() == null)
-                racine.AddComponent<NageJoueur>();
+            NageJoueur nage = racine.GetComponent<NageJoueur>();
+            if (nage == null)
+                nage = racine.AddComponent<NageJoueur>();
+            BrasseJoueur brasse = racine.GetComponent<BrasseJoueur>();
+            if (brasse == null)
+                brasse = racine.AddComponent<BrasseJoueur>();
+
+            // Réglages mesurés en test (l'outil fait foi : ils remplacent ceux déjà enregistrés dans le prefab).
+            var reglagesNage = new SerializedObject(nage);
+            reglagesNage.FindProperty("hauteurMenton").floatValue = 0.08f;
+            reglagesNage.ApplyModifiedPropertiesWithoutUndo();
+            var reglagesBrasse = new SerializedObject(brasse);
+            reglagesBrasse.FindProperty("hauteurRemous").floatValue = 0.35f;
+            reglagesBrasse.FindProperty("puissanceRemous").floatValue = 0.3f;
+            reglagesBrasse.ApplyModifiedPropertiesWithoutUndo();
+
+            // Simulation des vaguelettes : le shader est référencé ici pour être inclus dans le build.
+            RemousEau remous = racine.GetComponent<RemousEau>();
+            if (remous == null)
+                remous = racine.AddComponent<RemousEau>();
+            var reglages = new SerializedObject(remous);
+            reglages.FindProperty("simulation").objectReferenceValue = Shader.Find("Hidden/SimulationRemous");
+            reglages.ApplyModifiedPropertiesWithoutUndo();
 
             PrefabUtility.SaveAsPrefabAsset(racine, CheminEauJour);
         }
@@ -94,6 +115,10 @@ internal static class CreerEauIssa
         m.SetFloat("_ContrasteClapotis", 2f);
         m.SetFloat("_NormalFadeStart", 40f);
         m.SetFloat("_NormalFadeEnd", 250f);
+
+        // Remous des mains : un petit cercle d'écume autour de chaque main, pas une grande tache.
+        m.SetFloat("_RemousSeuilEcume", 0.01f); // mesuré : les mains soulèvent l'eau de 1 à 4 cm
+        m.SetFloat("_RemousEcume", 0.7f);
 
         m.SetColor("_DeepColor", new Color(0.03f, 0.22f, 0.42f, 0.95f));
         m.SetColor("_ShallowColor", new Color(0.10f, 0.65f, 0.75f, 0.45f));
