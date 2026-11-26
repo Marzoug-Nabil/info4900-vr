@@ -5,6 +5,8 @@ using UnityEngine.Events;
 
 // Point de dépôt (glacière, caisse sur le bateau) : un poisson attrapé qui entre ici
 // est aspiré (il glisse et rétrécit), puis compté et retiré.
+// Un poisson encore au bout d'une ligne (ou d'une flèche) doit rester un moment dans la zone :
+// il n'est pas aspiré s'il ne fait que passer pendant qu'on tire la canne.
 // À mettre sur un objet avec un Box Collider (Is Trigger coché).
 [RequireComponent(typeof(Collider))]
 public class ZoneDepotPoissons : MonoBehaviour
@@ -13,6 +15,8 @@ public class ZoneDepotPoissons : MonoBehaviour
     [Tooltip("Point où le poisson est aspiré (ex. l'ouverture de la glacière). Vide = cet objet.")]
     [SerializeField] Transform pointAspiration;
     [SerializeField] float dureeAspiration = 0.6f;
+    [Tooltip("Temps (s) qu'un poisson encore accroché (hameçon, flèche) doit rester dans la zone avant d'être aspiré")]
+    [SerializeField] float delaiPoissonAccroche = 0.5f;
 
     [Tooltip("Appelé avec (nombre de poissons, poids total en kg) à chaque poisson ajouté")]
     public UnityEvent<int, float> quandPoissonAjoute = new UnityEvent<int, float>();
@@ -22,18 +26,43 @@ public class ZoneDepotPoissons : MonoBehaviour
     public int NombrePoissons { get; private set; }
     public float PoidsTotal { get; private set; }
     public int PointsTotal { get; private set; }
+    public float ValeurTotale { get; private set; }
 
     readonly HashSet<Poisson> enCours = new HashSet<Poisson>();
+    readonly Dictionary<Poisson, float> arrivees = new Dictionary<Poisson, float>();
 
     void Reset()
     {
         GetComponent<Collider>().isTrigger = true;
     }
 
-    void OnTriggerEnter(Collider autre)
+    // Poisson libre : aspiré dès qu'il entre. Poisson accroché : après delaiPoissonAccroche.
+    void OnTriggerEnter(Collider autre) => Verifier(autre);
+    void OnTriggerStay(Collider autre) => Verifier(autre);
+
+    void OnTriggerExit(Collider autre)
+    {
+        Poisson poisson = autre.GetComponentInParent<Poisson>();
+        if (poisson != null) arrivees.Remove(poisson);
+    }
+
+    void Verifier(Collider autre)
     {
         Poisson poisson = autre.GetComponentInParent<Poisson>();
         if (poisson == null || poisson.EtatActuel == Poisson.Etat.Nage || enCours.Contains(poisson)) return;
+
+        // Poisson accroché à quelque chose (hameçon, flèche) : il doit rester un moment dans la zone.
+        if (poisson.transform.parent != null)
+        {
+            if (!arrivees.TryGetValue(poisson, out float arrivee))
+            {
+                arrivees[poisson] = Time.time;
+                return;
+            }
+            if (Time.time - arrivee < delaiPoissonAccroche) return;
+        }
+
+        arrivees.Remove(poisson);
         StartCoroutine(Aspirer(poisson));
     }
 
@@ -62,6 +91,7 @@ public class ZoneDepotPoissons : MonoBehaviour
 
         NombrePoissons++;
         PoidsTotal += poisson.Poids;
+        ValeurTotale += poisson.Valeur;
         if (poisson.Espece != null) PointsTotal += poisson.Espece.points;
 
         enCours.Remove(poisson);
@@ -73,6 +103,7 @@ public class ZoneDepotPoissons : MonoBehaviour
     {
         NombrePoissons = 0;
         PoidsTotal = 0f;
+        ValeurTotale = 0f;
         PointsTotal = 0;
     }
 }

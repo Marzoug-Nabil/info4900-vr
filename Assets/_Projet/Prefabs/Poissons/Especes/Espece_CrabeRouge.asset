@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2c4ad04699e294c048b127ab319a8308, type: 3}
+  m_Name: Espece_CrabeRouge
+  m_EditorClassIdentifier: Assembly-CSharp::EspecePoisson
+  nomAffiche: Crabe rouge
+  prefab: {fileID: 5861089647391664199, guid: ee06d5c7328a449559e2cadaefc77fd4, type: 3}
+  points: 3
+  rarete: 0
+  prixParKg: 12
+  prixParPoisson: 15
+  peutEtreRare: 1
+  poidsMin: 0.5
+  poidsMax: 1.5
+  echelleMin: 0.17702493
+  echelleMax: 0.2655374
+  vitesseMin: 0.12
+  vitesseMax: 0.22
+  vitesseRotation: 90
+  profondeur: {x: 0.5, y: 1.5}
+  peutFuir: 0
+  rayonFuite: 2
+  multiplicateurFuite: 2.5
+  enBanc: 0
+  rayonVoisins: 1.5
+  distanceSeparation: 0.4
+  peutSauter: 0
+  sautsParMinute: 1
+  hauteurSaut: {x: 0.5, y: 1.2}
+  vitesseHorizontaleSaut: 2
+  appetit: 0.6
+  enduranceCombat: 6
+  forceCombat: 0.5
+  frequence: 2

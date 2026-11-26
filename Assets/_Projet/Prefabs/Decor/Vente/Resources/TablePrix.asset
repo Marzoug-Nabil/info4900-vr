@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f4243ca8a81dd04fa57752868469d1d, type: 3}
+  m_Name: TablePrix
+  m_EditorClassIdentifier: Assembly-CSharp::TablePrix
+  lignes:
+  - espece: {fileID: 11400000, guid: 5d145e394a990479eae94536c90d30e9, type: 2}
+    prixParKg: 30
+  - espece: {fileID: 11400000, guid: 4787ab687ab7e4eeb80a87b865ef43fa, type: 2}
+    prixParKg: 4
+  - espece: {fileID: 11400000, guid: b307673ef78da4b338462cd006c09697, type: 2}
+    prixParKg: 6
+  - espece: {fileID: 11400000, guid: 3c5eb7345e1af4cd884702e11af06aa7, type: 2}
+    prixParKg: 40
+  - espece: {fileID: 11400000, guid: f7347ad0c0169482483b88f521029bba, type: 2}
+    prixParKg: 8
+  - espece: {fileID: 11400000, guid: 658493d63fceb4166b21c90f8ab3c1be, type: 2}
+    prixParKg: 15
+  - espece: {fileID: 11400000, guid: 016100dc9e3b6409c8b8837283a7d1f9, type: 2}
+    prixParKg: 25
+  - espece: {fileID: 11400000, guid: 11f7010c5a2cc4718b08b25f75a2e1dd, type: 2}
+    prixParKg: 50
+  prixParKgDefaut: 5

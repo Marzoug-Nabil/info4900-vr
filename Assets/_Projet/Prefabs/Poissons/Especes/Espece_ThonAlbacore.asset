@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2c4ad04699e294c048b127ab319a8308, type: 3}
+  m_Name: Espece_ThonAlbacore
+  m_EditorClassIdentifier: Assembly-CSharp::EspecePoisson
+  nomAffiche: Thon albacore
+  prefab: {fileID: 8492923445629737285, guid: 764a0cfa1e1f44ac984559aad9ab1a9d, type: 3}
+  points: 8
+  rarete: 4
+  prixParKg: 35
+  prixParPoisson: 170
+  peutEtreRare: 1
+  poidsMin: 10
+  poidsMax: 40
+  echelleMin: 0.09294775
+  echelleMax: 0.16265856
+  vitesseMin: 1
+  vitesseMax: 1.6
+  vitesseRotation: 90
+  profondeur: {x: 0.5, y: 1.6}
+  peutFuir: 0
+  rayonFuite: 2
+  multiplicateurFuite: 2.5
+  enBanc: 1
+  rayonVoisins: 1.5
+  distanceSeparation: 0.4
+  peutSauter: 0
+  sautsParMinute: 1
+  hauteurSaut: {x: 0.5, y: 1.2}
+  vitesseHorizontaleSaut: 2
+  appetit: 0.3
+  enduranceCombat: 18
+  forceCombat: 0.85
+  frequence: 0.25

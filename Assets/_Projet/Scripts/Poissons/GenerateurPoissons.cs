@@ -16,6 +16,11 @@ public class GenerateurPoissons : MonoBehaviour
 
     [Header("Effets")]
     [Tooltip("Prefab de particules pour les éclaboussures (créé par Outils > Nabil)")]
+    [Header("Versions rares (chance pour chaque poisson qui apparaît)")]
+    [Range(0f, 1f)] [SerializeField] float chanceGeant = 0.05f;
+    [Range(0f, 1f)] [SerializeField] float chanceAlbinos = 0.01f;
+    [Range(0f, 1f)] [SerializeField] float chanceDore = 0.005f;
+
     [SerializeField] ParticleSystem effetEclaboussure;
     [SerializeField] int gouttesParEclaboussure = 16;
 
@@ -172,5 +177,20 @@ public class GenerateurPoissons : MonoBehaviour
             }
         }
         return Instantiate(e.prefab, transform);
+    }
+
+    // Tire au hasard la version du poisson (la plus rare d'abord).
+    // Les espèces de ce générateur (pour le panneau des prix d'Ayoube, par exemple).
+    public System.Collections.Generic.IReadOnlyList<EspecePoisson> Especes => especes;
+
+    public Poisson.Variante TirerVariante()
+    {
+        float r = Random.value;
+        if (r < chanceDore) return Poisson.Variante.Dore;
+        r -= chanceDore;
+        if (r < chanceAlbinos) return Poisson.Variante.Albinos;
+        r -= chanceAlbinos;
+        if (r < chanceGeant) return Poisson.Variante.Geant;
+        return Poisson.Variante.Normale;
     }
 }

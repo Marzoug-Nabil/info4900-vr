@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2c4ad04699e294c048b127ab319a8308, type: 3}
+  m_Name: Espece_PoissonChat
+  m_EditorClassIdentifier: Assembly-CSharp::EspecePoisson
+  nomAffiche: Poisson-chat
+  prefab: {fileID: 7625858768416404245, guid: f10dbb05ff3474979a6fd47430aef878, type: 3}
+  points: 1
+  rarete: 1
+  prixParKg: 8
+  prixParPoisson: 22
+  peutEtreRare: 1
+  poidsMin: 1
+  poidsMax: 5
+  echelleMin: 0.04553641
+  echelleMax: 0.07968871
+  vitesseMin: 0.3
+  vitesseMax: 0.6
+  vitesseRotation: 90
+  profondeur: {x: 1, y: 2}
+  peutFuir: 0
+  rayonFuite: 2
+  multiplicateurFuite: 2.5
+  enBanc: 0
+  rayonVoisins: 1.5
+  distanceSeparation: 0.4
+  peutSauter: 0
+  sautsParMinute: 1
+  hauteurSaut: {x: 0.5, y: 1.2}
+  vitesseHorizontaleSaut: 2
+  appetit: 0.6
+  enduranceCombat: 7
+  forceCombat: 0.55
+  frequence: 1

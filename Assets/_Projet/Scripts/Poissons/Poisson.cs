@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -18,6 +19,15 @@ public class Poisson : MonoBehaviour
         Nage,    // déplacé par PoissonComportement
         Attrape, // accroché à une flèche, un hameçon ou une main
         Libre    // objet physique : tombe, peut être pris ou mis dans un filet
+    }
+
+    // Version rare d'un poisson (tirée au hasard à l'apparition).
+    public enum Variante
+    {
+        Normale,
+        Geant,   // x2 poids, plus gros, prix x1,5
+        Albinos, // blanc et lumineux, prix x5
+        Dore     // doré et brillant, prix x10
     }
 
     // Déclenché quand un poisson est attrapé.
@@ -44,6 +54,32 @@ public class Poisson : MonoBehaviour
 
     public EspecePoisson Espece => espece;
     public float Poids { get; private set; }
+    public Variante VarianteActuelle { get; private set; } = Variante.Normale;
+    public bool EstRare => VarianteActuelle != Variante.Normale;
+    public float MultiplicateurPrix => VarianteActuelle switch
+    {
+        Variante.Geant => 1.5f,
+        Variante.Albinos => 5f,
+        Variante.Dore => 10f,
+        _ => 1f
+    };
+    // Valeur de vente : prix d'un poisson de l'espèce x bonus de la version rare (géant, albinos, doré).
+    public float Valeur => espece != null ? Mathf.Round(espece.prixParPoisson * MultiplicateurPrix) : 0f;
+    // Nom à afficher, ex. « Saumon géant », « Morue albinos ».
+    public string NomAffiche
+    {
+        get
+        {
+            string nom = espece != null ? espece.nomAffiche : "Poisson";
+            return VarianteActuelle switch
+            {
+                Variante.Geant => nom + " géant",
+                Variante.Albinos => nom + " albinos",
+                Variante.Dore => nom + " doré",
+                _ => nom
+            };
+        }
+    }
     public Etat EtatActuel { get; private set; } = Etat.Nage;
     public bool PeutEtreAttrape => EtatActuel == Etat.Nage;
     public GenerateurPoissons Generateur { get; set; }
@@ -51,13 +87,25 @@ public class Poisson : MonoBehaviour
     Rigidbody rb;
     CapsuleCollider hitbox;
     PoissonComportement comportement;
+    CrustaceComportement crustace;
     PoissonMordeur mordeur;
     Vector3 echelleDeBase;
+    Renderer[] rendus;
+    Material[][] materiauxOriginaux;
+
+    // Matériaux des versions rares, créés une seule fois par matériau d'origine.
+    static readonly Dictionary<Material, Material> cacheAlbinos = new Dictionary<Material, Material>();
+    static readonly Dictionary<Material, Material> cacheDore = new Dictionary<Material, Material>();
 
     void Awake()
     {
+        rendus = GetComponentsInChildren<Renderer>(true);
+        materiauxOriginaux = new Material[rendus.Length][];
+        for (int i = 0; i < rendus.Length; i++) materiauxOriginaux[i] = rendus[i].sharedMaterials;
+
         rb = GetComponent<Rigidbody>();
         comportement = GetComponent<PoissonComportement>();
+        crustace = GetComponent<CrustaceComportement>();
         mordeur = GetComponent<PoissonMordeur>();
         echelleDeBase = transform.localScale;
 
@@ -74,6 +122,18 @@ public class Poisson : MonoBehaviour
 
         Poids = espece != null ? espece.PoidsAleatoire() : 1f;
         float echelle = espece != null ? espece.EchellePourPoids(Poids) : 1f;
+
+        // Version rare ?
+        VarianteActuelle = Variante.Normale;
+        if (espece != null && espece.peutEtreRare && Generateur != null)
+            VarianteActuelle = Generateur.TirerVariante();
+        if (VarianteActuelle == Variante.Geant)
+        {
+            Poids *= 2f;
+            echelle *= 1.3f;
+        }
+        AppliquerMateriaux();
+
         transform.localScale = echelleDeBase * echelle;
 
         EtatActuel = Etat.Nage;
@@ -85,11 +145,68 @@ public class Poisson : MonoBehaviour
             comportement.Initialiser(zone);
         }
 
+        if (crustace != null)
+        {
+            crustace.enabled = true;
+            crustace.Initialiser(zone);
+        }
+
         if (mordeur != null)
         {
             mordeur.enabled = true;
             mordeur.Reinitialiser();
         }
+    }
+
+    // Remet les matériaux d'origine, ou ceux de la version albinos / dorée.
+    void AppliquerMateriaux()
+    {
+        for (int i = 0; i < rendus.Length; i++)
+        {
+            if (rendus[i] == null || rendus[i] is ParticleSystemRenderer) continue;
+            Material[] origine = materiauxOriginaux[i];
+            if (VarianteActuelle != Variante.Albinos && VarianteActuelle != Variante.Dore)
+            {
+                rendus[i].sharedMaterials = origine;
+                continue;
+            }
+            Material[] mats = new Material[origine.Length];
+            for (int j = 0; j < origine.Length; j++) mats[j] = MateriauRare(origine[j], VarianteActuelle);
+            rendus[i].sharedMaterials = mats;
+        }
+    }
+
+    static Material MateriauRare(Material origine, Variante v)
+    {
+        if (origine == null) return null;
+        var cache = v == Variante.Dore ? cacheDore : cacheAlbinos;
+        if (cache.TryGetValue(origine, out Material m) && m != null) return m;
+
+        m = new Material(origine) { name = origine.name + (v == Variante.Dore ? "_Dore" : "_Albinos") };
+        string prop = m.HasProperty("_BaseColor") ? "_BaseColor" : m.HasProperty("_Color") ? "_Color" : null;
+        Color couleur = v == Variante.Dore ? new Color(1f, 0.75f, 0.15f) : new Color(0.95f, 0.95f, 0.92f);
+        if (prop != null)
+        {
+            Color c = m.GetColor(prop);
+            if (c.grayscale > 0.12f) // les parties très sombres (yeux) restent
+            {
+                Color nouvelle = Color.Lerp(c, couleur, 0.85f);
+                nouvelle.a = c.a;
+                m.SetColor(prop, nouvelle);
+            }
+        }
+        if (v == Variante.Dore)
+        {
+            if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0.7f);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.8f);
+        }
+        if (m.HasProperty("_EmissionColor"))
+        {
+            m.EnableKeyword("_EMISSION");
+            m.SetColor("_EmissionColor", couleur * (v == Variante.Dore ? 0.8f : 0.35f));
+        }
+        cache[origine] = m;
+        return m;
     }
 
     // Arrête le poisson et l'accroche à 'porteur' (flèche, hameçon, main). Porteur peut être null.
@@ -100,6 +217,7 @@ public class Poisson : MonoBehaviour
 
         EtatActuel = Etat.Attrape;
         if (comportement != null) comportement.enabled = false;
+        if (crustace != null) crustace.enabled = false;
 
         // Si la flèche s'est déjà plantée dans le poisson, on ne l'accroche pas à elle.
         if (porteur != null && !porteur.IsChildOf(transform))

@@ -9,6 +9,7 @@ using UnityEngine.XR.Interaction.Toolkit.Locomotion.Jump;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Movement;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Turning;
+using UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets;
 
 internal static class IntegrerSceneBateauAaron
 {
@@ -53,6 +54,12 @@ internal static class IntegrerSceneBateauAaron
             {
                 if (composant is ContinuousMoveProvider || composant is ContinuousTurnProvider || composant is JumpProvider)
                     Activer(composant, false);
+            }
+            foreach (var manager in rig.GetComponentsInChildren<ControllerInputActionManager>(true))
+            {
+                Undo.RecordObject(manager, "Activer la téléportation sur les manettes");
+                manager.smoothMotionEnabled = false;
+                PrefabUtility.RecordPrefabInstancePropertyModifications(manager);
             }
             Activer(plane, false);
 

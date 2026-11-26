@@ -25,7 +25,7 @@ public static class Sons
     /// <summary>Son 3D placé à « position » (ou 2D si le son est réglé ainsi dans la banque).</summary>
     public static AudioSource Jouer(string nom, Vector3 position, float volume = 1f, float hauteur = 1f)
     {
-        if (banque == null) banque = Resources.Load<BanqueSons>("BanqueSons");
+        if (banque == null) ChargerBanque();
         var son = banque != null ? banque.Trouver(nom) : null;
         if (son == null || son.clips == null || son.clips.Length == 0)
         {
@@ -36,6 +36,7 @@ public static class Sons
         var source = Prochaine();
         source.transform.position = position;
         source.clip = son.clips[Random.Range(0, son.clips.Length)];
+        if (source.clip != null && source.clip.loadState == AudioDataLoadState.Unloaded) source.clip.LoadAudioData();
         source.volume = son.volume * volume;
         source.pitch = hauteur * (1f + Random.Range(-son.variation, son.variation));
         source.spatialBlend = son.spatial ? 1f : 0f;
@@ -51,6 +52,40 @@ public static class Sons
         var source = Jouer(nom, Vector3.zero, volume);
         if (source != null) source.spatialBlend = 0f;
         return source;
+    }
+
+    // Préchargement dès le début de la scène, pas au premier son.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    static void Precharger()
+    {
+        if (banque == null) ChargerBanque();
+    }
+
+    /// Charge la banque et précharge tous les sons courts : leurs clips ont « Preload Audio Data » décoché,
+    /// et sur le Quest un son qui se charge au premier Play peut être joué en retard ou pas du tout.
+    static void ChargerBanque()
+    {
+        banque = Resources.Load<BanqueSons>("BanqueSons");
+        if (banque == null || banque.sons == null)
+        {
+            Debug.LogWarning("Sons : BanqueSons introuvable dans un dossier Resources.");
+            return;
+        }
+
+        int clips = 0;
+        foreach (var son in banque.sons)
+        {
+            if (son?.clips == null) continue;
+            foreach (var clip in son.clips)
+                if (clip != null && clip.loadState == AudioDataLoadState.Unloaded) { clip.LoadAudioData(); clips++; }
+        }
+
+        int ecouteurs = 0;
+        foreach (var e in Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None))
+            if (e.isActiveAndEnabled) ecouteurs++;
+        Debug.Log($"Sons : banque chargée ({banque.sons.Length} sons, {clips} clips préchargés), " +
+                  $"AudioListener actifs : {ecouteurs}, volume global : {AudioListener.volume}");
+        if (ecouteurs == 0) Debug.LogWarning("Sons : aucun AudioListener actif, aucun son ne sera entendu.");
     }
 
     static AudioSource Prochaine()

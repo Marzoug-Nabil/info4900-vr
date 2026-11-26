@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2c4ad04699e294c048b127ab319a8308, type: 3}
+  m_Name: Espece_Sergent
+  m_EditorClassIdentifier: Assembly-CSharp::EspecePoisson
+  nomAffiche: Sergent-major
+  prefab: {fileID: 3260130798957923216, guid: d5755771886ae45c8a3adb4525aa46b8, type: 3}
+  points: 1
+  rarete: 1
+  prixParKg: 60
+  prixParPoisson: 20
+  peutEtreRare: 1
+  poidsMin: 0.1
+  poidsMax: 0.3
+  echelleMin: 0.015923467
+  echelleMax: 0.026539113
+  vitesseMin: 0.4
+  vitesseMax: 0.8
+  vitesseRotation: 90
+  profondeur: {x: 0.3, y: 1.2}
+  peutFuir: 0
+  rayonFuite: 2
+  multiplicateurFuite: 2.5
+  enBanc: 1
+  rayonVoisins: 1.5
+  distanceSeparation: 0.4
+  peutSauter: 0
+  sautsParMinute: 1
+  hauteurSaut: {x: 0.5, y: 1.2}
+  vitesseHorizontaleSaut: 2
+  appetit: 0.7
+  enduranceCombat: 3
+  forceCombat: 0.3
+  frequence: 1

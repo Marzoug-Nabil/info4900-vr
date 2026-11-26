@@ -479,6 +479,67 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &874891184
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 4476576409881364649, guid: 6fe1c571a00d34ea4ad2d69d786189b3, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4476576409881364649, guid: 6fe1c571a00d34ea4ad2d69d786189b3, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.23856008
+      objectReference: {fileID: 0}
+    - target: {fileID: 4476576409881364649, guid: 6fe1c571a00d34ea4ad2d69d786189b3, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 1.8
+      objectReference: {fileID: 0}
+    - target: {fileID: 4476576409881364649, guid: 6fe1c571a00d34ea4ad2d69d786189b3, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4476576409881364649, guid: 6fe1c571a00d34ea4ad2d69d786189b3, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4476576409881364649, guid: 6fe1c571a00d34ea4ad2d69d786189b3, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4476576409881364649, guid: 6fe1c571a00d34ea4ad2d69d786189b3, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4476576409881364649, guid: 6fe1c571a00d34ea4ad2d69d786189b3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4476576409881364649, guid: 6fe1c571a00d34ea4ad2d69d786189b3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4476576409881364649, guid: 6fe1c571a00d34ea4ad2d69d786189b3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4826460934275809010, guid: 6fe1c571a00d34ea4ad2d69d786189b3, type: 3}
+      propertyPath: m_Name
+      value: PanneauTutoriel
+      objectReference: {fileID: 0}
+    - target: {fileID: 9129353943868493235, guid: 6fe1c571a00d34ea4ad2d69d786189b3, type: 3}
+      propertyPath: m_AdditionalShaderChannelsFlag
+      value: 25
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 6fe1c571a00d34ea4ad2d69d786189b3, type: 3}
 --- !u!1 &975460513
 GameObject:
   m_ObjectHideFlags: 0
@@ -947,18 +1008,54 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GenerateurPoissons
   zone: {fileID: 2133114538}
   especes:
-  - {fileID: 11400000, guid: 4787ab687ab7e4eeb80a87b865ef43fa, type: 2}
-  - {fileID: 11400000, guid: b307673ef78da4b338462cd006c09697, type: 2}
-  - {fileID: 11400000, guid: f7347ad0c0169482483b88f521029bba, type: 2}
-  - {fileID: 11400000, guid: f7347ad0c0169482483b88f521029bba, type: 2}
-  - {fileID: 11400000, guid: f7347ad0c0169482483b88f521029bba, type: 2}
-  - {fileID: 11400000, guid: f7347ad0c0169482483b88f521029bba, type: 2}
-  - {fileID: 11400000, guid: f7347ad0c0169482483b88f521029bba, type: 2}
-  - {fileID: 11400000, guid: f7347ad0c0169482483b88f521029bba, type: 2}
+  - {fileID: 11400000, guid: d112467e33fea40b3a7baa144fb9e288, type: 2}
+  - {fileID: 11400000, guid: 31aacf594556f4675a54bd1ffc47c1ef, type: 2}
+  - {fileID: 11400000, guid: 916747909c853464faa90ac4bd6bdbbe, type: 2}
+  - {fileID: 11400000, guid: 4e44b2ac05ce54d0a874d50e20551125, type: 2}
+  - {fileID: 11400000, guid: 524350e2cd7c74cc58928387f7ed9623, type: 2}
+  - {fileID: 11400000, guid: 6a21b1feffac94d7db3d0c6e753ba11b, type: 2}
+  - {fileID: 11400000, guid: afd2cae316c3f4b1292b617c644c552f, type: 2}
+  - {fileID: 11400000, guid: 1b89954723c6b4adba73140f322d2143, type: 2}
   - {fileID: 11400000, guid: 3c5eb7345e1af4cd884702e11af06aa7, type: 2}
+  - {fileID: 11400000, guid: 560d3f59e8c3947d5838c209296767f5, type: 2}
+  - {fileID: 11400000, guid: 90a3b733394b549348f49fe03d58bc80, type: 2}
+  - {fileID: 11400000, guid: c36fc39261b314c3b9640423ee34132d, type: 2}
+  - {fileID: 11400000, guid: 08a86687c318d44eca7bad615bdb24f1, type: 2}
+  - {fileID: 11400000, guid: 2403fe03a6873446fabd0bc6febbac86, type: 2}
+  - {fileID: 11400000, guid: 32dc04ea705e74fc897297f5cbc64243, type: 2}
+  - {fileID: 11400000, guid: 7c0540659be0f4d7ab02a8d14e684a08, type: 2}
+  - {fileID: 11400000, guid: be8285b097b404b73853aea188c9856f, type: 2}
+  - {fileID: 11400000, guid: 80b15903a632448acacb134b2681475a, type: 2}
+  - {fileID: 11400000, guid: f85e9ba49e37f424fa3d5ea58dba6e95, type: 2}
+  - {fileID: 11400000, guid: 2b2f30acfc9c54417950017dd346efe6, type: 2}
+  - {fileID: 11400000, guid: 23bff2fbef33e4725a82c73bf2b6e327, type: 2}
+  - {fileID: 11400000, guid: 0d143636ec4a44c81a02cb0bdb070705, type: 2}
+  - {fileID: 11400000, guid: d65498fe67d2a45218a6f0e464d9290e, type: 2}
+  - {fileID: 11400000, guid: 43ac7248a5fe4407abb3c12845276db6, type: 2}
+  - {fileID: 11400000, guid: 52d6f18bc096742778672a9d2020ff18, type: 2}
+  - {fileID: 11400000, guid: 9ede523e3d918489d96ac06c8be6dd1b, type: 2}
+  - {fileID: 11400000, guid: b5447de69fc60465a910d011f6eec0cb, type: 2}
+  - {fileID: 11400000, guid: b84465b3cb4a5476c83808ea57b41ff4, type: 2}
+  - {fileID: 11400000, guid: 520b03a1f8adb465f9efcfb50823dd3b, type: 2}
+  - {fileID: 11400000, guid: ef291af6bee164c5fb9e9ad69e745977, type: 2}
+  - {fileID: 11400000, guid: 3f72f880b289642dfa060319983eba63, type: 2}
+  - {fileID: 11400000, guid: dc374bffbe59d42479e58883a02137c6, type: 2}
+  - {fileID: 11400000, guid: ba1a2f67b18a647ebb43cc34c7890403, type: 2}
+  - {fileID: 11400000, guid: deff2132a7794450bbc00fca7c95f4ca, type: 2}
+  - {fileID: 11400000, guid: 2aef963b3349a4e058182290f0b20bd6, type: 2}
+  - {fileID: 11400000, guid: 14d066dc2e40b4cc7a2ca4092fe34cab, type: 2}
+  - {fileID: 11400000, guid: 255fb1b6a4f2247e9b643e0a59673cdf, type: 2}
+  - {fileID: 11400000, guid: bf2596fb46e3c4b68a68d25c1177171e, type: 2}
+  - {fileID: 11400000, guid: c2af8f8f2e32241ca873bb9b723591c2, type: 2}
+  - {fileID: 11400000, guid: fab0aeb5c5d004b5e8bddef04ced942e, type: 2}
+  - {fileID: 11400000, guid: ad2678c4c132a453ca1436c7842f99d8, type: 2}
+  - {fileID: 11400000, guid: 4d257426e1e994e8594dec2b7a925969, type: 2}
   maxPoissons: 15
   delaiReapparition: 3
   apparitionAuDemarrage: 1
+  chanceGeant: 0.05
+  chanceAlbinos: 0.01
+  chanceDore: 0.005
   effetEclaboussure: {fileID: 3681447950048539359, guid: 503090be8f37c4ec589627f0e8b5f433, type: 3}
   gouttesParEclaboussure: 16
   changementCibleBanc: {x: 4, y: 9}
@@ -1129,3 +1226,4 @@ SceneRoots:
   - {fileID: 435786394}
   - {fileID: 594057760}
   - {fileID: 1069200660}
+  - {fileID: 874891184}

@@ -30,6 +30,7 @@ public static class CreerSonsAyoube
         { "Bulle",            (0.50f, 0.15f, true,  0.5f, 8f) },
         { "ArcEncoche",       (0.70f, 0.05f, true,  0.5f, 8f) },
         { "ArcTension",       (0.60f, 0.00f, true,  0.5f, 8f) },
+        { "ArcCraque",        (0.55f, 0.10f, true,  0.5f, 8f) },
         { "ArcTir",           (0.90f, 0.06f, true,  1f, 20f) },
         { "FlecheVol",        (0.50f, 0.08f, true,  1f, 15f) },
         { "FlecheImpact",     (0.90f, 0.08f, true,  1f, 25f) },
@@ -45,6 +46,7 @@ public static class CreerSonsAyoube
         { "UIRetour",         (0.60f, 0.00f, false, 1f, 10f) },
         { "UIErreur",         (0.60f, 0.00f, false, 1f, 10f) },
         { "PoissonAttrape",   (0.80f, 0.00f, false, 1f, 10f) },
+        { "Vente",            (0.70f, 0.03f, true,  1f, 15f) },
         { "ObjectifAtteint",  (0.80f, 0.00f, false, 1f, 10f) },
         { "Victoire",         (0.90f, 0.00f, false, 1f, 10f) },
     };
@@ -52,6 +54,14 @@ public static class CreerSonsAyoube
     [MenuItem("Outils/Ayoube/Installer les sons (import + banque + prefab)")]
     static void Installer()
     {
+        AssetDatabase.Refresh(); // importe d'abord les nouveaux .wav (Vente, Arc_Craque…)
+        int clips = AssetDatabase.FindAssets("t:AudioClip", new[] { DossierAudio }).Length;
+        if (clips == 0)
+        {
+            Debug.LogError("Aucun AudioClip trouvé dans " + DossierAudio + " : Unity n'a pas encore importé les sons. " +
+                           "Attends la fin de l'import (barre en bas à droite), ou faire Assets → Reimport All, puis relance ce menu.");
+            return; // ne pas écraser la banque avec une liste vide
+        }
         ReglerImports();
         var banque = CreerBanque();
         CreerPrefab();
