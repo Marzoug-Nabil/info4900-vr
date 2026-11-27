@@ -105,6 +105,7 @@ public class CanneAPeche : MonoBehaviour
     float tempsArme = -10f, picAvant;
     Vector3 vitessePic;
     float finSortie, bloqueLancerJusqua;
+    float immobileDepuis = -1f; // flotteur lancé mais arrêté hors de l'eau (pont, coque)
     bool flotteurDansEau, relanceEnCours;
 
     // Historique du vrai bout de la canne (sans flexion) pour estimer sa vitesse.
@@ -304,6 +305,11 @@ public class CanneAPeche : MonoBehaviour
 
     void CannePrise(SelectEnterEventArgs args)
     {
+        // La canne saute du râtelier à la main : ce saut ne doit pas compter comme un geste de lancer.
+        histCompte = 0;
+        picAvant = 0f;
+        tempsArme = -10f;
+        bloqueLancerJusqua = Mathf.Max(bloqueLancerJusqua, Time.time + 0.35f);
         zoneManivelle.enabled = true;
         ActiverCollidersTige(false); // la tige tenue ne doit pas cogner le joueur ni le bateau
     }
@@ -469,6 +475,15 @@ public class CanneAPeche : MonoBehaviour
             longueur = Mathf.Min(Mathf.Max(longueur, d), longueurMax);
             if (!flotteurDansEau) // la ligne qui se déroule freine le flotteur
                 flotteur.AddForce(-flotteur.linearVelocity * freinageLigneVol, ForceMode.Acceleration);
+
+            // Lancer retombé hors de l'eau (sur le pont, contre la coque) : la ligne passe en récupération,
+            // sinon la canne resterait bloquée « lancée » jusqu'à ce qu'on tourne la manivelle.
+            if (!flotteurDansEau && flotteur.linearVelocity.sqrMagnitude < 0.25f)
+            {
+                if (immobileDepuis < 0f) immobileDepuis = Time.time;
+                else if (Time.time - immobileDepuis > 0.6f) { etat = Etat.Recuperation; immobileDepuis = -1f; }
+            }
+            else immobileDepuis = -1f;
         }
         else if (etat == Etat.Sortie)
         {

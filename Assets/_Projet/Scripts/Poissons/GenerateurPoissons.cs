@@ -110,8 +110,14 @@ public class GenerateurPoissons : MonoBehaviour
             return null;
         }
 
+        return FaireApparaitre(e, zone.PointAleatoire(e.profondeur));
+    }
+
+    // Fait apparaître un poisson de cette espèce à cet endroit (ex. les bancs, scène démo de Noah).
+    public Poisson FaireApparaitre(EspecePoisson e, Vector3 position)
+    {
+        if (zone == null || e == null || e.prefab == null) return null;
         Poisson poisson = Prendre(e);
-        Vector3 position = zone.PointAleatoire(e.profondeur);
         poisson.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
         poisson.Generateur = this;
         poisson.gameObject.SetActive(true);
@@ -120,6 +126,9 @@ public class GenerateurPoissons : MonoBehaviour
         actifs.Add(poisson);
         return poisson;
     }
+
+    public ZoneNage Zone => zone;
+    public int MaxPoissons => maxPoissons;
 
     // Appelé par Poisson.Retirer : remet le poisson dans la réserve.
     public void Rendre(Poisson poisson)

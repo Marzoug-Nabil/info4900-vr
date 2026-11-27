@@ -48,6 +48,7 @@ public class LiaisonCannePoissons : MonoBehaviour
     Appat appat;
     Rigidbody flotteur;
     ZoneNage zone;
+    NaughtyWaterBuoyancy.WaterVolume eau;
 
     Vector3 boutPrecedent, rigPrecedent;
     Transform rig; // XR Origin : on enlève le mouvement du bateau qui flotte
@@ -67,6 +68,7 @@ public class LiaisonCannePoissons : MonoBehaviour
         grab = GetComponent<XRGrabInteractable>();
         flotteur = canne.flotteur;
         zone = FindFirstObjectByType<ZoneNage>();
+        eau = FindFirstObjectByType<NaughtyWaterBuoyancy.WaterVolume>();
 
         if (flotteur == null)
         {
@@ -183,7 +185,9 @@ public class LiaisonCannePoissons : MonoBehaviour
     {
         if (!flottaison || flotteur == null || flotteur.isKinematic || zone == null) return;
 
-        float profondeur = zone.SurfaceY - flotteur.position.y;
+        // Le flotteur suit les vagues d'Issa (sinon le niveau plat de la zone).
+        float surface = eau != null ? eau.GetWaterLevel(flotteur.position) : zone.SurfaceY;
+        float profondeur = surface - flotteur.position.y;
         if (profondeur <= 0f) return; // dans l'air : la gravité fait son travail
 
         // Annule la gravité, puis ressort vers la ligne de flottaison (plus faible si un poisson tire).

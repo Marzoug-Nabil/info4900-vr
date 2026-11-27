@@ -7,14 +7,18 @@ using UnityEngine.XR.Interaction.Toolkit.Locomotion.Movement;
 
 // À mettre avec NageJoueur (sur EauJour). Deux façons de nager, utilisables ensemble :
 // - joystick : NageJoueur déplace le joueur vers le regard, et les mains virtuelles font une brasse animée ;
-// - vrai geste : ramener les mains vers soi propulse dans la direction du regard (en 3D).
+// - vrai geste : une main qui pousse l'eau envoie le joueur dans le sens opposé (en 3D), comme une vraie brasse.
 [DisallowMultipleComponent]
 [RequireComponent(typeof(NageJoueur))]
 public sealed class BrasseJoueur : MonoBehaviour
 {
     [Header("Vrai geste de brasse")]
-    [SerializeField, Tooltip("Vitesse gagnée (m/s) par mètre de main ramenée vers soi.")]
-    private float puissanceGeste = 1.2f;
+    [SerializeField, Tooltip("Vitesse gagnée (m/s) par mètre de main qui pousse l'eau.")]
+    private float puissanceGeste = 4f;
+    [SerializeField, Range(0f, 1f), Tooltip("Force d'une main de profil ou à l'envers (retour des bras), par rapport à la paume qui pousse.")]
+    private float efficaciteRetour = 0.15f;
+    [SerializeField, Tooltip("Une main jusqu'à cette hauteur au-dessus de l'eau (m) pousse encore.")]
+    private float margeMainHorsEau = 0.1f;
     [SerializeField, Tooltip("En dessous de cette vitesse de main (m/s), le geste ne propulse pas.")]
     private float vitesseMinMain = 0.3f;
     [SerializeField, Tooltip("Vitesse maximale obtenue par le geste (m/s).")]
@@ -72,6 +76,7 @@ public sealed class BrasseJoueur : MonoBehaviour
     private ContinuousMoveProvider deplacement;
     private Transform tete;
     private Vector3 elan;
+    private Vector3 enAttente; // petits déplacements cumulés
     private float phase;
     private float poidsAnimation;
     private Vector3 positionTetePrecedente;
@@ -164,12 +169,15 @@ public sealed class BrasseJoueur : MonoBehaviour
             }
     }
 
-    // Ramener une main vers soi (le long du regard) pousse le joueur vers l'avant, comme dans l'eau.
-    // Les positions sont prises dans le repère du XR Origin : se déplacer ou tourner ne compte pas comme un geste.
+    // Vrai geste : comme dans l'eau, une main qui pousse l'eau envoie le joueur dans le sens opposé
+    // (ramener les mains vers soi → on avance, pousser vers le bas → on monte, vers l'arrière → on avance).
+    // La paume compte : tournée vers le mouvement elle pousse fort, de profil (retour des bras) presque pas.
+    // Seule une main dans l'eau pousse. Les positions sont prises dans le repère du XR Origin :
+    // se déplacer ou tourner ne compte pas comme un geste.
     private void PropulserParLeGeste(bool dansLEau)
     {
         float dt = Time.deltaTime;
-        Vector3 regard = tete.forward;
+        Vector3 poitrine = tete.position + Vector3.down * 0.3f;
 
         foreach (var main in mains)
         {
@@ -177,9 +185,30 @@ public sealed class BrasseJoueur : MonoBehaviour
             if (main.initialisee && dansLEau)
             {
                 Vector3 vitesseMain = origine.transform.TransformDirection(locale - main.positionPrecedente) / dt;
-                float poussee = Vector3.Dot(-vitesseMain, regard);
-                if (poussee > vitesseMinMain)
-                    elan += regard * ((poussee - vitesseMinMain) * puissanceGeste * dt);
+                float vitesse = vitesseMain.magnitude;
+                bool mainDansLEau = eau == null || main.manette.position.y < eau.GetWaterLevel(main.manette.position) + margeMainHorsEau;
+                if (mainDansLEau && vitesse > vitesseMinMain && vitesse < 15f) // > 15 m/s : suivi perdu
+                {
+                    Vector3 direction = vitesseMain / vitesse;
+                    float efficacite;
+                    if (main.prise != null)
+                    {
+                        // Comme une rame : la paume tournée vers le mouvement pousse, la main de profil ou à l'envers glisse.
+                        float face = Vector3.Dot(direction, -main.prise.up); // Y de PriseMain = dos de la main
+                        efficacite = Mathf.Lerp(efficaciteRetour, 1f, Mathf.Clamp01(face));
+                    }
+                    else
+                    {
+                        // Sans repère de paume : le retour des bras (main qui s'éloigne de la poitrine) pousse peu.
+                        Vector3 versMain = main.manette.position - poitrine;
+                        float eloigne = versMain.sqrMagnitude > 0.0001f ? Vector3.Dot(direction, versMain.normalized) : 0f;
+                        efficacite = eloigne > 0.3f ? efficaciteRetour : 1f;
+                    }
+                    Vector3 poussee = -vitesseMain / vitesse * ((vitesse - vitesseMinMain) * puissanceGeste * efficacite * dt);
+                    nage.Pousser(poussee.y); // le vertical va dans l'élan de NageJoueur (freiné par l'eau, flottabilité)
+                    poussee.y = 0f;
+                    elan += poussee;
+                }
             }
             main.positionPrecedente = locale;
             main.initialisee = true;
@@ -197,7 +226,14 @@ public sealed class BrasseJoueur : MonoBehaviour
 
         Vector3 mouvement = elan * dt;
         if (corps != null && corps.enabled)
-            corps.Move(mouvement);
+        {
+            // Le CharacterController ignore un pas plus court que minMoveDistance : on cumule.
+            enAttente += mouvement;
+            if (enAttente.magnitude < corps.minMoveDistance)
+                return;
+            corps.Move(enAttente);
+            enAttente = Vector3.zero;
+        }
         else
             origine.transform.position += mouvement;
     }
@@ -213,6 +249,7 @@ public sealed class BrasseJoueur : MonoBehaviour
         // Le simulateur XR (tests sur PC) déplace la tête sans passer par le joystick :
         // on anime aussi quand la tête avance d'elle-même, sans compter l'élan du vrai geste.
         Vector3 vitesseTete = (tete.position - positionTetePrecedente) / dt - elan;
+        vitesseTete.y = 0f; // couler ou suivre la houle n'est pas nager
         positionTetePrecedente = tete.position;
         float vitesseNage = deplacement != null ? Mathf.Max(deplacement.moveSpeed, 0.1f) : 1.5f;
         float forceTete = vitesseTete.magnitude > vitesseTeteMin ? vitesseTete.magnitude / vitesseNage : 0f;

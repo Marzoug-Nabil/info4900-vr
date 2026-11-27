@@ -7,7 +7,8 @@ using UnityEngine.XR.Interaction.Toolkit.Locomotion.Movement;
 // À mettre sur l'eau (EauJour). Quand le menton du joueur touche la surface :
 // plus de gravité, le joystick de marche fait nager dans la direction du regard,
 // le joueur flotte en suivant une partie de la houle (yeux toujours hors de l'eau),
-// et remonte doucement s'il est plus profond.
+// et remonte doucement s'il est plus profond. En tombant dans l'eau (saut du bateau), il s'enfonce
+// avec sa vitesse de chute, freiné par l'eau, puis remonte. Les brasses (BrasseJoueur) donnent de l'élan vertical.
 [DisallowMultipleComponent]
 [RequireComponent(typeof(WaterVolume))]
 public sealed class NageJoueur : MonoBehaviour
@@ -23,11 +24,15 @@ public sealed class NageJoueur : MonoBehaviour
     [SerializeField, Tooltip("Vitesse de nage avec le joystick (m/s).")]
     private float vitesseNage = 1.5f;
     [SerializeField, Tooltip("Vitesse de remontée vers la surface quand on ne nage pas (m/s). 0 = on reste sur place (plongée).")]
-    private float flottabilite = 0.4f;
+    private float flottabilite = 0.8f;
     [SerializeField, Tooltip("Marge pour sortir de l'eau, évite d'alterner nage/chute à la surface (m).")]
     private float margeSortie = 0.15f;
     [SerializeField, Tooltip("Profondeur du menton (m) jusqu'à laquelle on flotte en surface ; plus bas, on plonge.")]
     private float zoneSurface = 0.3f;
+    [SerializeField, Tooltip("Freinage de l'eau sur la vitesse verticale (m/s²) : plus grand = on s'enfonce moins en sautant.")]
+    private float freinEau = 8f;
+    [SerializeField, Tooltip("Vitesse verticale maximale (m/s), en tombant dans l'eau ou avec les brasses.")]
+    private float vitesseVerticaleMax = 8f;
 
     private WaterVolume eau;
     private Collider zone;
@@ -47,7 +52,16 @@ public sealed class NageJoueur : MonoBehaviour
     private const float DureeMoyenne = 3f;       // s, plus long qu'une vague
     private const float VitessePlongee = 0.5f;   // m/s vers le bas venant du joueur = il veut plonger
 
+    private float vitesseVerticale; // élan vertical (> 0 : monte), freiné par l'eau
+
     public bool EnTrainDeNager => nage;
+    public float VitesseVerticale => vitesseVerticale;
+
+    /// Brasse (BrasseJoueur) : ajoute de l'élan vers le haut (ou vers le bas si négatif).
+    public void Pousser(float vitesseVersLeHaut)
+    {
+        vitesseVerticale = Mathf.Clamp(vitesseVerticale + vitesseVersLeHaut, -vitesseVerticaleMax, vitesseVerticaleMax);
+    }
 
     private void Start()
     {
@@ -92,17 +106,22 @@ public sealed class NageJoueur : MonoBehaviour
             plongeeJusqua = Time.time + 0.4f;
 
         float enfoncement = surface - menton; // > 0 : menton sous l'eau
-        if (enfoncement < zoneSurface && Time.time >= plongeeJusqua)
+        bool sousLaSurface = vitesseVerticale < -0.05f || enfoncement >= zoneSurface || Time.time < plongeeJusqua;
+        if (sousLaSurface)
         {
+            // Élan (chute, brasse) freiné par l'eau ; ensuite la flottabilité fait remonter vers la surface.
+            vitesseVerticale = Mathf.MoveTowards(vitesseVerticale, enfoncement > 0f ? flottabilite : 0f, freinEau * dt);
+            Deplacer(Vector3.up * (vitesseVerticale * dt));
+        }
+        else
+        {
+            vitesseVerticale = 0f;
             // Flotte en suivant une partie de la houle (confort), sans que les yeux passent sous l'eau.
             float cible = niveauMoyen + suiviVagues * (surface - niveauMoyen);
             // Pas trop haut non plus dans les creux : sinon on sortirait de l'eau et on retomberait.
             cible = Mathf.Clamp(cible, surface + margeYeux - hauteurMenton, surface + margeSortie * 0.5f);
             Deplacer(Vector3.up * ((cible - menton) * (1f - Mathf.Exp(-dt / Mathf.Max(lissage, 0.01f)))));
         }
-        // Plus profond : on remonte doucement vers la surface.
-        else if (flottabilite > 0f && enfoncement > 0f)
-            Deplacer(Vector3.up * Mathf.Min(flottabilite * dt, enfoncement));
 
         hauteurPrecedente = origine.Camera.transform.position.y;
     }
@@ -130,6 +149,10 @@ public sealed class NageJoueur : MonoBehaviour
                 minMoveInitial = corps.minMoveDistance;
             corps.minMoveDistance = entrer ? 0f : minMoveInitial;
         }
+
+        // On entre dans l'eau avec sa vitesse de chute (saut du bateau) : on s'enfonce, puis on remonte.
+        float chute = corps != null && corps.enabled ? corps.velocity.y : 0f;
+        vitesseVerticale = entrer ? Mathf.Clamp(chute, -vitesseVerticaleMax, 0f) : 0f;
 
         gravite.useGravity = !entrer && graviteInitiale;
         gravite.ResetFallForce(); // sinon on garde la vitesse de chute en entrant dans l'eau

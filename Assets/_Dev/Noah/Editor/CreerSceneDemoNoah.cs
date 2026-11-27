@@ -1,28 +1,39 @@
 using System.IO;
 using System.Linq;
+using NaughtyWaterBuoyancy;
+using Unity.XR.CoreUtils;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Gravity;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Movement;
-using UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets;
+using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
+using UnityEngine.XR.Interaction.Toolkit.Locomotion.Turning;
+using UnityEngine.XR.Interaction.Toolkit.Locomotion.Jump;
 
 /// <summary>
 /// Menu Outils → Noah → Créer la scène démo.
 /// Remplace Noah_Test.unity par une copie de 01_Bateau (les liens vers les prefabs sont gardés),
-/// puis applique les correctifs trouvés pendant la vérification, seulement dans cette scène :
-///  1. Eau : la caméra du joueur demande la Depth Texture et l'Opaque Texture de URP (le shader d'eau en a besoin).
-///  2. Canne : LiaisonCannePoissons sur chaque canne (le flotteur flotte et sert d'appât).
-///  3. Mains : matériau de peau opaque (au lieu du matériau bleu translucide du sample XR Hands).
-///  4. Marche au joystick gauche (la téléportation reste sur le joystick droit).
-///  5. Caméra 0,5 m plus haute (HauteurCamera sur le XR Origin).
-///  6. Bateau réduit : bastingage à hauteur de taille, pont à environ 2,5 m de l'eau, coque enfoncée sans couler.
-///  7. Eau lointaine (EauHorizonJour) trouée là où se trouve l'eau d'Issa (EauJour) : les deux ne se mélangent plus.
-///  8. Zone des poissons tout autour du bateau (sans traverser la coque : PoissonsHorsCoque).
-///  9. Le bateau flotte (FlottementDemo) et emmène le joueur.
-/// 10. Rig et ambiance réglés dans la scène même : la démo est identique sur toutes les machines,
-///     peu importe les changements locaux de 01_Bateau ou du prefab « XR Origin Mains ».
+/// puis applique, seulement dans cette scène :
+///  1. Eau : Depth et Opaque Texture sur la caméra (le shader d'eau en a besoin).
+///  2. Canne : LiaisonCannePoissons (le flotteur sert d'appât).
+///  3. Mains : peau opaque (MainJoueur) au lieu du bleu translucide du sample XR Hands.
+///  4. Rig : Floor à 1,65 m, téléportation et rotation par crans, pas de saut, modèles des manettes cachés.
+///  5. Restes de test enlevés : AppatTest (Nabil), Plane (Aaron).
+///  6. Eau d'Issa par défaut : les overrides de 01_Bateau sur EauJour (matériau, vagues, maillage) sont annulés.
+///  7. Tous les poissons de Nabil (toutes les espèces du dossier Especes), zone tout autour du bateau.
+///  8. Le bateau flotte (FlottementDemo) et emmène le joueur quand il est dessus.
+///  9. La caisse du bateau sert de casier : les poissons déposés y restent visibles (CaisseCasier).
+/// 10. Menu pause (bouton Menu) : déplacement Marche/Téléportation, vagues Issa/Aaron, ciel Ayoube/Aaron, Recommencer.
+/// 11. Décor d'Ayoube (CielEtHorizon) placé ; le ciel est choisi au lancement par PresetCiel.
+/// 12. Eau trois fois plus creuse sous le bateau (le fond descend, le bateau reste en surface).
+/// 13. L'échelle : aura bleue quand une main la vise, la prendre (grip) remonte sur le pont.
+/// 14. Bancs de petits poissons (BancsDePoissons), zone de pêche 3 fois plus grande, plus de poissons.
+/// 15. Nage fluide (NageFluide) : élan, flottaison d'Archimède, mains-pagaies, corps orienté au joystick droit.
+///     NageJoueur et BrasseJoueur (Issa) sont désactivés dans la démo.
+/// 12b. Fond marin solide : le joueur qui coule se pose sur le sable (MeshCollider), et un sol invisible
+///     sous toute l'eau l'arrête au-delà du relief.
 /// Règle aussi le profil de build « Noah_Test » pour qu'il ne construise que la démo.
 /// 01_Bateau n'est pas modifiée.
 /// </summary>
@@ -32,6 +43,11 @@ public static class CreerSceneDemoNoah
     const string SceneDemo = "Assets/_Dev/Noah/Noah_Test.unity";
     const string ProfilBuild = "Assets/Settings/Build Profiles/Noah_Test.asset";
     const string CheminPeau = "Assets/_Projet/Materials/MainJoueur.mat";
+    const string DossierEspeces = "Assets/_Projet/Prefabs/Poissons/Especes";
+    const string PrefabDecorAyoube = "Assets/_Projet/Prefabs/Decor/CielEtHorizon.prefab";
+    const string CielAyoube = "Assets/_Projet/Materials/Decor/Ciel.mat";
+    const string CielAaron = "Assets/_Projet/Prefabs/Bateau/Amenagement/CielMaritime.mat";
+    const string EauAaron = "Assets/_Projet/Prefabs/Bateau/Amenagement/EauMaritimeTest.mat";
 
     [MenuItem("Outils/Noah/Créer la scène démo (01_Bateau + correctifs)")]
     public static void Creer()
@@ -47,14 +63,18 @@ public static class CreerSceneDemoNoah
         CorrigerEau();
         BrancherCannes();
         MainsOpaques();
-        MarcheJoystick();
-        ReduireBateau();
-        MonterCamera();
         ReglerRig();
         AjouterAmbiance();
-        TrouerEauHorizon();
+        RetirerTests();
+        EauIssaParDefaut();
+        PoissonsDeNabil();
         PoissonsAutourDuBateau();
         FlotterBateau();
+        CreuserEau();
+        FondSolide();
+        EchelleAvecAura();
+        CaisseEnCasier();
+        MenuEtOptions();
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
@@ -63,18 +83,32 @@ public static class CreerSceneDemoNoah
         Debug.Log($"Scène démo créée : {SceneDemo}");
     }
 
-    // 1. Le shader Custom/URP_OceanWater lit la profondeur et l'image opaque de la caméra.
+    static GameObject Racine(string nom) =>
+        EditorSceneManager.GetActiveScene().GetRootGameObjects().FirstOrDefault(r => r.name == nom);
+
+    static Transform Enfant(GameObject parent, string nom) =>
+        parent.GetComponentsInChildren<Transform>(true).First(t => t.name == nom);
+
+    static Renderer Coque() => Enfant(Racine("Bateau"), "StylShip_Body").GetComponent<Renderer>();
+
+    static XROrigin Rig() => Object.FindAnyObjectByType<XROrigin>(FindObjectsInactive.Include);
+
+    static void Activer(Behaviour composant, bool actif)
+    {
+        composant.enabled = actif;
+        PrefabUtility.RecordPrefabInstancePropertyModifications(composant);
+    }
+
+    // ---------- 1. Le shader Custom/URP_OceanWater lit la profondeur et l'image opaque de la caméra ----------
     static void CorrigerEau()
     {
-        var cam = Object.FindAnyObjectByType<Unity.XR.CoreUtils.XROrigin>().Camera;
-        var donnees = cam.GetUniversalAdditionalCameraData();
+        var donnees = Rig().Camera.GetUniversalAdditionalCameraData();
         donnees.requiresDepthOption = CameraOverrideOption.On;
         donnees.requiresColorOption = CameraOverrideOption.On;
         PrefabUtility.RecordPrefabInstancePropertyModifications(donnees);
-        Debug.Log($"Eau : Depth et Opaque Texture activées sur « {cam.name} ».");
     }
 
-    // 2. Normalement déjà fait par le prefab CanneAPeche ; ajouté ici si une canne ne l'a pas.
+    // ---------- 2. Normalement déjà fait par le prefab CanneAPeche ----------
     static void BrancherCannes()
     {
         foreach (var canne in Object.FindObjectsByType<CanneAPeche>(FindObjectsInactive.Include, FindObjectsSortMode.None))
@@ -82,7 +116,7 @@ public static class CreerSceneDemoNoah
                 canne.gameObject.AddComponent<LiaisonCannePoissons>();
     }
 
-    // 3. Peau opaque sur les deux mains.
+    // ---------- 3. Peau opaque sur les deux mains ----------
     static void MainsOpaques()
     {
         var peau = AssetDatabase.LoadAssetAtPath<Material>(CheminPeau);
@@ -102,244 +136,21 @@ public static class CreerSceneDemoNoah
             }
     }
 
-    // 4. Joystick gauche = marcher (Aaron l'avait désactivé dans 01_Bateau pour garder seulement la téléportation).
-    static void MarcheJoystick()
-    {
-        var rig = Object.FindAnyObjectByType<Unity.XR.CoreUtils.XROrigin>();
-        foreach (var marche in rig.GetComponentsInChildren<ContinuousMoveProvider>(true))
-        {
-            marche.enabled = true;
-            PrefabUtility.RecordPrefabInstancePropertyModifications(marche);
-        }
-        foreach (var gravite in rig.GetComponentsInChildren<GravityProvider>(true))
-        {
-            gravite.enabled = true; // garde les pieds sur le pont et dans les escaliers
-            PrefabUtility.RecordPrefabInstancePropertyModifications(gravite);
-        }
-        foreach (var manette in rig.GetComponentsInChildren<ControllerInputActionManager>(true))
-        {
-            // Main gauche : marche. Main droite : téléportation et rotation, comme avant.
-            manette.smoothMotionEnabled = manette.name.Contains("Left");
-            PrefabUtility.RecordPrefabInstancePropertyModifications(manette);
-        }
-    }
-
-    // 5. Hauteur de la caméra : 0 (le +0,5 m rendait le joueur trop grand, et les objets lâchés
-    //    tombaient 50 cm de plus que prévu : la gravité paraissait lente).
-    static void MonterCamera()
-    {
-        var rig = Object.FindAnyObjectByType<Unity.XR.CoreUtils.XROrigin>();
-        var hauteur = rig.GetComponent<HauteurCamera>();
-        if (hauteur == null) hauteur = rig.gameObject.AddComponent<HauteurCamera>();
-        hauteur.hauteurEnPlus = 0f;
-    }
-
-    // ---------- 6. Taille du bateau ----------
-
-    const float BastingageVise = 1.0f;   // hauteur du bastingage au-dessus du pont (m), comme un vrai garde-corps
-    const float FrancBordVise = 2.5f;    // hauteur du pont au-dessus de l'eau (m)
-
-    static GameObject Racine(string nom) =>
-        EditorSceneManager.GetActiveScene().GetRootGameObjects().First(r => r.name == nom);
-
-    static Transform Enfant(GameObject parent, string nom) =>
-        parent.GetComponentsInChildren<Transform>(true).First(t => t.name == nom);
-
-    static Renderer Coque() => Enfant(Racine("Bateau"), "StylShip_Body").GetComponent<Renderer>();
-
-    static void ReduireBateau()
-    {
-        var bateau = Racine("Bateau");
-        var eau = Object.FindAnyObjectByType<NaughtyWaterBuoyancy.WaterVolume>();
-        var rig = Object.FindAnyObjectByType<Unity.XR.CoreUtils.XROrigin>();
-        var coque = Coque();
-        var spawn = Enfant(bateau, "PlayerSpawnPoint");
-        float niveau = eau.transform.position.y;
-
-        Physics.SyncTransforms();
-        float bastingage = MesurerBastingage(coque.bounds, spawn.position.y);
-        float echelle = bastingage > 0.3f ? Mathf.Clamp(BastingageVise / bastingage, 0.5f, 1f) : 0.65f;
-        Vector3 centreAvant = coque.bounds.center;
-
-        // Les objets attrapables gardent leur taille (les mains tiennent une canne et un arc de taille normale).
-        var objets = bateau.GetComponentsInChildren<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>(true)
-            .Select(g => (g.transform, g.transform.lossyScale)).ToList();
-
-        bateau.transform.localScale *= echelle;
-        foreach (var (t, tailleMonde) in objets)
-        {
-            Vector3 parent = t.parent.lossyScale;
-            t.localScale = new Vector3(tailleMonde.x / parent.x, tailleMonde.y / parent.y, tailleMonde.z / parent.z);
-        }
-
-        // Garde le bateau au même endroit (centre de la coque), puis règle sa hauteur dans l'eau.
-        Physics.SyncTransforms();
-        Vector3 decalage = centreAvant - coque.bounds.center;
-        bateau.transform.position += new Vector3(decalage.x, 0f, decalage.z);
-        Physics.SyncTransforms();
-        float pont = spawn.position.y, quille = coque.bounds.min.y;
-        float profondeur = pont - quille;
-        float tirant = Mathf.Clamp(profondeur - FrancBordVise, 0.3f * profondeur, 0.6f * profondeur);
-        bateau.transform.position += Vector3.up * (niveau - tirant - quille);
-        PrefabUtility.RecordPrefabInstancePropertyModifications(bateau.transform);
-
-        Physics.SyncTransforms();
-        rig.transform.position = spawn.position;
-        PrefabUtility.RecordPrefabInstancePropertyModifications(rig.transform);
-        Debug.Log($"Bateau : bastingage mesuré {bastingage:F2} m → échelle {echelle:F2}. Pont à {spawn.position.y - niveau:F2} m de l'eau, " +
-                  $"coque enfoncée de {tirant:F2} m sur {profondeur:F2} m. Longueur {coque.bounds.size.z:F1} m, largeur {coque.bounds.size.x:F1} m.");
-    }
-
-    /// Hauteur du bastingage au-dessus du pont : rayons vers le bas le long des deux bords (médiane des maximums).
-    static float MesurerBastingage(Bounds coque, float pont)
-    {
-        var hauteurs = new System.Collections.Generic.List<float>();
-        for (int i = -4; i <= 4; i++)
-        {
-            float z = coque.center.z + i * coque.extents.z * 0.12f;
-            foreach (float cote in new[] { -1f, 1f })
-            {
-                float max = -1f;
-                for (float d = 0.05f; d <= 2f; d += 0.1f)
-                {
-                    float x = coque.center.x + cote * (coque.extents.x - d);
-                    foreach (var hit in Physics.RaycastAll(new Vector3(x, pont + 4f, z), Vector3.down, 4.5f, ~0, QueryTriggerInteraction.Ignore))
-                    {
-                        float h = hit.point.y - pont;
-                        if (h > 0.2f && h < 2.5f) max = Mathf.Max(max, h);
-                    }
-                }
-                if (max > 0f) hauteurs.Add(max);
-            }
-        }
-        if (hauteurs.Count == 0) return -1f;
-        hauteurs.Sort();
-        return hauteurs[hauteurs.Count / 2];
-    }
-
-    // ---------- 7. Eau lointaine trouée ----------
-
-    const string CheminTrou = "Assets/_Dev/Noah/EauHorizonTrouee.asset";
-
-    static void TrouerEauHorizon()
-    {
-        var eauJour = Object.FindAnyObjectByType<NaughtyWaterBuoyancy.WaterVolume>().GetComponent<Renderer>().bounds;
-        var horizon = Racine("EauHorizonJour");
-        float y = horizon.transform.position.y;
-        const float loin = 10000f;
-
-        // Grille 3 × 3 de grands rectangles dont on enlève celui du milieu (là où est l'eau d'Issa).
-        float[] xs = { eauJour.center.x - loin, eauJour.min.x, eauJour.max.x, eauJour.center.x + loin };
-        float[] zs = { eauJour.center.z - loin, eauJour.min.z, eauJour.max.z, eauJour.center.z + loin };
-        var sommets = new Vector3[16];
-        var uv = new Vector2[16];
-        for (int j = 0; j < 4; j++)
-            for (int i = 0; i < 4; i++)
-            {
-                sommets[j * 4 + i] = new Vector3(xs[i], 0f, zs[j]);
-                uv[j * 4 + i] = new Vector2(xs[i], zs[j]) / 10f;
-            }
-        var triangles = new System.Collections.Generic.List<int>();
-        for (int j = 0; j < 3; j++)
-            for (int i = 0; i < 3; i++)
-            {
-                if (i == 1 && j == 1) continue; // le trou
-                int a = j * 4 + i, b = a + 1, c = a + 4, d = a + 5;
-                triangles.AddRange(new[] { a, c, b, b, c, d });
-            }
-
-        var maillage = AssetDatabase.LoadAssetAtPath<Mesh>(CheminTrou);
-        bool nouveau = maillage == null;
-        if (nouveau) maillage = new Mesh { name = "EauHorizonTrouee" };
-        maillage.Clear();
-        maillage.vertices = sommets;
-        maillage.uv = uv;
-        maillage.triangles = triangles.ToArray();
-        maillage.normals = Enumerable.Repeat(Vector3.up, 16).ToArray();
-        maillage.RecalculateBounds();
-        maillage.RecalculateTangents();
-        if (nouveau) AssetDatabase.CreateAsset(maillage, CheminTrou);
-        else EditorUtility.SetDirty(maillage);
-
-        // Le maillage est en mètres : plus besoin de l'échelle 2000 du plan d'origine.
-        horizon.transform.SetPositionAndRotation(new Vector3(0f, y, 0f), Quaternion.identity);
-        horizon.transform.localScale = Vector3.one;
-        PrefabUtility.RecordPrefabInstancePropertyModifications(horizon.transform);
-        var filtre = horizon.GetComponent<MeshFilter>();
-        filtre.sharedMesh = maillage;
-        PrefabUtility.RecordPrefabInstancePropertyModifications(filtre);
-        var collider = horizon.GetComponent<MeshCollider>();
-        if (collider != null)
-        {
-            collider.sharedMesh = maillage;
-            PrefabUtility.RecordPrefabInstancePropertyModifications(collider);
-        }
-        Debug.Log($"Eau lointaine trouée de x {eauJour.min.x:F0}..{eauJour.max.x:F0}, z {eauJour.min.z:F0}..{eauJour.max.z:F0} (eau d'Issa).");
-    }
-
-    // ---------- 8. Poissons autour du bateau ----------
-
-    const float MargePoissons = 12f;  // largeur de la bande de nage autour de la coque (m) : couvre un lancer normal
-
-    static void PoissonsAutourDuBateau()
-    {
-        var gen = Object.FindAnyObjectByType<GenerateurPoissons>(FindObjectsInactive.Include);
-        var so = new SerializedObject(gen);
-        var zone = (ZoneNage)so.FindProperty("zone").objectReferenceValue;
-        var eau = Object.FindAnyObjectByType<NaughtyWaterBuoyancy.WaterVolume>();
-        Bounds c = Coque().bounds;
-
-        zone.transform.position = new Vector3(c.center.x, eau.transform.position.y - 1.5f, c.center.z);
-        zone.taille = new Vector3(c.size.x + 2f * MargePoissons, 3f, c.size.z + 2f * MargePoissons);
-        EditorUtility.SetDirty(zone);
-        so.FindProperty("maxPoissons").intValue = 20; // zone plus grande : un peu plus de poissons (reste léger pour le Quest)
-        so.ApplyModifiedPropertiesWithoutUndo();
-
-        var hors = gen.GetComponent<PoissonsHorsCoque>();
-        if (hors == null) hors = gen.gameObject.AddComponent<PoissonsHorsCoque>();
-        hors.generateur = gen;
-        hors.coque = Coque();
-        hors.marge = 1f;
-        Debug.Log($"Zone des poissons : {zone.taille.x:F0} × {zone.taille.z:F0} m autour du bateau.");
-    }
-
-    // ---------- 9. Le bateau flotte ----------
-
-    static void FlotterBateau()
-    {
-        var bateau = Racine("Bateau");
-        var ancien = bateau.GetComponent<FlottementBateau>();
-        if (ancien != null)
-        {
-            ancien.enabled = false; // remplacé par FlottementDemo dans la démo
-            PrefabUtility.RecordPrefabInstancePropertyModifications(ancien);
-        }
-        var flottement = bateau.GetComponent<FlottementDemo>();
-        if (flottement == null) flottement = bateau.AddComponent<FlottementDemo>();
-        flottement.eau = Object.FindAnyObjectByType<NaughtyWaterBuoyancy.WaterVolume>();
-        flottement.joueur = Object.FindAnyObjectByType<Unity.XR.CoreUtils.XROrigin>().transform;
-        flottement.coque = Coque();
-    }
-
-    // ---------- 10. Rig et ambiance indépendants de la machine ----------
-
-    static void Activer(Behaviour composant, bool actif)
-    {
-        composant.enabled = actif;
-        PrefabUtility.RecordPrefabInstancePropertyModifications(composant);
-    }
-
+    // ---------- 4. Rig identique sur toutes les machines ----------
+    // Marche ou téléportation : choisi au lancement par ChoixDeplacement (menu pause). Ici, les valeurs par défaut (marche).
     static void ReglerRig()
     {
-        var rig = Object.FindAnyObjectByType<Unity.XR.CoreUtils.XROrigin>();
-        rig.RequestedTrackingOriginMode = Unity.XR.CoreUtils.XROrigin.TrackingOriginMode.Floor;
+        var rig = Rig();
+        rig.RequestedTrackingOriginMode = XROrigin.TrackingOriginMode.Floor;
         rig.CameraYOffset = 1.65f;
         PrefabUtility.RecordPrefabInstancePropertyModifications(rig);
 
-        foreach (var c in rig.GetComponentsInChildren<UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation.TeleportationProvider>(true)) Activer(c, true);
-        foreach (var c in rig.GetComponentsInChildren<UnityEngine.XR.Interaction.Toolkit.Locomotion.Turning.SnapTurnProvider>(true)) Activer(c, true);
-        foreach (var c in rig.GetComponentsInChildren<UnityEngine.XR.Interaction.Toolkit.Locomotion.Turning.ContinuousTurnProvider>(true)) Activer(c, false);
-        foreach (var c in rig.GetComponentsInChildren<UnityEngine.XR.Interaction.Toolkit.Locomotion.Jump.JumpProvider>(true)) Activer(c, false);
+        foreach (var c in rig.GetComponentsInChildren<ContinuousMoveProvider>(true)) Activer(c, true);
+        foreach (var c in rig.GetComponentsInChildren<GravityProvider>(true)) Activer(c, true); // pieds sur le pont
+        foreach (var c in rig.GetComponentsInChildren<TeleportationProvider>(true)) Activer(c, true);
+        foreach (var c in rig.GetComponentsInChildren<SnapTurnProvider>(true)) Activer(c, true);
+        foreach (var c in rig.GetComponentsInChildren<ContinuousTurnProvider>(true)) Activer(c, false);
+        foreach (var c in rig.GetComponentsInChildren<JumpProvider>(true)) Activer(c, false);
 
         // Les mains remplacent les manettes : modèles des manettes cachés.
         foreach (var main in rig.GetComponentsInChildren<MainVirtuelle>(true))
@@ -349,10 +160,6 @@ public static class CreerSceneDemoNoah
                     frere.gameObject.SetActive(false);
                     PrefabUtility.RecordPrefabInstancePropertyModifications(frere.gameObject);
                 }
-
-        // Plan de test d'Aaron : jamais visible dans la démo.
-        var plan = EditorSceneManager.GetActiveScene().GetRootGameObjects().FirstOrDefault(r => r.name == "Plane");
-        if (plan != null) plan.SetActive(false);
     }
 
     const string CheminAmbiance = "Assets/_Projet/Prefabs/Decor/AmbianceSonore.prefab";
@@ -361,9 +168,205 @@ public static class CreerSceneDemoNoah
     {
         if (Object.FindAnyObjectByType<AmbianceSonore>(FindObjectsInactive.Include) != null) return;
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(CheminAmbiance);
-        if (prefab == null) { Debug.LogWarning($"Prefab introuvable : {CheminAmbiance}"); return; }
-        PrefabUtility.InstantiatePrefab(prefab, EditorSceneManager.GetActiveScene());
-        Debug.Log("Ambiance sonore ajoutée à la démo.");
+        if (prefab != null) PrefabUtility.InstantiatePrefab(prefab, EditorSceneManager.GetActiveScene());
+    }
+
+    // ---------- 5. Restes de test ----------
+    static void RetirerTests()
+    {
+        foreach (var nom in new[] { "AppatTest", "Plane" })
+        {
+            var go = Racine(nom);
+            if (go != null) { Object.DestroyImmediate(go); Debug.Log($"Démo : « {nom} » enlevé."); }
+        }
+    }
+
+    // ---------- 6. Eau d'Issa : on revient au prefab EauJour ----------
+    static void EauIssaParDefaut()
+    {
+        var eau = Object.FindAnyObjectByType<WaterVolume>(FindObjectsInactive.Include).gameObject;
+        foreach (var c in new Component[] { eau.GetComponent<MeshRenderer>(), eau.GetComponent<MeshFilter>(), eau.GetComponent<WaterWaves>(), eau.GetComponent<BoxCollider>() })
+            if (c != null) PrefabUtility.RevertObjectOverride(c, InteractionMode.AutomatedAction);
+    }
+
+    // ---------- 7. Poissons de Nabil (comme son menu « 3. Installer ou mettre à jour les poissons ») ----------
+    static void PoissonsDeNabil()
+    {
+        var especes = AssetDatabase.FindAssets("t:EspecePoisson", new[] { DossierEspeces })
+            .Select(g => AssetDatabase.LoadAssetAtPath<EspecePoisson>(AssetDatabase.GUIDToAssetPath(g)))
+            .Where(e => e != null && e.prefab != null).ToArray();
+        var gen = Object.FindAnyObjectByType<GenerateurPoissons>(FindObjectsInactive.Include);
+        var so = new SerializedObject(gen);
+        var liste = so.FindProperty("especes");
+        liste.arraySize = especes.Length;
+        for (int i = 0; i < especes.Length; i++) liste.GetArrayElementAtIndex(i).objectReferenceValue = especes[i];
+        so.ApplyModifiedPropertiesWithoutUndo();
+        Debug.Log($"Démo : {especes.Length} espèces de poissons dans le générateur.");
+    }
+
+    const float MargePoissons = 12f;
+    const int PoissonsSeuls = 45, NombreBancs = 4, PoissonsParBanc = 8;  // largeur de la bande de nage autour de la coque (m) : couvre un lancer normal
+
+    static void PoissonsAutourDuBateau()
+    {
+        var gen = Object.FindAnyObjectByType<GenerateurPoissons>(FindObjectsInactive.Include);
+        var so = new SerializedObject(gen);
+        var zone = (ZoneNage)so.FindProperty("zone").objectReferenceValue;
+        var eau = Object.FindAnyObjectByType<WaterVolume>();
+        Bounds c = Coque().bounds;
+
+        zone.transform.position = new Vector3(c.center.x, eau.transform.position.y - 1.5f, c.center.z);
+        // Superficie 3 fois plus grande qu'avant : chaque côté × √3.
+        float cote = Mathf.Sqrt(3f);
+        zone.taille = new Vector3((c.size.x + 2f * MargePoissons) * cote, 3f, (c.size.z + 2f * MargePoissons) * cote);
+        EditorUtility.SetDirty(zone);
+        // Plusieurs poissons de chaque espèce : 45 seuls + les bancs.
+        so.FindProperty("maxPoissons").intValue = PoissonsSeuls + NombreBancs * PoissonsParBanc;
+        so.ApplyModifiedPropertiesWithoutUndo();
+
+        var bancs = gen.GetComponent<BancsDePoissons>();
+        if (bancs == null) bancs = gen.gameObject.AddComponent<BancsDePoissons>();
+        bancs.generateur = gen;
+        bancs.nombreBancs = NombreBancs;
+        bancs.poissonsParBanc = PoissonsParBanc;
+        // Petites espèces de Nabil qui nagent en banc (1 kg au plus).
+        bancs.especes = AssetDatabase.FindAssets("t:EspecePoisson", new[] { DossierEspeces })
+            .Select(g => AssetDatabase.LoadAssetAtPath<EspecePoisson>(AssetDatabase.GUIDToAssetPath(g)))
+            .Where(e => e != null && e.enBanc && e.poidsMax <= 1f && e.prefab != null).ToArray();
+        Debug.Log($"Démo : {bancs.especes.Length} espèces possibles pour les bancs.");
+
+        var hors = gen.GetComponent<PoissonsHorsCoque>();
+        if (hors == null) hors = gen.gameObject.AddComponent<PoissonsHorsCoque>();
+        hors.generateur = gen;
+        hors.coque = Coque();
+        hors.marge = 1f;
+    }
+
+    // ---------- 8. Le bateau flotte ----------
+    static void FlotterBateau()
+    {
+        var bateau = Racine("Bateau");
+        var ancien = bateau.GetComponent<FlottementBateau>();
+        if (ancien != null) Activer(ancien, false); // remplacé par FlottementDemo dans la démo
+        var flottement = bateau.GetComponent<FlottementDemo>();
+        if (flottement == null) flottement = bateau.AddComponent<FlottementDemo>();
+        flottement.eau = Object.FindAnyObjectByType<WaterVolume>();
+        flottement.joueur = Rig().transform;
+        flottement.coque = Coque();
+    }
+
+    // ---------- 12. Eau trois fois plus creuse ----------
+    static void CreuserEau()
+    {
+        var fond = Racine("FondMarin");
+        if (fond == null) { Debug.LogWarning("Démo : pas de FondMarin à creuser."); return; }
+        float surface = Object.FindAnyObjectByType<WaterWaves>(FindObjectsInactive.Include).transform.position.y;
+        // Profondeur sous le bateau : on mesure le relief juste sous la coque (collider temporaire).
+        Bounds c = Coque().bounds;
+        float sol = fond.transform.position.y;
+        var temporaires = fond.GetComponentsInChildren<MeshFilter>(true).Where(f => f.sharedMesh != null && f.GetComponent<Collider>() == null)
+            .Select(f => f.gameObject.AddComponent<MeshCollider>()).ToList();
+        Physics.SyncTransforms();
+        if (Physics.Raycast(new Vector3(c.center.x, surface + 50f, c.center.z), Vector3.down, out RaycastHit h, 500f) && h.collider.transform.IsChildOf(fond.transform))
+            sol = h.point.y;
+        foreach (var t in temporaires) Object.DestroyImmediate(t);
+        float profondeur = surface - sol;
+        fond.transform.position += Vector3.down * (2f * profondeur); // profondeur × 3 ; le bateau flotte toujours en surface
+        Debug.Log($"Démo : eau creusée de {profondeur:F1} m à {3f * profondeur:F1} m sous le bateau.");
+    }
+
+    // ---------- 13. Échelle : aura et remontée par le grip ----------
+    static void EchelleAvecAura()
+    {
+        var aura = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Projet/Materials/Aura.mat");
+        foreach (var echelle in Object.FindObjectsByType<RetourParEchelle>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            var surbrillance = echelle.GetComponent<Surbrillance>();
+            if (surbrillance == null) surbrillance = echelle.gameObject.AddComponent<Surbrillance>();
+            surbrillance.materiauAura = aura;
+            // La prise est un collider à côté des barreaux : l'aura va sur tout le modèle de l'échelle.
+            Transform modele = echelle.transform.parent != null ? echelle.transform.parent : echelle.transform;
+            surbrillance.cibles = modele.GetComponentsInChildren<MeshRenderer>(true);
+        }
+    }
+
+    // ---------- 12b. Fond marin solide (le FondMarin d'Aaron n'a pas de collider) ----------
+    static void FondSolide()
+    {
+        var fond = Racine("FondMarin");
+        float bas = float.PositiveInfinity;
+        if (fond != null)
+            foreach (var filtre in fond.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (filtre.sharedMesh == null) continue;
+                var collider = filtre.GetComponent<MeshCollider>();
+                if (collider == null) collider = filtre.gameObject.AddComponent<MeshCollider>();
+                collider.sharedMesh = filtre.sharedMesh;
+                var rendu = filtre.GetComponent<Renderer>();
+                if (rendu != null) bas = Mathf.Min(bas, rendu.bounds.min.y);
+            }
+        else Debug.LogWarning("Démo : pas de FondMarin, seul le sol invisible arrête le joueur.");
+
+        // Sol invisible sous toute la zone d'eau, juste sous le relief.
+        var eau = Object.FindAnyObjectByType<WaterVolume>().GetComponent<Collider>().bounds;
+        if (float.IsInfinity(bas)) bas = eau.center.y - 8f;
+        var sol = new GameObject("SolInvisibleFond");
+        var boite = sol.AddComponent<BoxCollider>();
+        sol.transform.position = new Vector3(eau.center.x, bas - 0.25f, eau.center.z);
+        boite.size = new Vector3(eau.size.x + 20f, 0.5f, eau.size.z + 20f);
+    }
+
+    // ---------- 9. La caisse du bateau sert de casier ----------
+    static void CaisseEnCasier()
+    {
+        var depot = Object.FindAnyObjectByType<ZoneDepotPoissons>(FindObjectsInactive.Include);
+        if (depot == null) { Debug.LogWarning("Démo : pas de ZoneDepotPoissons (caisse) trouvée."); return; }
+        Activer(depot, false); // CaisseCasier la remplace (même zone, mêmes règles, mais garde les poissons)
+        if (depot.GetComponent<CaisseCasier>() == null) depot.gameObject.AddComponent<CaisseCasier>();
+    }
+
+    // ---------- 10 et 11. Menu pause et options ----------
+    static void MenuEtOptions()
+    {
+        var scene = EditorSceneManager.GetActiveScene();
+        var rig = Rig();
+        if (rig.GetComponent<ChoixDeplacement>() == null) rig.gameObject.AddComponent<ChoixDeplacement>();
+
+        // Nage fluide : remplace NageJoueur et BrasseJoueur (Issa) dans la démo seulement.
+        var fluide = rig.GetComponent<NageFluide>();
+        if (fluide == null) fluide = rig.gameObject.AddComponent<NageFluide>();
+        var eauJour = Object.FindAnyObjectByType<WaterVolume>(FindObjectsInactive.Include);
+        fluide.eau = eauJour;
+        var nageIssa = eauJour.GetComponent<NageJoueur>();
+        if (nageIssa != null) Activer(nageIssa, false);
+        var brasseIssa = eauJour.GetComponent<BrasseJoueur>();
+        if (brasseIssa != null) Activer(brasseIssa, false);
+
+        var menu = new GameObject("MenuPause");
+        menu.AddComponent<MenuPause>();
+
+        // Décor d'Ayoube (désactivé ou non au lancement par PresetCiel).
+        var decor = Racine("CielEtHorizon");
+        if (decor == null)
+            decor = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabDecorAyoube), scene);
+
+        var options = new GameObject("OptionsDemo");
+        var vagues = options.AddComponent<PresetVagues>();
+        vagues.eau = Object.FindAnyObjectByType<WaterWaves>(FindObjectsInactive.Include);
+        var horizon = Racine("EauHorizonJour");
+        vagues.horizon = horizon != null ? horizon.GetComponent<Renderer>() : null;
+        vagues.materiauAaron = AssetDatabase.LoadAssetAtPath<Material>(EauAaron);
+
+        var ciel = options.AddComponent<PresetCiel>();
+        ciel.cielAyoube = AssetDatabase.LoadAssetAtPath<Material>(CielAyoube);
+        ciel.decorAyoube = decor;
+        ciel.cielAaron = AssetDatabase.LoadAssetAtPath<Material>(CielAaron);
+        var iles = Racine("IlesCotieres");
+        ciel.decorAaron = iles != null ? new[] { iles } : new GameObject[0];
+
+        // Dans l'éditeur, la scène s'ouvre avec le ciel par défaut (Ayoube).
+        if (ciel.cielAyoube != null) RenderSettings.skybox = ciel.cielAyoube;
+        if (iles != null) iles.SetActive(false);
     }
 
     // Le profil « Noah_Test » construit seulement la démo (Build And Run → casque).

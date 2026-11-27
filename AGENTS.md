@@ -70,6 +70,7 @@ Lis ce fichier en premier. Les détails sont dans les documents listés à la se
 | `docs/meetings/` | Comptes rendus de réunion (`TEMPLATE.md` comme modèle) |
 | `docs/architecture/` | Schémas d'architecture |
 | `docs/VERIFICATION_BATEAU.md` | Vérification de 01_Bateau (2026-11-20) : résultats, changements, problèmes à corriger |
+| `docs/NAGE_FLUIDE.md` | Branche `nage-fluide` : nouvelle nage par la physique des fluides et tout ce qui change par rapport à `main` |
 | `docs/AI_USAGE.md` | **Registre obligatoire** de chaque utilisation importante de l'IA |
 | `CREDITS.md` | **Registre obligatoire** de chaque ressource externe (modèles, sons, code…) |
 

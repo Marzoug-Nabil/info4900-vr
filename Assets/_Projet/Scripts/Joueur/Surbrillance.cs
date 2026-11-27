@@ -11,6 +11,8 @@ using UnityEngine.XR.Interaction.Toolkit.Interactors;
 public class Surbrillance : MonoBehaviour
 {
     public Material materiauAura;
+    [Tooltip("Modèles qui reçoivent l'aura. Vide = ceux de cet objet et de ses enfants (ex. l'échelle : la prise est à côté des barreaux).")]
+    public Renderer[] cibles;
 
     XRBaseInteractable interactable;
     Renderer[] renderers;
@@ -21,7 +23,7 @@ public class Surbrillance : MonoBehaviour
     {
         interactable = GetComponent<XRBaseInteractable>();
         // Seulement les vrais modèles (pas les LineRenderer de la ligne ou de la corde).
-        renderers = GetComponentsInChildren<Renderer>(true)
+        renderers = (cibles != null && cibles.Length > 0 ? cibles : GetComponentsInChildren<Renderer>(true))
             .Where(r => r is MeshRenderer || r is SkinnedMeshRenderer).ToArray();
         originaux = renderers.Select(r => r.sharedMaterials).ToArray();
     }

@@ -224,9 +224,11 @@ MonoBehaviour:
   hauteurMenton: 0.08
   poidsHorsDeLEau: 0.3
   vitesseNage: 1.5
-  flottabilite: 0.4
+  flottabilite: 0.8
   margeSortie: 0.15
   zoneSurface: 0.3
+  freinEau: 8
+  vitesseVerticaleMax: 8
 --- !u!114 &8722093256758473260
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -239,7 +241,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 99267aa74b2588044b52b804591ae6a3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BrasseJoueur
-  puissanceGeste: 1.2
+  puissanceGeste: 4
+  efficaciteRetour: 0.15
+  margeMainHorsEau: 0.1
   vitesseMinMain: 0.3
   vitesseMaxGeste: 3
   freinage: 1.5

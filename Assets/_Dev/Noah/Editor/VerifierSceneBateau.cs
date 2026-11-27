@@ -51,7 +51,8 @@ public static class VerifierSceneBateau
     [MenuItem("Outils/Noah/Vérifier la scène démo (Noah_Test)")]
     static void MenuDemo() { CheminScene = SceneDemo; Demarrer(false, Path.GetFullPath("Logs/VerificationDemo")); }
 
-    /// Arguments : -verifSortie dossier, -verifScene chemin de la scène (défaut : 01_Bateau).
+    /// Arguments : -verifSortie dossier, -verifScene chemin de la scène (défaut : 01_Bateau),
+    /// -verifTeleportation : choisit la téléportation dans le menu pause (scène démo) pour tester les zones.
     public static void LancerCLI()
     {
         string dossier = Path.GetFullPath("Logs/VerificationBateau");
@@ -60,6 +61,8 @@ public static class VerifierSceneBateau
         if (i >= 0 && i + 1 < args.Length) dossier = args[i + 1];
         int j = Array.IndexOf(args, "-verifScene");
         CheminScene = j >= 0 && j + 1 < args.Length ? args[j + 1] : SceneBateau;
+        if (Array.IndexOf(args, "-verifTeleportation") >= 0) PlayerPrefs.SetInt("Options.Deplacement", 1);
+        else PlayerPrefs.DeleteKey("Options.Deplacement");
         Demarrer(true, dossier);
     }
 
@@ -429,7 +432,12 @@ public static class VerifierSceneBateau
         foreach (var (nomDepart, posDepart) in departs)
         {
             // Téléporter le joueur au point de départ.
-            if (nomDepart != "départ")
+            if (nomDepart != "départ" && !provider.isActiveAndEnabled)
+            {
+                // Scène démo en mode Marche (menu pause) : la téléportation est coupée exprès.
+                Info($"Téléportation vers « {nomDepart} » non testée : désactivée (mode Marche). Relancer avec -verifTeleportation.");
+            }
+            else if (nomDepart != "départ")
             {
                 provider.QueueTeleportRequest(new TeleportRequest { destinationPosition = posDepart, destinationRotation = Quaternion.identity, matchOrientation = MatchOrientation.None });
                 yield return 5;
@@ -620,7 +628,7 @@ public static class VerifierSceneBateau
         if (appat.PoissonAccroche)
         {
             float debutCombat = Time.time, tensionMax = 0f;
-            var accroche = gen.PoissonsActifs.First(p => p != null && p.GetComponent<PoissonMordeur>().AppatCible == appat);
+            var accroche = gen.PoissonsActifs.First(p => p != null && p.GetComponent<PoissonMordeur>()?.AppatCible == appat); // les crustacés n'ont pas de PoissonMordeur
             while (Time.time - debutCombat < 40f && !ramene && !rupture)
             {
                 appat.Mouliner(0.4f);
