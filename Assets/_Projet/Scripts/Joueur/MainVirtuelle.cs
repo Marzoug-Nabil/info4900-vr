@@ -51,6 +51,11 @@ public class MainVirtuelle : MonoBehaviour
     float poidsRepere;
     InputAction grip, gachette, toucheGachette, touchePouce;
 
+    /// Grip de la manette (0 = main ouverte, 1 = poing fermé). Sert aussi à la nage : un poing pousse moins l'eau.
+    public float Grip => grip != null && grip.enabled ? grip.ReadValue<float>() : 0f;
+    /// Interactor de cette main (pour la faire vibrer).
+    public IXRSelectInteractor Interacteur => interacteur;
+
     /// Position du poignet par défaut, dans le repère de la manette (paume vers l'intérieur).
     public static void PoseParDefaut(Cote cote, out Vector3 position, out Quaternion rotation)
     {
