@@ -176,10 +176,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
-    - target: {fileID: 289158631231882112, guid: 646a201954eee794cb85f91565c5bfd5, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 18e0f81125305d442a17b7d4354da8dd, type: 2}
     - target: {fileID: 980926828920783516, guid: 646a201954eee794cb85f91565c5bfd5, type: 3}
       propertyPath: m_LocalPosition.x
       value: -100
@@ -224,18 +220,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: EauJour
       objectReference: {fileID: 0}
-    - target: {fileID: 4323236234016187132, guid: 646a201954eee794cb85f91565c5bfd5, type: 3}
-      propertyPath: m_Center.y
-      value: -2.445967
-      objectReference: {fileID: 0}
-    - target: {fileID: 7661037915528548560, guid: 646a201954eee794cb85f91565c5bfd5, type: 3}
-      propertyPath: heightMultiplier
-      value: 0.035
-      objectReference: {fileID: 0}
-    - target: {fileID: 9187284054899925200, guid: 646a201954eee794cb85f91565c5bfd5, type: 3}
-      propertyPath: m_Mesh
-      value: 
-      objectReference: {fileID: 4300000, guid: b70d8d310bc777f4ea53aa9b86b1e207, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
