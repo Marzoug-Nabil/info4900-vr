@@ -70,6 +70,7 @@ Lis ce fichier en premier. Les détails sont dans les documents listés à la se
 | `docs/meetings/` | Comptes rendus de réunion (`TEMPLATE.md` comme modèle) |
 | `docs/architecture/` | Schémas d'architecture |
 | `docs/VERIFICATION_BATEAU.md` | Vérification de 01_Bateau (2026-11-20) : résultats, changements, problèmes à corriger |
+| `docs/NAGE_FLUIDE.md` | Branche `nage-fluide` : nouvelle nage par la physique des fluides et tout ce qui change par rapport à `main` |
 | `docs/AI_USAGE.md` | **Registre obligatoire** de chaque utilisation importante de l'IA |
 | `CREDITS.md` | **Registre obligatoire** de chaque ressource externe (modèles, sons, code…) |
 
@@ -92,12 +93,16 @@ Assets/
 
 | Fichier | Rôle |
 |---|---|
-| `_Projet/Scripts/Objets/CanneAPeche.cs` | Canne : tige qui plie (aussi sous la tension de la ligne), lancer par le geste (élan arrière puis avant, sans bouton, relance possible sans mouliner), ligne en corde simulée (Verlet), moulinet à tourner avec l'autre main, flotte si elle tombe à l'eau |
+| `_Projet/Scripts/Objets/CanneAPeche.cs` | Canne : tige qui plie (aussi sous la tension de la ligne), lancer par le geste (élan arrière puis avant, ou coup franc vers l'avant, sans bouton, relance possible sans mouliner), ligne en corde simulée (Verlet), moulinet à tourner avec l'autre main, flotte si elle tombe à l'eau. Au début du jeu, le flotteur est remonté au bout (ligne rentrée) jusqu'au premier lancer |
 | `_Projet/Scripts/Objets/Arc.cs` | Arc : encoche, tension de la corde, tir |
 | `_Projet/Scripts/Objets/Fleche.cs` | Flèche à corde : vol, se plante dans les surfaces (et suit ce qu'elle a touché), continue 2-3 m sous l'eau puis coule ; reliée par une corde à la main qui a tiré. Grip fermé + coup sec vers soi : elle revient (queue en premier) et on la rattrape en gardant le grip fermé, sinon elle pend sous la main |
 | `_Projet/Scripts/Objets/ViseurArc.cs` | Viseur de l'arc (ajouté tout seul par `Arc`) : trajectoire prédite pendant la tension, cercle au point d'impact (surface de l'eau ou objet), suite du trajet sous l'eau |
 | `_Projet/Scripts/Objets/CordeSimulee.cs` | Corde simulée réutilisable (Verlet) : utilisée par la flèche, même méthode que la ligne de la canne |
+| `_Projet/Scripts/Objets/PropulseurPoignet.cs` | Propulseur de poignet gauche (branche `nage-fluide`) : dans l'eau, bouton X de la manette gauche gardé = jet à 3,85 m/s vers où pointe la main, bulles, son généré par le code. Prefab généré par *Outils → Noah → Créer propulseur de poignet* |
+| `_Projet/Scripts/Eau/NageFluide.cs` | Nage avec élan (branche `nage-fluide`, scène démo) : flottaison en surface et quasi neutre en profondeur, on avance à l'opposé du geste (aussi avec un objet dans la main), vitesse des manettes donnée par le casque. Voir `docs/NAGE_FLUIDE.md` |
 | `_Projet/Scripts/Haptique.cs` | Vibration des manettes |
+| `_Projet/Scripts/Objets/PhysiqueObjetLong.cs` | Physique d'un objet long tenu (crochet), la même que la canne : seule la poignée cogne quand il est tenu, chute réaliste quand on le lâche |
+| `_Dev/Noah/Editor/AmeliorerCrochetNoah.cs` | Menu **Outils → Noah → Améliorer le crochet** : modifie le prefab `CrochetMain` de Nabil (15 % plus court, prise dans la paume, aura, `PhysiqueObjetLong`). À relancer si le menu 16 de Nabil regénère le crochet |
 | `_Projet/Scripts/Objets/RestePose.cs` | L'objet reste où il est placé (ex. appuyé contre le mur) jusqu'à ce qu'on le prenne, puis retombe normalement |
 | `_Projet/Scripts/Joueur/MainVirtuelle.cs` | Main 3D qui remplace la manette : doigts pliés selon grip, gâchette et pouce ; les objets attrapés viennent dans la paume (repère `PriseMain`) et prennent leur pose |
 | `_Projet/Scripts/Joueur/PoseMain.cs` | Pose des doigts pour un objet tenu. À mettre sur le même GameObject que l'interactable. Le point de prise de l'objet : Z = axe de la poignée, Y = dos de la main |
@@ -110,7 +115,7 @@ Assets/
 | `_Projet/Scripts/Joueur/HauteurCamera.cs` | Sur le XR Origin : monte la caméra de `hauteurEnPlus` mètres (réappliqué même en mode Floor) |
 | `_Projet/Models/Objets/` | Modèles Blender de la canne (`Canne_Modele.fbx` : manche, moulinet, manivelle, anneaux, repères) et du flotteur, textures bois |
 
-> Les prefabs `CanneAPeche`, `Arc` et `Fleche` sont **générés** par le menu *Outils → Noah*. Pour les modifier, change `CreerObjetsNoah.cs`, pas le prefab : sinon le prochain lancement du menu écrase tes changements.
+> Les prefabs `CanneAPeche`, `Arc`, `Fleche` et `PropulseurPoignet` sont **générés** par le menu *Outils → Noah*. Pour les modifier, change `CreerObjetsNoah.cs`, pas le prefab : sinon le prochain lancement du menu écrase tes changements.
 
 ---
 
