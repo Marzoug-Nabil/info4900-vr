@@ -16,8 +16,8 @@ public sealed class RepereTeleportation : MonoBehaviour
 
     private void OnEnable()
     {
-        materiauxNormaux = new[] { fond, normal };
-        materiauxVises = new[] { fond, vise };
+        materiauxNormaux = fond != null ? new[] { fond, normal } : new[] { normal };
+        materiauxVises = fond != null ? new[] { fond, vise } : new[] { vise };
         cible.firstHoverEntered.AddListener(AfficherVisee);
         cible.lastHoverExited.AddListener(AfficherRepos);
         repere.sharedMaterials = cible.isHovered ? materiauxVises : materiauxNormaux;

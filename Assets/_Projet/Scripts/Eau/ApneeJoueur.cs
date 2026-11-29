@@ -4,24 +4,28 @@ using Unity.XR.CoreUtils;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
-// Apnée sans équipement (à mettre sur EauJour) : la tête ne peut rester sous l'eau que dureeApnee secondes.
-// Pas d'interface : c'est le corps qui prévient.
-//   - à partir de debutCoeur : battement de cœur entendu et senti dans les manettes, de plus en plus rapide ;
-//   - à partir de debutVision : la vue se rétrécit et s'assombrit par les bords ;
-//   - à 0 : la vue devient noire et on se réveille à la surface en reprenant son souffle.
+// Apnée (à mettre sur EauJour) : la tête ne peut rester sous l'eau que dureeApnee secondes,
+// ou dureeBouteille avec la bouteille d'oxygène (BouteilleOxygene, la montre affiche alors le temps restant).
+// Le corps prévient, au même nombre de secondes avant la fin avec ou sans bouteille :
+//   - secondesCoeur avant la fin : battement de cœur entendu et senti dans les manettes, de plus en plus rapide ;
+//   - secondesVision avant la fin : la vue se rétrécit et s'assombrit par les bords ;
+//   - à 0 : la vue devient noire et on se réveille sur le bateau (PlayerSpawnPoint), ou à la surface
+//     s'il n'y a pas de bateau dans la scène, en reprenant son souffle (le filet perd ses poissons).
 // En surface, une grande inspiration et le souffle se recharge en dureeRecharge secondes.
 [DisallowMultipleComponent]
 [RequireComponent(typeof(WaterVolume))]
 public sealed class ApneeJoueur : MonoBehaviour
 {
-    [SerializeField, Tooltip("Temps maximum la tête sous l'eau (s).")]
+    [SerializeField, Tooltip("Temps maximum la tête sous l'eau, sans bouteille (s).")]
     private float dureeApnee = 40f;
+    [SerializeField, Tooltip("Temps maximum la tête sous l'eau avec la bouteille d'oxygène (s).")]
+    private float dureeBouteille = 150f;
     [SerializeField, Tooltip("Temps pour reprendre tout son souffle à la surface (s).")]
     private float dureeRecharge = 3f;
-    [SerializeField, Range(0f, 1f), Tooltip("Souffle restant (fraction) à partir duquel on entend son cœur.")]
-    private float debutCoeur = 0.5f;
-    [SerializeField, Range(0f, 1f), Tooltip("Souffle restant (fraction) à partir duquel la vue se rétrécit.")]
-    private float debutVision = 0.25f;
+    [SerializeField, Tooltip("Secondes restantes à partir desquelles on entend son cœur.")]
+    private float secondesCoeur = 20f;
+    [SerializeField, Tooltip("Secondes restantes à partir desquelles la vue se rétrécit.")]
+    private float secondesVision = 10f;
     [SerializeField, Tooltip("Shader Hidden/VisionApnee (assigné par l'outil, pour qu'il soit inclus dans le build).")]
     private Shader vision;
     [SerializeField, Tooltip("Vide = son provisoire généré par le code.")]
@@ -56,15 +60,23 @@ public sealed class ApneeJoueur : MonoBehaviour
     private bool sousLEau;
     private bool etaitSousLEau;
     private float prochainBattement;
+    private float dureeActuelle;
 
+    /// Appelé quand le joueur se noie, juste avant son réveil (ex. le filet perd ses poissons).
+    public static event System.Action Noyade;
+
+    /// Temps maximum sous l'eau en ce moment (avec ou sans bouteille).
+    public float DureeMax => BouteilleOxygene.Equipee ? dureeBouteille : dureeApnee;
     /// Souffle restant, de 0 (vide) à 1 (plein).
-    public float Souffle => dureeApnee > 0f ? souffle / dureeApnee : 1f;
+    public float Souffle => DureeMax > 0f ? souffle / DureeMax : 1f;
+    /// Secondes restantes sous l'eau (affichées par la montre).
+    public float SecondesRestantes => dureeActuelle != DureeMax ? DureeMax : souffle; // bouteille achetée cette image : déjà le plein
     public bool TeteSousLEau => sousLEau;
 
     private void Start()
     {
         eau = GetComponent<WaterVolume>();
-        souffle = dureeApnee;
+        souffle = dureeActuelle = DureeMax;
         origine = FindFirstObjectByType<XROrigin>();
         if (origine == null)
             return;
@@ -96,6 +108,10 @@ public sealed class ApneeJoueur : MonoBehaviour
         float dt = Time.deltaTime;
         sousLEau = tete.position.y < eau.GetWaterLevel(tete.position);
 
+        // Bouteille achetée (ou perdue) : on repart avec le plein.
+        if (dureeActuelle != DureeMax)
+            souffle = dureeActuelle = DureeMax;
+
         switch (etat)
         {
             case Etat.Normal:
@@ -108,9 +124,10 @@ public sealed class ApneeJoueur : MonoBehaviour
                 else
                 {
                     // Grande inspiration en sortant la tête, si on a vraiment manqué d'air.
-                    if (etaitSousLEau && Souffle < 0.7f)
+                    // (sans bouteille : après 12 s sous l'eau ; avec : seulement si on a entendu son cœur)
+                    if (etaitSousLEau && souffle < (BouteilleOxygene.Equipee ? secondesCoeur : 0.7f * dureeApnee))
                         source.PlayOneShot(inspiration);
-                    souffle = Mathf.Min(dureeApnee, souffle + dureeApnee / Mathf.Max(dureeRecharge, 0.01f) * dt);
+                    souffle = Mathf.Min(DureeMax, souffle + DureeMax / Mathf.Max(dureeRecharge, 0.01f) * dt);
                 }
                 break;
 
@@ -118,7 +135,7 @@ public sealed class ApneeJoueur : MonoBehaviour
                 noir = Mathf.Min(1f, noir + dt / DureeEvanouissement);
                 if (noir >= 1f)
                 {
-                    SeReveillerALaSurface();
+                    SeReveiller();
                     etat = Etat.Reveil;
                 }
                 break;
@@ -152,11 +169,10 @@ public sealed class ApneeJoueur : MonoBehaviour
     // Le cœur s'entend et se sent dans les manettes, de plus en plus vite et fort ; il se calme en reprenant son souffle.
     private void FaireBattreLeCoeur()
     {
-        float f = Souffle;
-        if (f >= debutCoeur || Time.time < prochainBattement)
+        if (souffle >= secondesCoeur || Time.time < prochainBattement)
             return;
 
-        float k = 1f - f / Mathf.Max(debutCoeur, 0.01f); // 0 au début, 1 quand il n'y a plus d'air
+        float k = 1f - souffle / Mathf.Max(secondesCoeur, 0.01f); // 0 au début, 1 quand il n'y a plus d'air
         source.PlayOneShot(battement, Mathf.Lerp(0.35f, 1f, k));
         foreach (var manette in manettes)
             Haptique.Vibrer(manette, Mathf.Lerp(0.15f, 0.6f, k), 0.08f);
@@ -169,7 +185,7 @@ public sealed class ApneeJoueur : MonoBehaviour
         if (voile == null)
             return;
 
-        float k = Mathf.Clamp01(1f - Souffle / Mathf.Max(debutVision, 0.01f));
+        float k = Mathf.Clamp01(1f - souffle / Mathf.Max(secondesVision, 0.01f));
         bool visible = k > 0f || noir > 0f;
         if (voile.activeSelf != visible)
             voile.SetActive(visible); // caché quand inutile : rien à dessiner
@@ -181,19 +197,31 @@ public sealed class ApneeJoueur : MonoBehaviour
         materiauVoile.SetFloat(IdNoir, noir);
     }
 
-    private void SeReveillerALaSurface()
+    private void SeReveiller()
     {
-        Vector3 position = tete.position;
-        position.y = eau.GetWaterLevel(position) + 0.12f; // yeux juste au-dessus de l'eau
-
         bool actif = corps != null && corps.enabled;
         if (actif)
             corps.enabled = false; // sinon le CharacterController annule le déplacement
-        origine.MoveCameraToWorldLocation(position);
+
+        // Point de départ du bateau (placé par Aaron) ; sans bateau, à la surface juste au-dessus de soi.
+        GameObject depart = GameObject.Find("PlayerSpawnPoint");
+        if (depart != null)
+        {
+            origine.transform.SetPositionAndRotation(depart.transform.position, depart.transform.rotation);
+        }
+        else
+        {
+            Vector3 position = tete.position;
+            position.y = eau.GetWaterLevel(position) + 0.12f; // yeux juste au-dessus de l'eau
+            origine.MoveCameraToWorldLocation(position);
+        }
+
         if (actif)
             corps.enabled = true;
 
-        souffle = dureeApnee;
+        Noyade?.Invoke();
+
+        souffle = DureeMax;
         source.PlayOneShot(inspiration);
     }
 

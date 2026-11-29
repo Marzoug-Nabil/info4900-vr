@@ -28,6 +28,13 @@ public sealed class RetourParEchelle : XRSimpleInteractable
         if (!PeutRemonter(args.interactorObject))
             return;
 
+        // Mode Marche (téléportation désactivée) : on place directement le joueur sur le pont.
+        if (teleportation == null || !teleportation.isActiveAndEnabled)
+        {
+            PlacerSurLePont();
+            return;
+        }
+
         // Le déplacement XR place les pieds sur le pont en conservant le regard.
         teleportation.QueueTeleportRequest(new TeleportRequest
         {
@@ -38,10 +45,20 @@ public sealed class RetourParEchelle : XRSimpleInteractable
         });
     }
 
+    // Pieds sur le point d'arrivée, la tête au-dessus (le casque peut être décalé du centre du XR Origin).
+    private void PlacerSurLePont()
+    {
+        Vector3 decalageTete = joueur.Camera.transform.position - joueur.transform.position;
+        decalageTete.y = 0f;
+        var corps = joueur.GetComponent<CharacterController>();
+        if (corps != null) corps.enabled = false;
+        joueur.transform.position = arrivee.position - decalageTete;
+        if (corps != null) corps.enabled = true;
+    }
+
     private bool PeutRemonter(IXRInteractor interacteur)
     {
-        if (joueur == null || joueur.Camera == null || arrivee == null || teleportation == null ||
-            !teleportation.isActiveAndEnabled || !(interacteur is NearFarInteractor main) ||
+        if (joueur == null || joueur.Camera == null || arrivee == null || !(interacteur is NearFarInteractor main) ||
             !main.transform.IsChildOf(joueur.transform))
             return false;
 

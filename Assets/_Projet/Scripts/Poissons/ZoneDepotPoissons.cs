@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.Events;
 
 // Point de dépôt (glacière, caisse sur le bateau) : un poisson attrapé qui entre ici
-// est aspiré (il glisse et rétrécit), puis compté et retiré.
+// est aspiré (il glisse et rétrécit), puis compté, payé au joueur (portefeuille Argent) et retiré.
 // Un poisson encore au bout d'une ligne (ou d'une flèche) doit rester un moment dans la zone :
 // il n'est pas aspiré s'il ne fait que passer pendant qu'on tire la canne.
 // À mettre sur un objet avec un Box Collider (Is Trigger coché).
@@ -70,6 +70,7 @@ public class ZoneDepotPoissons : MonoBehaviour
     {
         enCours.Add(poisson);
         quandAspiration?.Invoke();
+        int prix = TablePrix.ValeurDe(poisson); // calculé avant que le poisson disparaisse
 
         // Le poisson n'obéit plus à la physique pendant l'aspiration.
         poisson.transform.SetParent(null, true);
@@ -95,6 +96,12 @@ public class ZoneDepotPoissons : MonoBehaviour
         if (poisson.Espece != null) PointsTotal += poisson.Espece.points;
 
         enCours.Remove(poisson);
+
+        // Vente : le portefeuille avance, un « +12 $ » monte et le son de vente joue (comme l'ancien seau).
+        Argent.Ajouter(prix);
+        TexteFlottant.Afficher($"+{prix} $", cible.position + Vector3.up * 0.5f, new Color(1f, 0.85f, 0.2f));
+        Sons.Jouer("Vente", cible.position);
+
         poisson.Livrer(); // compte dans le carnet, puis retourne dans le générateur
         quandPoissonAjoute?.Invoke(NombrePoissons, PoidsTotal);
     }

@@ -54,12 +54,14 @@ public class Appat : MonoBehaviour
         (PoissonInteresse.EtatActuel == PoissonMordeur.Etat.Accroche || PoissonInteresse.EtatActuel == PoissonMordeur.Etat.Epuise);
     public float FenetreFerrage => fenetreFerrage;
 
-    public float SurfaceY => zone != null ? zone.SurfaceY : 0f;
+    // Surface sous l'appât : celle des vagues d'Issa s'il y en a (sinon le niveau plat de la zone).
+    public float SurfaceY => eau != null ? eau.GetWaterLevel(transform.position) : zone != null ? zone.SurfaceY : 0f;
     public bool EstDansLEau => transform.position.y < SurfaceY;
     public ZoneNage Zone => zone;
 
     Rigidbody rb;
     ZoneNage zone;
+    NaughtyWaterBuoyancy.WaterVolume eau;
     float tempsSurtension;
     readonly List<PoissonMordeur> candidats = new List<PoissonMordeur>();
 
@@ -67,6 +69,7 @@ public class Appat : MonoBehaviour
     {
         rb = GetComponent<Rigidbody>();
         zone = FindFirstObjectByType<ZoneNage>();
+        eau = FindFirstObjectByType<NaughtyWaterBuoyancy.WaterVolume>();
     }
 
     void OnEnable() => Actifs.Add(this);

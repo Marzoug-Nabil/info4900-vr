@@ -7,6 +7,7 @@ using UnityEngine.SceneManagement;
 /// « dureeAppui » secondes recharge la scène (touche R au clavier dans l'éditeur).
 /// Ajouté tout seul dans les scènes de test listées dans « scenesAuto » ; pour une autre scène,
 /// mettre ce composant sur n'importe quel objet.
+/// Si la scène a un MenuPause, le bouton Menu ouvre ce menu à la place (Recommencer y est un bouton).
 /// </summary>
 public class ReinitialiserScene : MonoBehaviour
 {
@@ -53,7 +54,7 @@ public class ReinitialiserScene : MonoBehaviour
 
     void Update()
     {
-        if (action == null) return;
+        if (action == null || MenuPause.Instance != null) return;
 
         if (!action.IsPressed())
         {
@@ -65,8 +66,16 @@ public class ReinitialiserScene : MonoBehaviour
         if (Time.unscaledTime - debutAppui < dureeAppui) return;
 
         debutAppui = float.MaxValue; // une seule fois par appui
+        Recharger();
+    }
+
+    /// Recharge la scène active (argent remis à zéro). Utilisé aussi par MenuPause.
+    public static void Recharger()
+    {
         Debug.Log("[Réinitialiser] Rechargement de la scène.");
+        Time.timeScale = 1f;
         Argent.Reinitialiser(); // l'argent repart à zéro avec la scène
+        BouteilleOxygene.Retirer(); // la bouteille d'oxygène achetée aussi
         Sons.Jouer2D("UIConfirmer");
         Scene active = SceneManager.GetActiveScene();
         if (active.buildIndex >= 0) SceneManager.LoadScene(active.buildIndex);
