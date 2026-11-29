@@ -28,6 +28,8 @@ public class EtapeTutoriel
     public string titre;
     [TextArea(2, 5)] public string texte;
     public Condition condition;
+    [Tooltip("Image affichée à droite du texte (facultatif)")]
+    public Sprite image;
 
     public EtapeTutoriel(string chapitre, string titre, string texte, Condition condition)
     {

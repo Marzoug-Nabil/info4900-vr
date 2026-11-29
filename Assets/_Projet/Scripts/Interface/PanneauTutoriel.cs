@@ -23,48 +23,54 @@ public class PanneauTutoriel : MonoBehaviour
     {
         // --- Partie interactive ---
         new EtapeTutoriel("BIENVENUE À BORD", "Bienvenue, pêcheur !",
-            "Ton but : pêcher des poissons et les vendre pour gagner {objectif}. " +
-            "Ce panneau t'explique tout. Appuie sur « Suivant » avec ton doigt (ou vise et gâchette).",
+            "Ton but : pêcher des poissons et les vendre pour gagner {objectif}.\n\n" +
+            "Ce panneau t'explique tout, étape par étape.\n" +
+            "Touche « Suivant » avec ton doigt (ou vise et appuie sur la gâchette).",
             EtapeTutoriel.Condition.Suivant),
-        new EtapeTutoriel("SE DÉPLACER", "Marche",
-            "Pousse le joystick GAUCHE pour avancer. Tu peux aussi faire de vrais pas dans ta pièce.",
-            EtapeTutoriel.Condition.Deplacement),
-        new EtapeTutoriel("SE DÉPLACER", "Tourne",
-            "Pousse le joystick DROIT vers la gauche ou la droite pour tourner.",
-            EtapeTutoriel.Condition.Rotation),
         new EtapeTutoriel("SE DÉPLACER", "Téléporte-toi",
-            "Pousse le joystick DROIT vers l'avant : un rayon apparaît. Vise le pont, puis relâche pour y aller.",
-            EtapeTutoriel.Condition.Suivant),
+            "1. Pousse le joystick DROIT vers l'avant.\n" +
+            "2. Un rayon apparaît : vise un cercle turquoise sur le pont.\n" +
+            "3. Relâche le joystick : tu y es !",
+            EtapeTutoriel.Condition.Deplacement),
+        new EtapeTutoriel("SE DÉPLACER", "Tourne sur toi-même",
+            "Pousse le joystick DROIT vers la gauche ou vers la droite.\n" +
+            "Tu peux aussi tourner la tête et le corps pour de vrai.",
+            EtapeTutoriel.Condition.Rotation),
         new EtapeTutoriel("PRENDRE UN OBJET", "Prends la canne",
-            "Va au support des cannes. Approche ta main du manche et serre le bouton de CÔTÉ (grip). Desserre pour lâcher.",
+            "1. Va au support des cannes.\n" +
+            "2. Approche ta main du manche.\n" +
+            "3. Serre le bouton de CÔTÉ (grip) pour la prendre.\n" +
+            "4. Desserre le grip pour la lâcher.",
             EtapeTutoriel.Condition.CannePrise),
 
         // --- Pages d'instructions ---
-        new EtapeTutoriel("INSTRUCTIONS", "Pêcher à la canne",
+        new EtapeTutoriel("INSTRUCTIONS 1/4", "Pêcher à la canne",
             "1. Lance : canne en arrière, puis fouette vers l'avant.\n" +
             "2. Attends la GROSSE vibration (les petites : le poisson goûte).\n" +
             "3. Ferre : un coup sec vers le haut.\n" +
-            "4. Autre main sur la manivelle : tourne doucement. Ça vibre fort ? Ralentis, sinon le fil casse.\n" +
-            "5. Poisson épuisé : lève la canne d'un élan vers l'arrière.\n" +
-            "6. Dépose-le dans le seau : il est vendu !",
+            "4. Autre main sur la manivelle : tourne doucement.\n" +
+            "    Ça vibre fort ? Ralentis, sinon le fil casse.\n" +
+            "5. Poisson épuisé : lève la canne d'un élan vers l'arrière.",
             EtapeTutoriel.Condition.Page),
-        new EtapeTutoriel("INSTRUCTIONS", "Pêcher à l'arc",
+        new EtapeTutoriel("INSTRUCTIONS 2/4", "Pêcher à l'arc",
             "1. Prends l'arc d'une main (grip).\n" +
             "2. De l'autre main, prends une flèche et pose-la sur la corde.\n" +
-            "3. Recule la main pour tendre, vise un poisson, desserre le grip.\n" +
-            "4. Récupère la flèche : grip fermé et petit coup sec vers toi.",
+            "3. Recule la main pour tendre la corde et vise un poisson.\n" +
+            "4. Desserre le grip pour tirer.\n" +
+            "5. Récupère la flèche : grip fermé, petit coup sec vers toi.",
             EtapeTutoriel.Condition.Page),
-        new EtapeTutoriel("INSTRUCTIONS", "Le crochet à main",
-            "1. Prends le crochet (grip) : c'est une longue perche avec un crochet au bout.\n" +
-            "2. Poisson près de la surface : donne un coup rapide avec le crochet pour l'attraper.\n" +
+        new EtapeTutoriel("INSTRUCTIONS 3/4", "Le crochet à main",
+            "1. Prends le crochet (grip) : une longue perche avec un crochet au bout.\n" +
+            "2. Poisson près de la surface : coup rapide pour l'attraper.\n" +
             "3. Les petits sont faciles, les gros s'échappent : prends-les à la canne.\n" +
-            "4. Poisson épuisé au bout de ta ligne : crochète-le pour le sortir de l'eau.\n" +
-            "5. Amène-le au seau pour le vendre.",
+            "4. Poisson épuisé au bout de ta ligne : crochète-le pour le sortir de l'eau.",
             EtapeTutoriel.Condition.Page),
-        new EtapeTutoriel("INSTRUCTIONS", "Ton objectif",
-            "Gagne {objectif} en vendant tes poissons (au moins {minimum} poissons).\n" +
-            "Plus un poisson est rare, plus il rapporte. Les versions géantes, albinos et dorées valent encore plus !\n" +
-            "Garde le bouton Menu de la manette gauche pour recommencer la partie.",
+        new EtapeTutoriel("INSTRUCTIONS 4/4", "Vendre et gagner",
+            "1. Dépose ton poisson dans le seau : il est vendu !\n" +
+            "2. Gagne {objectif} (au moins {minimum} poissons).\n" +
+            "3. Plus un poisson est rare ou gros, plus il rapporte. Regarde le tableau des prix.\n" +
+            "4. Les versions géantes, albinos et dorées valent encore plus.\n" +
+            "5. Pour recommencer : garde le bouton Menu de la manette gauche.",
             EtapeTutoriel.Condition.Page),
     };
 
@@ -74,6 +80,8 @@ public class PanneauTutoriel : MonoBehaviour
     [SerializeField] TMP_Text titreEtape;
     [SerializeField] TMP_Text texteEtape;
     [SerializeField] TMP_Text astuce;
+    [Tooltip("Image de l'étape (à droite du texte) ; cachée si l'étape n'a pas d'image")]
+    [SerializeField] Image imageEtape;
     [SerializeField] Image barreProgression;   // Image de type « Filled »
     [SerializeField] Button boutonPrecedent;
     [SerializeField] Button boutonSuivant;
@@ -360,11 +368,19 @@ public class PanneauTutoriel : MonoBehaviour
         if (titreEtape != null) { titreEtape.text = e.titre; titreEtape.color = Color.white; }
         if (texteEtape != null) texteEtape.text = Remplir(e.texte);
         if (barreProgression != null) barreProgression.fillAmount = (float)etapeActuelle / etapes.Count;
+        AfficherImage(e.image);
 
         bool dernierePage = page && etapeActuelle == etapes.Count - 1;
         Bouton(boutonSuivant, e.condition == EtapeTutoriel.Condition.Suivant || page, dernierePage ? "Terminer" : "Suivant");
         Bouton(boutonPrecedent, page && EstPage(etapeActuelle - 1), "Précédent");
         if (boutonPasser != null) boutonPasser.gameObject.SetActive(true);
+    }
+
+    void AfficherImage(Sprite sprite)
+    {
+        if (imageEtape == null) return;
+        imageEtape.sprite = sprite;
+        imageEtape.gameObject.SetActive(sprite != null);
     }
 
     static void Bouton(Button b, bool visible, string texte)
@@ -399,6 +415,7 @@ public class PanneauTutoriel : MonoBehaviour
             titreEtape.color = Vert;
         }
         if (barreProgression != null) barreProgression.fillAmount = 0f;
+        AfficherImage(null);
         Bouton(boutonSuivant, PremierePage >= 0, "Instructions");
         Bouton(boutonPrecedent, false, "Précédent");
         if (boutonPasser != null) boutonPasser.gameObject.SetActive(false);

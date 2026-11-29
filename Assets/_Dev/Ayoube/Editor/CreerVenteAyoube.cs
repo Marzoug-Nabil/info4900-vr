@@ -198,25 +198,14 @@ public static class CreerVenteAyoube
     {
         var racine = new GameObject("TableauPrix");
 
-        Cube("Poteau", racine.transform, new Vector3(0f, 0.5f, 0.04f), new Vector3(0.07f, 1f, 0.05f), bois);
-        Cube("Cadre", racine.transform, new Vector3(0f, 1.35f, 0.02f), new Vector3(1.06f, 0.76f, 0.03f), bois);
-        Cube("Panneau", racine.transform, new Vector3(0f, 1.35f, 0f), new Vector3(1f, 0.7f, 0.03f), fond);
+        // Grand panneau (2,2 x 1,7 m) sur deux poteaux. Le texte et les images sont construits au lancement
+        // par TableauPrix, du côté -Z (le joueur est du côté -Z, voir Placer).
+        Cube("PoteauGauche", racine.transform, new Vector3(-0.95f, 0.9f, 0.05f), new Vector3(0.09f, 1.8f, 0.07f), bois);
+        Cube("PoteauDroit", racine.transform, new Vector3(0.95f, 0.9f, 0.05f), new Vector3(0.09f, 1.8f, 0.07f), bois);
+        Cube("Cadre", racine.transform, new Vector3(0f, 1.65f, 0.02f), new Vector3(2.26f, 1.6f, 0.04f), bois);
+        Cube("Panneau", racine.transform, new Vector3(0f, 1.65f, 0f), new Vector3(2.16f, 1.5f, 0.04f), fond);
 
-        // Texte côté -Z (le joueur est du côté -Z du panneau, voir Placer).
-        var t = new GameObject("Texte");
-        t.transform.SetParent(racine.transform, false);
-        t.transform.localPosition = new Vector3(0f, 1.35f, -0.02f);
-        var tmp = t.AddComponent<TextMeshPro>();
-        tmp.fontSize = 0.4f;
-        tmp.alignment = TextAlignmentOptions.Center;
-        tmp.textWrappingMode = TextWrappingModes.NoWrap;
-        tmp.rectTransform.sizeDelta = new Vector2(0.9f, 0.62f);
-        tmp.text = "PRIX DES POISSONS";
-
-        var tableau = racine.AddComponent<TableauPrix>();
-        var so = new SerializedObject(tableau);
-        so.FindProperty("texte").objectReferenceValue = tmp;
-        so.ApplyModifiedPropertiesWithoutUndo();
+        racine.AddComponent<TableauPrix>();
 
         PrefabUtility.SaveAsPrefabAsset(racine, CheminTableau);
         Object.DestroyImmediate(racine);

@@ -32,8 +32,8 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 354468055701299158}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0.86}
-  m_AnchorMax: {x: 0.75, y: 0.97}
+  m_AnchorMin: {x: 0, y: 0.89}
+  m_AnchorMax: {x: 0.7, y: 0.98}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: -80, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -92,8 +92,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 34
-  m_fontSizeBase: 34
+  m_fontSize: 36
+  m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -300,12 +300,13 @@ RectTransform:
   - {fileID: 3876866168390042638}
   - {fileID: 4953133902865053622}
   - {fileID: 4670249119075512680}
+  - {fileID: 2915099366283315437}
   m_Father: {fileID: 4476576409881364649}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 1.45}
-  m_SizeDelta: {x: 860, y: 560}
+  m_SizeDelta: {x: 1280, y: 760}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!223 &9129353943868493235
 Canvas:
@@ -526,7 +527,7 @@ RectTransform:
   m_Father: {fileID: 354468055701299158}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.3}
-  m_AnchorMax: {x: 1, y: 0.72}
+  m_AnchorMax: {x: 0.62, y: 0.77}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: -80, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -585,12 +586,12 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 30
+  m_fontSize: 36
   m_fontSizeBase: 30
   m_fontWeight: 400
   m_enableAutoSizing: 1
-  m_fontSizeMin: 20
-  m_fontSizeMax: 30
+  m_fontSizeMin: 22
+  m_fontSizeMax: 36
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
@@ -598,7 +599,7 @@ MonoBehaviour:
   m_characterSpacing: 0
   m_characterHorizontalScale: 1
   m_wordSpacing: 0
-  m_lineSpacing: 0
+  m_lineSpacing: 8
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
@@ -662,8 +663,8 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 354468055701299158}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0.72}
-  m_AnchorMax: {x: 1, y: 0.86}
+  m_AnchorMin: {x: 0, y: 0.77}
+  m_AnchorMax: {x: 1, y: 0.89}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: -80, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -722,8 +723,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 50
-  m_fontSizeBase: 50
+  m_fontSize: 54
+  m_fontSizeBase: 54
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -799,8 +800,8 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 354468055701299158}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.75, y: 0.86}
-  m_AnchorMax: {x: 1, y: 0.97}
+  m_AnchorMin: {x: 0.75, y: 0.89}
+  m_AnchorMax: {x: 1, y: 0.98}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: -80, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -1068,8 +1069,8 @@ Transform:
   m_GameObject: {fileID: 2843296075005424880}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.6, z: 0.03}
-  m_LocalScale: {x: 0.08, y: 1.2, z: 0.08}
+  m_LocalPosition: {x: 0, y: 0.55, z: 0.03}
+  m_LocalScale: {x: 0.1, y: 1.1, z: 0.1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4476576409881364649}
@@ -1296,7 +1297,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 1.45, z: 0.03}
-  m_LocalScale: {x: 0.9, y: 0.6, z: 0.04}
+  m_LocalScale: {x: 1.34, y: 0.8, z: 0.04}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4476576409881364649}
@@ -1621,57 +1622,71 @@ MonoBehaviour:
   etapes:
   - chapitre: "BIENVENUE \xC0 BORD"
     titre: "Bienvenue, p\xEAcheur !"
-    texte: "Ton but : p\xEAcher des poissons et les vendre pour gagner {objectif}.
-      Ce panneau t'explique tout. Appuie sur \xAB Suivant \xBB avec ton doigt (ou
-      vise et g\xE2chette)."
+    texte: "Ton but : p\xEAcher des poissons et les vendre pour gagner {objectif}.\n\nCe
+      panneau t'explique tout, \xE9tape par \xE9tape.\nTouche \xAB Suivant \xBB avec
+      ton doigt (ou vise et appuie sur la g\xE2chette)."
     condition: 7
-  - chapitre: "SE D\xC9PLACER"
-    titre: Marche
-    texte: "Pousse le joystick GAUCHE pour avancer. Tu peux aussi faire de vrais
-      pas dans ta pi\xE8ce."
-    condition: 8
-  - chapitre: "SE D\xC9PLACER"
-    titre: Tourne
-    texte: Pousse le joystick DROIT vers la gauche ou la droite pour tourner.
-    condition: 9
+    image: {fileID: 21300000, guid: 049b3a6ded8257e479222a9f58e6e061, type: 3}
   - chapitre: "SE D\xC9PLACER"
     titre: "T\xE9l\xE9porte-toi"
-    texte: "Pousse le joystick DROIT vers l'avant : un rayon appara\xEEt. Vise le
-      pont, puis rel\xE2che pour y aller."
-    condition: 7
+    texte: "1. Pousse le joystick DROIT vers l'avant.\n2. Un rayon appara\xEEt :
+      vise un cercle turquoise sur le pont.\n3. Rel\xE2che le joystick : tu y es
+      !"
+    condition: 8
+    image: {fileID: 21300000, guid: 1c129af3c241ac94292f405358b8b1af, type: 3}
+  - chapitre: "SE D\xC9PLACER"
+    titre: "Tourne sur toi-m\xEAme"
+    texte: "Pousse le joystick DROIT vers la gauche ou vers la droite.\nTu peux aussi
+      tourner la t\xEAte et le corps pour de vrai."
+    condition: 9
+    image: {fileID: 21300000, guid: e33f02ec3e0255c4488190467bd34932, type: 3}
   - chapitre: PRENDRE UN OBJET
     titre: Prends la canne
-    texte: "Va au support des cannes. Approche ta main du manche et serre le bouton
-      de C\xD4T\xC9 (grip). Desserre pour l\xE2cher."
+    texte: "1. Va au support des cannes.\n2. Approche ta main du manche.\n3. Serre
+      le bouton de C\xD4T\xC9 (grip) pour la prendre.\n4. Desserre le grip pour la
+      l\xE2cher."
     condition: 0
-  - chapitre: INSTRUCTIONS
+    image: {fileID: 21300000, guid: 9c3dd748b0086fb45836bcd1a9e88cd3, type: 3}
+  - chapitre: INSTRUCTIONS 1/4
     titre: "P\xEAcher \xE0 la canne"
     texte: "1. Lance : canne en arri\xE8re, puis fouette vers l'avant.\n2. Attends
       la GROSSE vibration (les petites : le poisson go\xFBte).\n3. Ferre : un coup
-      sec vers le haut.\n4. Autre main sur la manivelle : tourne doucement. \xC7a
-      vibre fort ? Ralentis, sinon le fil casse.\n5. Poisson \xE9puis\xE9 : l\xE8ve
-      la canne d'un \xE9lan vers l'arri\xE8re.\n6. D\xE9pose-le dans le seau : il
-      est vendu !"
+      sec vers le haut.\n4. Autre main sur la manivelle : tourne doucement.\n   
+      \xC7a vibre fort ? Ralentis, sinon le fil casse.\n5. Poisson \xE9puis\xE9 :
+      l\xE8ve la canne d'un \xE9lan vers l'arri\xE8re."
     condition: 12
-  - chapitre: INSTRUCTIONS
+    image: {fileID: 21300000, guid: e4d7f5b57b9f4ed4f87436bd16b5c6da, type: 3}
+  - chapitre: INSTRUCTIONS 2/4
     titre: "P\xEAcher \xE0 l'arc"
     texte: "1. Prends l'arc d'une main (grip).\n2. De l'autre main, prends une fl\xE8che
-      et pose-la sur la corde.\n3. Recule la main pour tendre, vise un poisson, desserre
-      le grip.\n4. R\xE9cup\xE8re la fl\xE8che : grip ferm\xE9 et petit coup sec
-      vers toi."
+      et pose-la sur la corde.\n3. Recule la main pour tendre la corde et vise un
+      poisson.\n4. Desserre le grip pour tirer.\n5. R\xE9cup\xE8re la fl\xE8che :
+      grip ferm\xE9, petit coup sec vers toi."
     condition: 12
-  - chapitre: INSTRUCTIONS
-    titre: Ton objectif
-    texte: "Gagne {objectif} en vendant tes poissons (au moins {minimum} poissons).\nPlus
-      un poisson est rare, plus il rapporte. Les versions g\xE9antes, albinos et
-      dor\xE9es valent encore plus !\nGarde le bouton Menu de la manette gauche pour
-      recommencer la partie."
+    image: {fileID: 21300000, guid: 1811f06903c323046ae0d223ba21df10, type: 3}
+  - chapitre: INSTRUCTIONS 3/4
+    titre: "Le crochet \xE0 main"
+    texte: "1. Prends le crochet (grip) : une longue perche avec un crochet au bout.\n2.
+      Poisson pr\xE8s de la surface : coup rapide pour l'attraper.\n3. Les petits
+      sont faciles, les gros s'\xE9chappent : prends-les \xE0 la canne.\n4. Poisson
+      \xE9puis\xE9 au bout de ta ligne : croch\xE8te-le pour le sortir de l'eau."
     condition: 12
+    image: {fileID: 21300000, guid: c595fdaae4ccc0546a469b550b61e118, type: 3}
+  - chapitre: INSTRUCTIONS 4/4
+    titre: Vendre et gagner
+    texte: "1. D\xE9pose ton poisson dans le seau : il est vendu !\n2. Gagne {objectif}
+      (au moins {minimum} poissons).\n3. Plus un poisson est rare ou gros, plus il
+      rapporte. Regarde le tableau des prix.\n4. Les versions g\xE9antes, albinos
+      et dor\xE9es valent encore plus.\n5. Pour recommencer : garde le bouton Menu
+      de la manette gauche."
+    condition: 12
+    image: {fileID: 21300000, guid: 3abef447dc63e544987198d3b3917c6e, type: 3}
   titrePanneau: {fileID: 9023903263749174733}
   compteur: {fileID: 3772348246313759095}
   titreEtape: {fileID: 4634232157779792147}
   texteEtape: {fileID: 6233387742612239653}
   astuce: {fileID: 238925526412540249}
+  imageEtape: {fileID: 6540062162592535479}
   barreProgression: {fileID: 1628129600470300142}
   boutonPrecedent: {fileID: 787330712144481434}
   boutonSuivant: {fileID: 3403627865687205250}
@@ -1947,6 +1962,81 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!1 &6169829118593076514
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2915099366283315437}
+  - component: {fileID: 7847691687666215328}
+  - component: {fileID: 6540062162592535479}
+  m_Layer: 0
+  m_Name: ImageEtape
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &2915099366283315437
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6169829118593076514}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 354468055701299158}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.64, y: 0.27}
+  m_AnchorMax: {x: 0.97, y: 0.77}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &7847691687666215328
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6169829118593076514}
+  m_CullTransparentMesh: 1
+--- !u!114 &6540062162592535479
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6169829118593076514}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 21300000, guid: 049b3a6ded8257e479222a9f58e6e061, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 1
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
 --- !u!1 &6813193933553039503
 GameObject:
   m_ObjectHideFlags: 0
