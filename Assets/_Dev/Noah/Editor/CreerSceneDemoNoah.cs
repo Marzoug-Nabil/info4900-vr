@@ -25,13 +25,14 @@ using UnityEngine.XR.Interaction.Toolkit.Locomotion.Jump;
 ///  7. Tous les poissons de Nabil (toutes les espèces du dossier Especes), zone tout autour du bateau.
 ///  8. Le bateau flotte (FlottementDemo) et emmène le joueur quand il est dessus.
 ///  9. La caisse du bateau sert de casier : les poissons déposés y restent visibles (CaisseCasier).
-/// 10. Menu pause (bouton Menu) : déplacement Marche/Téléportation, vagues Issa/Aaron, ciel Ayoube/Aaron, Recommencer.
+/// 10. Menu pause (bouton Menu) : déplacement Marche/Téléportation, vagues Issa/Aaron, ciel Aaron/Ayoube (défauts : eau d'Issa, ciel d'Aaron), Recommencer.
 /// 11. Décor d'Ayoube (CielEtHorizon) placé ; le ciel est choisi au lancement par PresetCiel.
 /// 12. Eau trois fois plus creuse sous le bateau (le fond descend, le bateau reste en surface).
 /// 13. L'échelle : aura bleue quand une main la vise, la prendre (grip) remonte sur le pont.
 /// 14. Bancs de petits poissons (BancsDePoissons), zone de pêche 3 fois plus grande, plus de poissons.
-/// 15. Nage fluide (NageFluide) : élan, flottaison d'Archimède, mains-pagaies, corps orienté au joystick droit.
+/// 15. Nage fluide (NageFluide) : élan, flottaison, mains qui poussent l'eau, corps orienté au joystick droit.
 ///     NageJoueur et BrasseJoueur (Issa) sont désactivés dans la démo.
+/// 16. Propulseur de poignet (main gauche) : bouton X gardé dans l'eau = petit jet vers où pointe la main.
 /// 12b. Fond marin solide : le joueur qui coule se pose sur le sable (MeshCollider), et un sol invisible
 ///     sous toute l'eau l'arrête au-delà du relief.
 /// Règle aussi le profil de build « Noah_Test » pour qu'il ne construise que la démo.
@@ -75,6 +76,7 @@ public static class CreerSceneDemoNoah
         EchelleAvecAura();
         CaisseEnCasier();
         MenuEtOptions();
+        PropulseurMainGauche();
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
@@ -364,9 +366,19 @@ public static class CreerSceneDemoNoah
         var iles = Racine("IlesCotieres");
         ciel.decorAaron = iles != null ? new[] { iles } : new GameObject[0];
 
-        // Dans l'éditeur, la scène s'ouvre avec le ciel par défaut (Ayoube).
-        if (ciel.cielAyoube != null) RenderSettings.skybox = ciel.cielAyoube;
-        if (iles != null) iles.SetActive(false);
+        // Dans l'éditeur, la scène s'ouvre avec le ciel par défaut (Aaron, choisi pour 01_Bateau).
+        if (ciel.cielAaron != null) RenderSettings.skybox = ciel.cielAaron;
+        if (iles != null) iles.SetActive(true);
+        if (decor != null) decor.SetActive(false);
+    }
+
+    // ---------- 16. Propulseur de poignet ----------
+    // Placé dans le XR Origin ; au lancement, il se fixe tout seul sur le poignet de la main gauche.
+    static void PropulseurMainGauche()
+    {
+        var prefab = CreerObjetsNoah.CreerPropulseur(); // toujours la version à jour du générateur
+        var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, EditorSceneManager.GetActiveScene());
+        instance.transform.SetParent(Rig().transform, false);
     }
 
     // Le profil « Noah_Test » construit seulement la démo (Build And Run → casque).

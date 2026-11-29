@@ -364,6 +364,174 @@ public static class CreerObjetsNoah
     }
 
     // =====================================================================
+    // Propulseur de poignet (main gauche, dans l'eau) : formes simples, bulles, lumière
+    // =====================================================================
+
+    const string CheminPropulseur = DossierPrefabs + "/PropulseurPoignet.prefab";
+
+    /// Crée (ou remplace) le prefab du propulseur. Il n'est pas placé dans la scène : la scène démo l'ajoute
+    /// au XR Origin, et il se fixe tout seul sur le poignet gauche au lancement.
+    [MenuItem("Outils/Noah/Créer propulseur de poignet")]
+    public static GameObject CreerPropulseur()
+    {
+        var corps = MateriauLit("Propulseur_Corps", new Color(0.16f, 0.24f, 0.28f), 0.7f, 0.65f);
+        var buse = MateriauLit("Propulseur_Buse", new Color(0.07f, 0.07f, 0.08f), 0.8f, 0.5f);
+        var lumiere = MateriauLit("Propulseur_Lumiere", new Color(0.1f, 0.35f, 0.4f), 0f, 0.8f);
+        lumiere.EnableKeyword("_EMISSION");
+        lumiere.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+        lumiere.SetColor("_EmissionColor", new Color(0.2f, 0.9f, 1.4f) * 0.15f);
+
+        var racine = new GameObject("PropulseurPoignet");
+        var script = racine.AddComponent<PropulseurPoignet>();
+        // Visuel (déplacé sur le poignet au lancement). Repère : Z = vers les doigts, Y = dos de la main.
+        // Le corps est un petit cylindre couché le long de l'avant-bras.
+        var visuel = new GameObject("Visuel").transform;
+        visuel.SetParent(racine.transform, false);
+        script.visuel = visuel;
+        Forme(PrimitiveType.Cylinder, "Corps", visuel, Vector3.zero, new Vector3(0.036f, 0.045f, 0.036f), corps);
+        Forme(PrimitiveType.Cylinder, "Buse", visuel, new Vector3(0f, 0f, -0.052f), new Vector3(0.024f, 0.009f, 0.024f), buse);
+        script.lumiere = Forme(PrimitiveType.Cylinder, "Lumiere", visuel, new Vector3(0f, 0f, 0.03f), new Vector3(0.039f, 0.004f, 0.039f), lumiere);
+        Forme(PrimitiveType.Cube, "Aileron", visuel, new Vector3(0f, 0.02f, -0.01f), new Vector3(0.004f, 0.012f, 0.05f), corps);
+
+        // Bulles : vers l'arrière, vers le bas et vers l'extérieur (loin des yeux), petites, et jamais plus de 2 % de l'écran.
+        var objetBulles = new GameObject("Bulles");
+        objetBulles.transform.SetParent(visuel, false);
+        objetBulles.transform.localPosition = new Vector3(0f, 0f, -0.06f);
+        objetBulles.transform.localRotation = Quaternion.LookRotation(new Vector3(-0.35f, -0.45f, -1f));
+        script.bulles = Bulles(objetBulles);
+
+        var son = visuel.gameObject.AddComponent<AudioSource>();
+        son.playOnAwake = false;
+        son.loop = true;
+        son.spatialBlend = 0.6f;
+        son.minDistance = 0.4f;
+        son.maxDistance = 6f;
+        son.volume = 0f;
+        script.son = son;
+
+        var prefab = PrefabUtility.SaveAsPrefabAsset(racine, CheminPropulseur);
+        Object.DestroyImmediate(racine);
+        AssetDatabase.SaveAssets();
+        Debug.Log($"Propulseur de poignet créé : {CheminPropulseur}");
+        return prefab;
+    }
+
+    // Primitive sans collider (le propulseur ne doit rien heurter ni être attrapé).
+    static Renderer Forme(PrimitiveType type, string nom, Transform parent, Vector3 position, Vector3 taille, Material mat)
+    {
+        var objet = GameObject.CreatePrimitive(type);
+        objet.name = nom;
+        Object.DestroyImmediate(objet.GetComponent<Collider>());
+        objet.transform.SetParent(parent, false);
+        objet.transform.localPosition = position;
+        if (type == PrimitiveType.Cylinder) objet.transform.localRotation = Quaternion.Euler(90f, 0f, 0f); // axe le long de Z
+        objet.transform.localScale = taille;
+        var rendu = objet.GetComponent<Renderer>();
+        rendu.sharedMaterial = mat;
+        rendu.shadowCastingMode = ShadowCastingMode.Off;
+        return rendu;
+    }
+
+    static ParticleSystem Bulles(GameObject objet)
+    {
+        var ps = objet.AddComponent<ParticleSystem>();
+        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        var principal = ps.main;
+        principal.loop = true;
+        principal.playOnAwake = true;
+        principal.duration = 1f;
+        principal.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.7f);
+        principal.startSpeed = new ParticleSystem.MinMaxCurve(0.4f, 0.9f);
+        principal.startSize = new ParticleSystem.MinMaxCurve(0.006f, 0.018f);
+        principal.startColor = new Color(0.85f, 0.95f, 1f, 0.8f);
+        principal.gravityModifier = -0.08f; // les bulles montent
+        principal.maxParticles = 80;
+        principal.simulationSpace = ParticleSystemSimulationSpace.Local; // Custom (XR Origin) au lancement
+
+        var emission = ps.emission;
+        emission.rateOverTime = 0f;
+
+        var forme = ps.shape;
+        forme.shapeType = ParticleSystemShapeType.Cone;
+        forme.angle = 18f;
+        forme.radius = 0.006f;
+
+        var couleur = ps.colorOverLifetime;
+        couleur.enabled = true;
+        var degrade = new Gradient();
+        degrade.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+            new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.8f, 0.12f), new GradientAlphaKey(0f, 1f) });
+        couleur.color = degrade;
+
+        var taille = ps.sizeOverLifetime;
+        taille.enabled = true;
+        taille.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.6f, 1f, 1.3f));
+
+        var bruit = ps.noise;
+        bruit.enabled = true;
+        bruit.strength = 0.15f;
+        bruit.frequency = 2f;
+
+        var rendu = objet.GetComponent<ParticleSystemRenderer>();
+        rendu.renderMode = ParticleSystemRenderMode.Billboard;
+        rendu.maxParticleSize = 0.02f; // fraction de l'écran
+        rendu.shadowCastingMode = ShadowCastingMode.Off;
+        rendu.receiveShadows = false;
+        rendu.sharedMaterial = MateriauBulles();
+        return ps;
+    }
+
+    // Particules URP transparentes, qui s'effacent près de la caméra (une bulle devant l'œil ne gêne pas).
+    static Material MateriauBulles()
+    {
+        var mat = Materiau("Propulseur_Bulles", Shader.Find("Universal Render Pipeline/Particles/Unlit"), Color.white, TextureBulle());
+        mat.SetFloat("_Surface", 1f);
+        mat.SetFloat("_Blend", 0f);
+        mat.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+        mat.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+        mat.SetFloat("_ZWrite", 0f);
+        mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        mat.SetFloat("_CameraFadingEnabled", 1f);
+        mat.SetFloat("_CameraNearFadeDistance", 0.12f);
+        mat.SetFloat("_CameraFarFadeDistance", 0.45f);
+        mat.SetVector("_CameraFadeParams", new Vector4(0.12f, 1f / (0.45f - 0.12f), 0f, 0f));
+        mat.EnableKeyword("_FADING_ON");
+        mat.renderQueue = (int)RenderQueue.Transparent;
+        EditorUtility.SetDirty(mat);
+        return mat;
+    }
+
+    // Texture de bulle dessinée par le code : anneau clair, intérieur presque transparent, petit reflet.
+    static Texture2D TextureBulle()
+    {
+        string chemin = DossierMateriaux + "/BulleJet.png";
+        if (!File.Exists(chemin))
+        {
+            const int n = 64;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false);
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float u = (x + 0.5f) / n * 2f - 1f, v = (y + 0.5f) / n * 2f - 1f;
+                    float r = Mathf.Sqrt(u * u + v * v);
+                    float anneau = Mathf.Exp(-Mathf.Pow((r - 0.82f) / 0.09f, 2f));
+                    float interieur = r < 0.82f ? 0.12f : 0f;
+                    float reflet = Mathf.Exp(-(Mathf.Pow(u + 0.35f, 2f) + Mathf.Pow(v - 0.35f, 2f)) / 0.02f);
+                    float a = Mathf.Clamp01(Mathf.Max(anneau * 0.9f, interieur) + reflet) * (r < 1f ? 1f : 0f);
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                }
+            File.WriteAllBytes(chemin, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(chemin);
+            var importeur = (TextureImporter)AssetImporter.GetAtPath(chemin);
+            importeur.alphaIsTransparency = true;
+            importeur.wrapMode = TextureWrapMode.Clamp;
+            importeur.SaveAndReimport();
+        }
+        return AssetDatabase.LoadAssetAtPath<Texture2D>(chemin);
+    }
+
+    // =====================================================================
     // Outils
     // =====================================================================
 

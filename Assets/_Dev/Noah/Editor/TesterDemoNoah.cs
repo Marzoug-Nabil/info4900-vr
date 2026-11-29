@@ -54,7 +54,7 @@ public static class TesterDemoNoah
         EditorSceneManager.OpenScene(SceneDemo, OpenSceneMode.Single);
         Statique();
         // Choix par défaut pour le test (les PlayerPrefs d'une partie précédente ne doivent pas compter).
-        PlayerPrefs.DeleteKey("Options.Deplacement"); PlayerPrefs.DeleteKey("Options.Vagues"); PlayerPrefs.DeleteKey("Options.Ciel");
+        PlayerPrefs.DeleteKey("Options.Deplacement"); PlayerPrefs.DeleteKey("Options.Vagues"); PlayerPrefs.DeleteKey("Options.Ciel2");
         SessionState.SetBool(CleActif, true);
         EditorApplication.isPlaying = true;
     }
@@ -155,6 +155,9 @@ public static class TesterDemoNoah
         Verifier(autres.Count == 0 && !eau.GetComponent<NageJoueur>().enabled && !eau.GetComponent<BrasseJoueur>().enabled,
             $"EauJour : réglages d'Issa gardés, seuls NageJoueur et BrasseJoueur sont désactivés (remplacés par NageFluide) ; autres changements : {autres.Count}");
         Verifier(Object.FindAnyObjectByType<FlottementDemo>() != null, "FlottementDemo sur le bateau");
+        var propulseur = Object.FindAnyObjectByType<PropulseurPoignet>(FindObjectsInactive.Include);
+        Verifier(propulseur != null && propulseur.GetComponentInParent<XROrigin>(true) != null && propulseur.bulles != null && propulseur.son != null,
+            "PropulseurPoignet dans le XR Origin (bulles et son branchés)");
         Verifier(Object.FindObjectsByType<NuagesDerivants>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length > 0, "Décor d'Ayoube (CielEtHorizon) placé");
     }
 
@@ -236,6 +239,10 @@ public static class TesterDemoNoah
 
             // Mains : un geste lent ne fait presque rien (l'eau n'est pas solide).
             var mainsV = rig.GetComponentsInChildren<MainVirtuelle>(true);
+            // Sans casque, XRI désactive les manettes : on les rallume pour tester la prise d'objets et le propulseur.
+            foreach (var m in mainsV)
+                for (var t = m.transform; t != null && t != rig.transform; t = t.parent)
+                    if (!t.gameObject.activeSelf) { Info($"Manette rallumée pour le test : {t.name}"); t.gameObject.SetActive(true); }
             Vector3 cap = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up).normalized;
             Vector3 droite = Vector3.Cross(Vector3.up, cap);
             void PlacerMains(float avance, float bas, float ecart, Vector3 paume)
@@ -249,27 +256,105 @@ public static class TesterDemoNoah
             }
             posRef = rig.transform.position;
             for (float t0 = Time.time, t = 0f; t < 2f; t = Time.time - t0) { PlacerMains(Mathf.Lerp(0.55f, 0.15f, t / 2f), 0.35f, 0.2f, -cap); yield return 0f; }
+            PlacerMains(0.1f, 0.5f, 0.25f, Vector3.down); // bras au repos le long du corps
             float lent = Vector3.Dot(rig.transform.position - posRef, cap);
             Verifier(Mathf.Abs(lent) < 0.15f, $"Geste lent (20 cm/s) : {lent * 100f:F0} cm seulement");
 
             // Brasses rapides : on avance, et on continue sur l'élan après le geste.
             yield return Attendre(2f);
             posRef = rig.transform.position;
+            var jetBrasse = rig.GetComponentInChildren<PropulseurPoignet>(true);
+            float jetPendantBrasses = 0f;
             for (int b = 0; b < 3; b++)
                 for (float t0 = Time.time, t = 0f; t < 1.3f; t = Time.time - t0)
                 {
                     bool tirer = t < 0.3f;
                     float avance = tirer ? Mathf.Lerp(0.6f, 0.05f, t / 0.3f) : Mathf.Lerp(0.05f, 0.6f, (t - 0.3f) / 1f);
                     PlacerMains(avance, 0.3f, 0.2f, tirer ? -cap : Vector3.down); // retour : main de profil
+                    if (jetBrasse != null) jetPendantBrasses = Mathf.Max(jetPendantBrasses, jetBrasse.Puissance);
                     yield return 0f;
                 }
+            Verifier(jetPendantBrasses < 0.01f, $"Les brasses ne déclenchent pas le propulseur (puissance max {jetPendantBrasses:F2})");
+            PlacerMains(0.1f, 0.5f, 0.25f, Vector3.down);
             float brasse = Vector3.Dot(rig.transform.position - posRef, cap);
             Vector3 finBrasse = rig.transform.position;
             float vitesseFin = Vector3.Dot(fluide.Vitesse, cap);
             yield return Attendre(1.5f);
             float glisse = Vector3.Dot(rig.transform.position - finBrasse, cap);
-            Verifier(brasse > 1f && glisse > 0.3f, $"3 brasses : {brasse:F2} m, puis glisse encore {glisse:F2} m en 1,5 s sur l'élan (vitesse {vitesseFin:F2} m/s)");
+            Verifier(brasse > 2f && glisse > 0.3f, $"3 brasses : {brasse:F2} m, puis glisse encore {glisse:F2} m en 1,5 s sur l'élan (vitesse {vitesseFin:F2} m/s)");
             Verifier(Hauteur() > -0.3f, $"Pendant la nage, on reste en surface (yeux à {Hauteur():F2} m)");
+
+            // Même brasses avec le crochet dans la main droite : on nage presque aussi bien.
+            var crochet = Object.FindAnyObjectByType<CrochetMain>();
+            var mainDroite = mainsV.FirstOrDefault(m => m.cote == MainVirtuelle.Cote.Droite);
+            var prise = crochet != null ? crochet.GetComponent<XRGrabInteractable>() : null;
+            if (prise != null && mainDroite != null && mainDroite.Interacteur != null)
+            {
+                // Le crochet est apporté près de la main avant la prise (sinon il traverse la scène).
+                crochet.transform.position = mainDroite.transform.position;
+                prise.interactionManager.SelectEnter(mainDroite.Interacteur, (IXRSelectInteractable)prise);
+                yield return Attendre(2f);
+                bool tenu = mainDroite.Interacteur.hasSelection;
+                posRef = rig.transform.position;
+                for (int b = 0; b < 3; b++)
+                    for (float t0 = Time.time, t = 0f; t < 1.3f; t = Time.time - t0)
+                    {
+                        bool tirer = t < 0.3f;
+                        float avance = tirer ? Mathf.Lerp(0.6f, 0.05f, t / 0.3f) : Mathf.Lerp(0.05f, 0.6f, (t - 0.3f) / 1f);
+                        PlacerMains(avance, 0.3f, 0.2f, tirer ? -cap : Vector3.down);
+                        yield return 0f;
+                    }
+                PlacerMains(0.1f, 0.5f, 0.25f, Vector3.down);
+                float avecCrochet = Vector3.Dot(rig.transform.position - posRef, cap);
+                Verifier(tenu && avecCrochet > 1.5f, $"3 brasses avec le crochet en main droite (tenu : {tenu}) : {avecCrochet:F2} m (sans : {brasse:F2} m)");
+                if (mainDroite.Interacteur.hasSelection)
+                    prise.interactionManager.SelectExit(mainDroite.Interacteur, (IXRSelectInteractable)prise);
+            }
+            else Info("Crochet (CrochetMain) introuvable : brasses avec un objet non testées");
+
+            // Propulseur de poignet : bouton X gardé = jet dans la direction pointée par la main gauche (3,85 m/s).
+            var jet = rig.GetComponentInChildren<PropulseurPoignet>(true);
+            if (jet != null)
+            {
+                yield return Attendre(2f);
+                // Regarder vers le large (loin de la coque) pour avoir de la place.
+                float angleLarge = Vector3.SignedAngle(Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up), Vector3.left, Vector3.up);
+                rig.transform.RotateAround(cam.transform.position, Vector3.up, angleLarge);
+                Vector3 large = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up).normalized;
+                Vector3 avantJet = rig.transform.position;
+                float vitesseJet = 0f;
+                jet.directionSimulee = large;
+                for (float t0 = Time.time; Time.time - t0 < 2f;) { vitesseJet = Mathf.Max(vitesseJet, Vector3.Dot(fluide.Vitesse, large)); yield return 0f; }
+                jet.directionSimulee = Vector3.zero;
+                float distanceJet = Vector3.Dot(rig.transform.position - avantJet, large);
+                var bullesJet = jet.bulles;
+                int nbBulles = bullesJet != null ? bullesJet.particleCount : 0;
+                Verifier(vitesseJet >= 0.9f * jet.vitesseMax && vitesseJet > marche.moveSpeed && jet.Puissance > 0.9f,
+                    $"Propulseur : {vitesseJet:F1} m/s (marche {marche.moveSpeed:F1} m/s), {distanceJet:F1} m en 2 s, puissance {jet.Puissance:F2}");
+                Verifier(nbBulles > 0 && jet.son != null && jet.son.isPlaying && jet.son.clip != null,
+                    $"Propulseur : {nbBulles} bulles, son {(jet.son != null && jet.son.isPlaying ? "joué" : "absent")}");
+                Verifier(jet.visuel != null && jet.visuel.parent != null && jet.visuel.parent.name.EndsWith("Wrist"),
+                    $"Propulseur fixé sur « {jet.visuel?.parent?.name} »");
+                yield return Attendre(1f);
+                Verifier(jet.Puissance < 0.01f && Vector3.Dot(fluide.Vitesse, large) < vitesseJet * 0.6f,
+                    $"Bouton relâché : jet coupé, on glisse sur l'élan ({Vector3.Dot(fluide.Vitesse, large):F1} m/s après 1 s)");
+            }
+            else Echec("PropulseurPoignet absent du XR Origin");
+
+            // En profondeur, le corps est presque neutre : il ne remonte pas tout seul à la surface.
+            {
+                // Jusqu'à 8 m, en gardant 2 m au-dessus du fond.
+                float descente = 8f;
+                if (Physics.Raycast(cam.transform.position, Vector3.down, out RaycastHit fond, 50f, ~(1 << 2), QueryTriggerInteraction.Ignore))
+                    descente = Mathf.Min(descente, fond.distance - 2f);
+                rig.transform.position += Vector3.down * Mathf.Max(0f, descente);
+                yield return 0f;
+                champVitesse.SetValue(fluide, Vector3.zero);
+                float hauteurDepart = Hauteur();
+                yield return Attendre(3f);
+                float monte = Hauteur() - hauteurDepart;
+                Verifier(monte < 0.8f, $"À {-hauteurDepart:F1} m sous la surface : remonte de {monte * 100f:F0} cm en 3 s (presque neutre)");
+            }
 
             // Joystick droit vers le bas pendant 1 s : le corps s'incline vers le fond.
             fluide.joystickDroitSimule = new Vector2(0f, -1f);
@@ -356,13 +441,13 @@ public static class TesterDemoNoah
 
         Titre("Ciel");
         var ciel = Object.FindAnyObjectByType<PresetCiel>();
-        Verifier(ciel.ChoixActuel == 0 && RenderSettings.skybox == ciel.cielAyoube && ciel.decorAyoube.activeSelf && ciel.decorAaron.All(g => !g.activeSelf), $"Par défaut Ayoube : ciel {RenderSettings.skybox?.name}, décor d'Ayoube visible, îles d'Aaron cachées");
-        Capture(cam, "ciel_ayoube.png", cam.transform.position, Quaternion.Euler(-5f, cam.transform.eulerAngles.y - 90f, 0f));
-        ciel.Choisir(1);
-        yield return 0.2f;
-        Verifier(RenderSettings.skybox == ciel.cielAaron && !ciel.decorAyoube.activeSelf && ciel.decorAaron.All(g => g.activeSelf), $"Aaron : ciel {RenderSettings.skybox?.name}, îles d'Aaron visibles");
+        Verifier(ciel.ChoixActuel == 1 && RenderSettings.skybox == ciel.cielAaron && !ciel.decorAyoube.activeSelf && ciel.decorAaron.All(g => g.activeSelf), $"Par défaut Aaron : ciel {RenderSettings.skybox?.name}, îles d'Aaron visibles, décor d'Ayoube caché");
         Capture(cam, "ciel_aaron.png", cam.transform.position, Quaternion.Euler(-5f, cam.transform.eulerAngles.y - 90f, 0f));
         ciel.Choisir(0);
+        yield return 0.2f;
+        Verifier(RenderSettings.skybox == ciel.cielAyoube && ciel.decorAyoube.activeSelf && ciel.decorAaron.All(g => !g.activeSelf), $"Ayoube : ciel {RenderSettings.skybox?.name}, décor d'Ayoube visible");
+        Capture(cam, "ciel_ayoube.png", cam.transform.position, Quaternion.Euler(-5f, cam.transform.eulerAngles.y - 90f, 0f));
+        ciel.Choisir(1);
 
         Titre("Caisse-casier");
         var caisse = Object.FindAnyObjectByType<CaisseCasier>();

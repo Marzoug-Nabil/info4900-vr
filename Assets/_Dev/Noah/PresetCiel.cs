@@ -3,13 +3,13 @@ using UnityEngine.Rendering;
 
 /// <summary>
 /// Scène démo de Noah : ligne « Ciel » du menu pause.
-/// - Ayoube (par défaut) : son ciel (Ciel.mat), le prefab CielEtHorizon (îles lointaines, nuages), sa brume et sa lumière.
-/// - Aaron : son ciel côtier (CielMaritime), ses îles côtières, sa brume et sa lumière (celles de 01_Bateau).
+/// - Ayoube : son ciel (Ciel.mat), le prefab CielEtHorizon (îles lointaines, nuages), sa brume et sa lumière.
+/// - Aaron (par défaut, choisi pour 01_Bateau) : son ciel côtier (CielMaritime), ses îles côtières, sa brume et sa lumière (celles de 01_Bateau).
 /// Le choix est gardé (PlayerPrefs).
 /// </summary>
 public class PresetCiel : MonoBehaviour, IOptionMenu
 {
-    const string Cle = "Options.Ciel";
+    const string Cle = "Options.Ciel2"; // nouvelle clé : les anciens choix (Ayoube par défaut) sont oubliés
 
     [Header("Ayoube")]
     public Material cielAyoube;
@@ -49,7 +49,7 @@ public class PresetCiel : MonoBehaviour, IOptionMenu
         // Les îles lointaines d'Ayoube sont à ~500 m : la caméra doit voir assez loin.
         var cam = Camera.main;
         if (cam != null && cam.farClipPlane < 1000f) cam.farClipPlane = 1000f;
-        actuel = PlayerPrefs.GetInt(Cle, 0);
+        actuel = PlayerPrefs.GetInt(Cle, 1); // Aaron par défaut
         Appliquer();
     }
 

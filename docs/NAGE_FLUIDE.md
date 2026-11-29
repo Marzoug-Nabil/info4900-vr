@@ -14,7 +14,8 @@ Contenu de la branche :
 
 | Sujet | Avant (`main`) | Maintenant (`nage-fluide`) |
 |---|---|---|
-| Nage | Le mouvement des mains donne une vitesse : l'eau semble solide. Flottaison « aimantée » à la surface | Corps avec masse et élan. Flottaison d'Archimède. Mains qui agissent comme des pagaies |
+| Nage | Le mouvement des mains donne une vitesse : l'eau semble solide. Flottaison « aimantée » à la surface | Corps avec masse et élan. On flotte en surface, on est presque neutre en profondeur. On avance à l'opposé du geste, le retour des bras ne coûte rien, marche avec un objet dans la main |
+| Propulseur (démo) | — | Gadget au poignet gauche : bouton X gardé dans l'eau = jet à 3,85 m/s vers où pointe la main, bulles et son |
 | Joystick droit dans l'eau | Tourne par crans | Haut/bas : tout le corps pivote (on regarde le fond sans baisser la tête). Gauche/droite : crans |
 | Corps et poissons | Le corps (CharacterController) heurte les poissons | Le corps traverse les poissons ; seules les mains les touchent |
 | Gros poissons | Tous mordent à l'hameçon | Plus de 20 kg ou hitbox de plus de 1,5 m : ils ignorent l'hameçon |
@@ -34,46 +35,43 @@ Huit systèmes de nage VR open source ont été étudiés (liste à la section 8
 
 ### Le modèle physique
 
-Le joueur est un corps de **75 kg**. On ajoute 30 % de masse pour l'eau qu'il entraîne en accélérant. Ce corps subit les forces suivantes à chaque image.
+> **Version 2 (2026-11-27, soir).** Après une analyse du projet [UnderwaterWorldVR](https://github.com/GameDevChef/UnderwaterWorldVR), dont la nage paraît plus fluide, le modèle a été rendu plus généreux. Les essais avaient montré que la flottaison était trop forte (on atteignait rarement le fond) et que les gestes faisaient presque rien (en simulation, 3 brasses vives donnaient 0,7 m). La simulation de la version 1 était exacte, mais en VR, le joueur ne sent pas l'eau et ne voit pas l'angle de sa paume.
 
-**1. Flottaison d'Archimède**
-- La poussée dépend de la part du corps sous l'eau, mesurée sur une colonne de 1,7 m sous les yeux.
-- Le corps est 6 % plus léger que l'eau, comme avec les poumons pleins. Sous l'eau, il remonte donc lentement.
-- À l'équilibre, les yeux sont environ 8 cm au-dessus de l'eau. Le corps oscille doucement et suit la houle avec un peu de retard, comme un vrai corps.
-- Près de l'équilibre, un amortisseur à force limitée stabilise le corps (« on flotte, assez immobile »). Comme sa force est plafonnée, il ne freine pas un plongeon.
+Le joueur est un corps de **75 kg**. On ajoute 30 % de masse pour l'eau qu'il entraîne en accélérant.
 
-**2. Freinage de l'eau sur le corps**
-- Il suit le carré de la vitesse, comme dans un vrai fluide, et dépend de la forme présentée dans le sens du mouvement :
+**1. Flottaison**
+- En surface, le corps est 6 % plus léger que l'eau (poumons pleins) : les yeux restent environ 5 cm hors de l'eau.
+- Plus on descend, plus le corps devient **neutre** : la flottaison diminue entre 1 m et 6 m de profondeur, jusqu'à 1 %. À 8 m, on ne remonte presque pas : environ 10 cm en 3 s, autant que l'effet des vagues sur la mesure.
+- La flottaison est calculée sur une **position de tête lissée** (0,8 s) et une **surface lissée** (0,6 s). Baisser la tête ne fait plus remonter le corps, et la caméra ne monte et ne descend plus avec chaque vague.
+- Près de l'équilibre, un amortisseur à force limitée stabilise le corps.
 
-  | Sens du mouvement | Cd × surface | Effet |
-  |---|---|---|
-  | Tête la première (vers le regard, ou le long du corps couché) | 0,04 m² | Longue glisse |
-  | Vertical (plongeon pieds ou tête en premier) | 0,10 m² | Plonge d'environ 2,5 m en sautant du pont |
-  | De côté, à plat | 0,45 m² | Freine fort |
+**2. Freinage de l'eau**
+- Surtout **linéaire** (55 N par m/s), plus un petit terme quadratique (Cd × S = 0,025 m²). La glisse ralentit régulièrement, avec une constante de temps d'environ 1,8 s.
+- Il est **le même dans toutes les directions**. En version 1, il dépendait du regard : tourner la tête en glissant freinait 7 fois plus fort d'un coup.
+- En tombant dans l'eau, on garde 50 % de la vitesse verticale (le choc avec la surface). Un saut depuis le pont descend à environ 1,8 m, puis on remonte.
 
-- Un petit freinage linéaire (15 N par m/s) finit par arrêter le joueur.
-- Le freinage est calculé de façon implicite : il reste stable à toutes les fréquences d'images.
-
-**3. Mains = pagaies**
-- Chaque paume est une **plaque plane** de 0,05 m² (main et avant-bras).
-- La force dépend de la vitesse de la main **au carré** et de l'**angle de la paume**. Le coefficient vient de la plaque plane de Rayleigh : `Cn = 2π sinα / (4 + π sinα)`.
-- Conséquences :
-  - un geste **lent ne fait presque rien** (20 cm/s → 5 cm de déplacement) ;
-  - une paume **face au mouvement** pousse fort, une main **de profil** glisse ;
-  - une paume **inclinée porte comme une aile** : la godille (mouvement en 8) permet de se maintenir ;
-  - une main immobile **freine** un nageur qui glisse ;
-  - un **poing fermé** (grip) a 35 % de la surface : on ramène les bras sans reculer.
+**3. Mains**
+- On avance **à l'opposé du mouvement de la main**, comme en poussant l'eau. La direction suit l'intention : tirer vers soi fait avancer, pousser vers le bas fait monter.
+- La force vaut `130 N × (vitesse de la main)^1,3`. Elle augmente avec la vitesse, sans exploser comme un carré. En dessous de 0,2 m/s, il ne se passe rien ; la poussée est complète dès 0,4 m/s.
+- **Retour des bras** : une main qui revient dans le sens où l'on avance déjà ne garde que 15 % de sa poussée. On n'a plus besoin de faire le poing pour ne pas reculer.
+- **Objet dans la main** (crochet, harpon, canne) : la main pousse à 85 %, sans tenir compte de l'angle. On nage normalement avec le crochet.
+- **Main libre ouverte** : l'angle de la paume compte un peu (une main de profil garde 65 %).
+- **Main libre fermée (grip)** : elle prend l'eau dans tous les sens, même en revenant. Ça sert à freiner.
+- La vitesse des mains vient de la **manette** (OpenXR `deviceVelocity`), lisse et sans bruit. Sans casque (éditeur, tests), elle est calculée à partir des positions ; les sauts de suivi (plus de 7 m/s) sont ignorés avant le lissage.
+- On mesure le geste par rapport à la **pièce**, et non par rapport à la tête : bouger la tête ne crée plus de fausse brasse. La marche dans la pièce (vitesse de la tête lissée sur 0,3 s) est retirée.
 - Seule une main dans l'eau pousse, avec une transition sur 8 cm à la surface.
-- Ce qui compte, c'est le mouvement des mains par rapport au corps. Marcher dans la pièce ou tourner au joystick ne déclenche pas de brasse.
-- Une vitesse de main de plus de 7 m/s est ignorée (perte de suivi de la manette).
 
 **4. Joystick gauche : battements de jambes**
-- Force de 85 N vers le regard (avant/arrière) et sur les côtés.
-- C'est une force, pas une vitesse : on garde l'élan quand on relâche.
+- Force de 85 N vers le regard (avant/arrière) et sur les côtés. C'est une force, pas une vitesse : on garde l'élan quand on relâche.
 
-**5. Ressenti**
-- La manette **vibre** selon la résistance de l'eau sur la main.
+**5. Poussée extérieure**
+- `Propulser(vitesseCible, accélération, puissance)`, à rappeler à chaque image : sert au propulseur de poignet. Le freinage de l'eau est compensé selon la puissance.
+
+**6. Ressenti**
+- La manette **vibre** selon la force de la main.
 - Une main qui traverse la surface fait des **remous** (système `RemousEau` d'Issa).
+
+**Résultat (simulation et tests) :** 3 brasses vives donnent environ **4,7 m**, contre 2 m en version 1. Avec des gestes de 1 m/s, c'est environ 2 m, contre 0,4 m avant.
 
 ### Orientation du corps (joystick droit)
 
@@ -86,7 +84,7 @@ Le joueur est un corps de **75 kg**. On ajoute 30 % de masse pour l'eau qu'il en
 ### Entrée et sortie de l'eau
 
 - On **entre** dans l'eau quand elle arrive à la poitrine (tête à moins de 0,6 m au-dessus).
-  - On garde l'**élan du saut** : la vitesse du CharacterController est reprise.
+  - On garde l'**élan du saut** : la vitesse du CharacterController est reprise, avec 50 % de la vitesse verticale (choc avec la surface).
   - Le CharacterController et la gravité XR sont coupés.
 - On **sort** quand la tête est à plus de 0,9 m au-dessus de l'eau (écart volontaire pour éviter d'alterner). Le CharacterController et la gravité reprennent.
 - Une téléportation, ou le réveil après l'apnée (`ApneeJoueur`), remet la vitesse à zéro.
@@ -104,13 +102,15 @@ Tous les nombres ci-dessus sont des champs publics de `NageFluide`, en français
 
 | Champ | Valeur | Effet si on augmente |
 |---|---|---|
-| `flottabiliteNette` | 0,06 | Flotte plus haut, remonte plus vite |
-| `amortissementSurface` | 0,7 | Moins de rebonds en surface |
-| `traineeAxiale` | 0,04 | Glisse moins loin |
-| `traineeVerticale` | 0,10 | Plonge moins profond en sautant |
-| `freinageLent` | 15 | S'arrête plus vite |
-| `surfaceMain` / `coefficientMain` | 0,05 / 1,3 | Brasses plus puissantes |
-| `surfacePoing` | 0,35 | Le poing pousse plus |
+| `flottabiliteNette` | 0,06 | Flotte plus haut en surface |
+| `flottabiliteProfonde` | 0,01 | Remonte plus vite en profondeur (0 = reste sur place) |
+| `profondeurFondu` | 1 à 6 m | La flottaison de surface agit plus profond |
+| `freinageLineaire` | 55 | Glisse moins longtemps |
+| `traineeCorps` | 0,025 | Freine plus aux grandes vitesses |
+| `gainMain` | 130 | Brasses plus puissantes |
+| `exposantMain` | 1,3 | Les gestes vifs comptent plus que les gestes lents |
+| `facteurRetour` | 0,15 | Le retour des bras fait plus reculer |
+| `facteurObjetTenu` | 0,85 | Une main qui tient un objet pousse plus |
 | `forceJambes` | 85 | Joystick plus rapide |
 | `vitesseTangage` | 70 °/s | Le corps pivote plus vite |
 
@@ -122,6 +122,25 @@ Tous les nombres ci-dessus sont des champs publics de `NageFluide`, en français
 - Dans la démo, `NageJoueur` et `BrasseJoueur` (Issa) sont **désactivés** sur `EauJour`, sans être supprimés.
 - **`01_Bateau` n'est pas touchée** : elle garde la nage d'Issa.
 - Pour l'adopter dans le vrai jeu (après validation dans le casque) : ajouter `NageFluide` au XR Origin, lui donner l'eau, et désactiver `NageJoueur` et `BrasseJoueur`.
+
+---
+
+## 2b. Le propulseur de poignet (`Assets/_Projet/Scripts/Objets/PropulseurPoignet.cs`)
+
+Un petit gadget sur le dos du poignet gauche. **Dans l'eau seulement** : on garde le **bouton X** de la manette gauche (le bouton du bas, l'équivalent du A de la manette droite) et il propulse le joueur **dans la direction où pointe la manette gauche**, comme un petit jet. Touche F au clavier (tests sur PC).
+
+- **Vitesse :** 3,85 m/s (30 % de moins que la première version à 5,5 m/s ; la marche est à 2,5 m/s), atteinte en moins d'une seconde. En relâchant, on garde l'élan.
+- **Direction :** celle de la manette gauche (comme le rayon). Pendant le jet, on le dirige en pointant ailleurs (vers le bas pour plonger) ; la direction est lissée sur 0,1 s pour ne pas trembler.
+- **Arrêt :** dès qu'on relâche le bouton.
+- Remplace l'ancien déclenchement « bras tendu vers l'avant et immobile » : plus de départs involontaires, et on peut viser dans toutes les directions.
+- **Effets :**
+  - petites bulles qui partent vers l'arrière, vers le bas et vers l'extérieur, loin des yeux ;
+  - les bulles ne dépassent jamais 2 % de l'écran, s'effacent près de la caméra et suivent le joueur (il ne les traverse pas en avançant) ;
+  - lumière cyan qui s'allume ;
+  - son simple **généré par le code** (souffle, ronronnement, petites bulles ; aucun fichier, donc rien à ajouter dans `CREDITS.md`) ;
+  - légère vibration de la manette gauche.
+- **Structure :** la logique reste sur l'objet placé dans le XR Origin, toujours actif. Seul le `Visuel` (modèle, bulles, son) est déplacé sur l'os `L_Wrist` au lancement, pour que le jet fonctionne même quand XRI cache la manette.
+- Le prefab est **généré** (formes simples, matériaux URP, texture de bulle dessinée par le code) : modifier `CreerObjetsNoah.CreerPropulseur()`, pas le prefab.
 
 ---
 
@@ -149,7 +168,8 @@ Ce sont des changements courts, à relire par chaque responsable.
 
 | Fichier | Rôle |
 |---|---|
-| `_Projet/Scripts/Eau/NageFluide.cs` | Nage par la physique des fluides (section 2) |
+| `_Projet/Scripts/Eau/NageFluide.cs` | Nage avec élan (section 2) |
+| `_Projet/Scripts/Objets/PropulseurPoignet.cs` | Propulseur de poignet gauche (section 2b) ; prefab `Prefabs/Objets/PropulseurPoignet` créé par *Outils → Noah → Créer propulseur de poignet* |
 | `_Projet/Scripts/Joueur/MenuPause.cs` | Bouton Menu (☰) de la manette gauche (ou Échap/M) : menu en pause avec les options, Reprendre, Recommencer |
 | `_Projet/Scripts/Joueur/IOptionMenu.cs` | Interface : chaque option apparaît toute seule dans le menu pause |
 | `_Projet/Scripts/Joueur/ChoixDeplacement.cs` | Option Marche / Téléportation. Dans l'eau, laisse les joysticks à NageFluide (ou au joystick de nage d'Issa) |
@@ -183,6 +203,7 @@ Elle est **générée** par *Outils → Noah → Créer la scène démo* (`Creer
 13. Caisse-casier.
 14. Menu pause et options (déplacement, vagues, ciel).
 15. **Nage fluide** sur le XR Origin, nage d'Issa désactivée.
+16. **Propulseur de poignet** dans le XR Origin (le prefab est regénéré à chaque fois).
 
 > **Ne pas modifier `Noah_Test.unity` à la main** : changer `CreerSceneDemoNoah.cs` puis relancer le menu.
 
@@ -195,7 +216,8 @@ Elle est **générée** par *Outils → Noah → Créer la scène démo* (`Creer
 | Joystick gauche | Marcher (ou viser la téléportation) | Battements de jambes vers le regard |
 | Joystick droit haut/bas | — | Incliner tout le corps |
 | Joystick droit gauche/droite | Tourner par crans | Tourner par crans |
-| Bouger les mains | Prendre les objets | Nager : paume = pagaie, poing fermé = pousse peu |
+| Bouger les mains | Prendre les objets | Nager : on avance à l'opposé du geste (aussi avec un objet dans la main) ; grip main libre = freiner |
+| Bouton X (manette gauche), gardé | — | Propulseur (jet) vers où pointe la main gauche |
 | Grip sur l'échelle (aura bleue) | — | Remonter sur le pont |
 | Bouton Menu (☰) | Menu pause | Menu pause |
 
@@ -205,31 +227,31 @@ Clavier (tests sur PC) : WASD pour nager, flèches pour orienter le corps, Écha
 
 ## 7. Tests
 
-**Démo** (*Outils → Noah → Tester la scène démo*), résultats du 2026-11-27, 0 échec :
+**Démo** (*Outils → Noah → Tester la scène démo*), résultats du 2026-11-27 (version 2), 0 échec :
 - Dans l'eau, NageFluide prend les joysticks. Le corps ignore les poissons.
-- Saut depuis 2,5 m : la tête plonge à 2,5 m, puis remonte.
-- Immobile : les yeux restent entre 6 et 13 cm au-dessus de l'eau, dérive de 0 cm en 3 s.
-- Geste lent (20 cm/s) : 5 cm seulement.
-- 3 brasses : 2 m, puis 0,63 m de glisse en 1,5 s sur l'élan.
+- Saut depuis 2,5 m : la tête plonge à 1,8 m, puis remonte.
+- Immobile : les yeux restent entre 2 et 8 cm au-dessus de l'eau, dérive de 0 cm en 3 s.
+- Geste lent (20 cm/s) : 0 cm.
+- 3 brasses : 4,7 m, puis 0,9 m de glisse en 1,5 s sur l'élan. Les brasses ne déclenchent pas le propulseur.
+- 3 brasses avec le **crochet** tenu dans la main droite : 4,5 m.
+- Propulseur : 5,5 m/s (2,2 fois la marche), bulles et son, fixé sur `L_Wrist` ; bras replié : le jet coupe, on glisse à 2,1 m/s après 1 s. *(Ancienne version ; depuis : bouton X et 3,85 m/s, à retester.)*
+- À 8 m de profondeur : quasi neutre (variation de -14 cm en 3 s, dans la marge des vagues).
 - Joystick droit vers le bas : corps et regard inclinés de 67°.
-- Fond solide à 17,8 m sous la surface.
+- Fond solide à 18,6 m sous la surface.
 - Échelle : remonte debout sur le pont, en mode Marche.
-- Poissons :
-  - 4 bancs de 8, 77 poissons pour environ 28 espèces ;
-  - un poisson de banc pêché est remplacé ;
-  - les gros poissons (baleine, dauphin, requin…) ignorent l'appât.
-- Menu, vagues, ciel, caisse-casier et canne passent toujours.
+- Poissons, menu, vagues, ciel, caisse-casier et canne passent toujours.
 
 **Vérificateur de scène** (*Outils → Noah → Vérifier la scène…*) :
 - 0 échec sur `01_Bateau` et sur la démo.
 - Deux tests restent **instables**, selon le poisson tiré au hasard : « le flotteur reste dans l'eau » et « le fil casse pendant le combat ». Ils échouent parfois, puis passent quand on les relance.
 
 **À essayer dans le casque :**
-- l'impression d'élan et de glisse ;
-- la flottaison au repos ;
-- le confort de la rotation du corps ;
-- la force des brasses ;
-- la godille pour rester sur place.
+- la force des brasses (`gainMain`) et la longueur de la glisse (`freinageLineaire`) ;
+- la descente vers le fond et la flottaison au repos ;
+- le propulseur : départs involontaires ? Sinon, activer `exigerPoing` ;
+- la taille et la place des bulles, le volume du son ;
+- nager avec le crochet en main (sans attraper de poisson par accident pendant une brasse) ;
+- le confort de la rotation du corps.
 
 ---
 
@@ -246,9 +268,17 @@ Clavier (tests sur PC) : WASD pour nager, flèches pour orienter le corps, Écha
 | [Another-Axiom/GorillaLocomotion](https://github.com/Another-Axiom/GorillaLocomotion) | Moyenne glissante de la vitesse des mains, élan au relâchement | Pour l'escalade, pas pour l'eau ; idée de l'élan gardée |
 | [ElectricNightOwl/ArmSwinger](https://github.com/ElectricNightOwl/ArmSwinger) | Balancer les bras pour avancer | Pour marcher, pas pour nager |
 
-Ce que `NageFluide` fait de différent :
-- de vraies forces : Archimède, freinage quadratique selon la forme, plaque de Rayleigh pour les mains ;
-- la godille par portance ;
-- le poing pour la récupération ;
-- la vibration selon la résistance ;
-- l'orientation du corps entier au joystick, avec un freinage qui en dépend.
+| [GameDevChef/UnderwaterWorldVR](https://github.com/GameDevChef/UnderwaterWorldVR) | Deux grips tenus = embrayage ; accélération = -(vitesse des deux manettes) × 3 ; freinage linéaire ; gravité de 0,02 g ; pas de surface | Très généreux (environ 9 fois plus de distance que notre version 1 pour le même geste), mais physique à 50 Hz sans interpolation (saccades), collider aux pieds, aucune flottaison |
+
+Ce que `NageFluide` (version 2) reprend de UnderwaterWorldVR :
+- la vitesse des manettes fournie par le casque ;
+- un freinage surtout linéaire et le même dans toutes les directions ;
+- une poussée forte et prévisible, et un retour des bras qui ne coûte rien (sans obliger à tenir les grips, pour pouvoir nager avec un objet dans la main) ;
+- aucun mouvement vertical de la caméra non commandé (tête et surface lissées).
+
+Ce qu'il garde de la version 1 :
+- une vraie surface, une flottaison en surface et un plongeon avec l'élan ;
+- une masse et de l'élan ;
+- une physique calculée à chaque image ;
+- les collisions de la tête et du torse ;
+- l'orientation du corps au joystick, les vibrations et les remous.
