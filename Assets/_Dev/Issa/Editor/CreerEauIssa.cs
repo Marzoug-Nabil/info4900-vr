@@ -95,6 +95,7 @@ internal static class CreerEauIssa
             var reglagesApnee = new SerializedObject(apnee);
             reglagesApnee.FindProperty("vision").objectReferenceValue = Shader.Find("Hidden/VisionApnee");
             reglagesApnee.FindProperty("dureeApnee").floatValue = 40f;
+            reglagesApnee.FindProperty("dureeBouteille").floatValue = 150f; // 2 min 30 avec la bouteille d'oxygène
             reglagesApnee.ApplyModifiedPropertiesWithoutUndo();
 
             PrefabUtility.SaveAsPrefabAsset(racine, CheminEauJour);

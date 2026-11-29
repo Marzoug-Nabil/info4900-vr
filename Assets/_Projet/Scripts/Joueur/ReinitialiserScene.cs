@@ -75,6 +75,7 @@ public class ReinitialiserScene : MonoBehaviour
         Debug.Log("[Réinitialiser] Rechargement de la scène.");
         Time.timeScale = 1f;
         Argent.Reinitialiser(); // l'argent repart à zéro avec la scène
+        BouteilleOxygene.Retirer(); // la bouteille d'oxygène achetée aussi
         Sons.Jouer2D("UIConfirmer");
         Scene active = SceneManager.GetActiveScene();
         if (active.buildIndex >= 0) SceneManager.LoadScene(active.buildIndex);

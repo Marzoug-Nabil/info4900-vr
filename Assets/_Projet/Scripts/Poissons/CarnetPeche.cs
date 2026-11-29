@@ -20,8 +20,8 @@ public class CarnetPeche : MonoBehaviour
     }
 
     [Header("Objectif de la scène (0 = pas utilisé)")]
-    [Tooltip("Argent à gagner (valeur des poissons livrés). Quota actuel : 600 $.")]
-    [SerializeField] float objectifArgent = 600f;
+    [Tooltip("Argent à gagner (valeur des poissons livrés). Palier du niveau 2 : 200 $.")]
+    [SerializeField] float objectifArgent = 200f;
     [Tooltip("Avec un objectif d'argent : nombre MINIMUM de poissons en plus. Sans : nombre à atteindre.")]
     [SerializeField] int objectifNombre = 5;
     [SerializeField] float objectifPoidsKg = 0f;
