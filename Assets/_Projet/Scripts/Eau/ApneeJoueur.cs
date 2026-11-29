@@ -8,7 +8,8 @@ using UnityEngine.XR.Interaction.Toolkit.Interactors;
 // Pas d'interface : c'est le corps qui prévient.
 //   - à partir de debutCoeur : battement de cœur entendu et senti dans les manettes, de plus en plus rapide ;
 //   - à partir de debutVision : la vue se rétrécit et s'assombrit par les bords ;
-//   - à 0 : la vue devient noire et on se réveille à la surface en reprenant son souffle.
+//   - à 0 : la vue devient noire et on se réveille sur le bateau (PlayerSpawnPoint), ou à la surface
+//     s'il n'y a pas de bateau dans la scène, en reprenant son souffle (le filet perd ses poissons).
 // En surface, une grande inspiration et le souffle se recharge en dureeRecharge secondes.
 [DisallowMultipleComponent]
 [RequireComponent(typeof(WaterVolume))]
@@ -56,6 +57,9 @@ public sealed class ApneeJoueur : MonoBehaviour
     private bool sousLEau;
     private bool etaitSousLEau;
     private float prochainBattement;
+
+    /// Appelé quand le joueur se noie, juste avant son réveil (ex. le filet perd ses poissons).
+    public static event System.Action Noyade;
 
     /// Souffle restant, de 0 (vide) à 1 (plein).
     public float Souffle => dureeApnee > 0f ? souffle / dureeApnee : 1f;
@@ -118,7 +122,7 @@ public sealed class ApneeJoueur : MonoBehaviour
                 noir = Mathf.Min(1f, noir + dt / DureeEvanouissement);
                 if (noir >= 1f)
                 {
-                    SeReveillerALaSurface();
+                    SeReveiller();
                     etat = Etat.Reveil;
                 }
                 break;
@@ -181,17 +185,29 @@ public sealed class ApneeJoueur : MonoBehaviour
         materiauVoile.SetFloat(IdNoir, noir);
     }
 
-    private void SeReveillerALaSurface()
+    private void SeReveiller()
     {
-        Vector3 position = tete.position;
-        position.y = eau.GetWaterLevel(position) + 0.12f; // yeux juste au-dessus de l'eau
-
         bool actif = corps != null && corps.enabled;
         if (actif)
             corps.enabled = false; // sinon le CharacterController annule le déplacement
-        origine.MoveCameraToWorldLocation(position);
+
+        // Point de départ du bateau (placé par Aaron) ; sans bateau, à la surface juste au-dessus de soi.
+        GameObject depart = GameObject.Find("PlayerSpawnPoint");
+        if (depart != null)
+        {
+            origine.transform.SetPositionAndRotation(depart.transform.position, depart.transform.rotation);
+        }
+        else
+        {
+            Vector3 position = tete.position;
+            position.y = eau.GetWaterLevel(position) + 0.12f; // yeux juste au-dessus de l'eau
+            origine.MoveCameraToWorldLocation(position);
+        }
+
         if (actif)
             corps.enabled = true;
+
+        Noyade?.Invoke();
 
         souffle = dureeApnee;
         source.PlayOneShot(inspiration);
