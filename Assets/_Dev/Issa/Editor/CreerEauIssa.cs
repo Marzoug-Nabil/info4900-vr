@@ -98,12 +98,54 @@ internal static class CreerEauIssa
             reglagesApnee.FindProperty("dureeBouteille").floatValue = 150f; // 2 min 30 avec la bouteille d'oxygène
             reglagesApnee.ApplyModifiedPropertiesWithoutUndo();
 
+            AjouterLimites(racine);
+
             PrefabUtility.SaveAsPrefabAsset(racine, CheminEauJour);
         }
         finally
         {
             PrefabUtility.UnloadPrefabContents(racine);
         }
+    }
+
+    // Murs invisibles autour de la zone de nage : le joueur s'y cogne au lieu de sortir de EauJour et de tomber.
+    // Placés un peu à l'intérieur du bord, pour que la tête (qu'on peut pencher en VR) reste au-dessus de l'eau.
+    // LimitesNage fait vibrer les manettes contre le bord.
+    private const float MargeMurs = 0.6f;     // m à l'intérieur du bord de l'eau
+    private const float EpaisseurMurs = 2f;
+    private const float BasMurs = -45f;       // sous le fond marin (≈ -31 m)
+    private const float HautMurs = 10f;       // au-dessus de l'eau
+
+    private static void AjouterLimites(GameObject racine)
+    {
+        if (racine.GetComponent<LimitesNage>() == null)
+            racine.AddComponent<LimitesNage>();
+
+        Transform ancien = racine.transform.Find("LimitesNage");
+        if (ancien != null)
+            UnityEngine.Object.DestroyImmediate(ancien.gameObject);
+        var murs = new GameObject("LimitesNage");
+        murs.transform.SetParent(racine.transform, false);
+
+        // Zone de nage = collider de WaterVolume (repère local de EauJour).
+        BoxCollider zone = racine.GetComponent<BoxCollider>();
+        Vector3 c = zone.center, t = zone.size;
+        float minX = c.x - t.x / 2f + MargeMurs, maxX = c.x + t.x / 2f - MargeMurs;
+        float minZ = c.z - t.z / 2f + MargeMurs, maxZ = c.z + t.z / 2f - MargeMurs;
+        float hauteur = HautMurs - BasMurs, milieuY = (HautMurs + BasMurs) / 2f;
+        float longueurX = maxX - minX + 2f * EpaisseurMurs, longueurZ = maxZ - minZ + 2f * EpaisseurMurs;
+
+        Mur(murs, new Vector3(minX - EpaisseurMurs / 2f, milieuY, (minZ + maxZ) / 2f), new Vector3(EpaisseurMurs, hauteur, longueurZ));
+        Mur(murs, new Vector3(maxX + EpaisseurMurs / 2f, milieuY, (minZ + maxZ) / 2f), new Vector3(EpaisseurMurs, hauteur, longueurZ));
+        Mur(murs, new Vector3((minX + maxX) / 2f, milieuY, minZ - EpaisseurMurs / 2f), new Vector3(longueurX, hauteur, EpaisseurMurs));
+        Mur(murs, new Vector3((minX + maxX) / 2f, milieuY, maxZ + EpaisseurMurs / 2f), new Vector3(longueurX, hauteur, EpaisseurMurs));
+    }
+
+    private static void Mur(GameObject murs, Vector3 centre, Vector3 taille)
+    {
+        var mur = murs.AddComponent<BoxCollider>(); // collider seul : invisible
+        mur.center = centre;
+        mur.size = taille;
     }
 
     // ---------- 2. Style ----------
