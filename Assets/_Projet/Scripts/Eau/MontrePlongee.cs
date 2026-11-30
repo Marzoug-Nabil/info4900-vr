@@ -48,7 +48,8 @@ public class MontrePlongee : MonoBehaviour
 
     void LateUpdate()
     {
-        bool visible = BouteilleOxygene.Equipee && poignet != null && main.gameObject.activeInHierarchy && apnee != null;
+        // Visible avec la bouteille, ou avec la clé du trésor (la flèche de la montre guide vers le trésor).
+        bool visible = (BouteilleOxygene.Equipee || CleTresor.Achetee) && poignet != null && main.gameObject.activeInHierarchy && apnee != null;
         if (visuel != null && visuel.activeSelf != visible) visuel.SetActive(visible);
         if (!visible) return;
 

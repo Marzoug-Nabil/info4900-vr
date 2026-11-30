@@ -33,6 +33,9 @@ public class ZoneNage : MonoBehaviour
     [Range(2, 32)] public int resolution = 12;
     [Tooltip("Exposant appliqué aux profondeurs relatives selon l'eau locale (1 = tel quel, < 1 = poissons plus bas).")]
     [Range(0.3f, 1f)] public float etalement = 0.6f;
+    [Tooltip("Les poissons apparaissent seulement là où l'eau est au moins aussi profonde (m). 0 = partout.\n" +
+             "Sert aux zones des grands fonds (Noah) : leurs poissons ne tombent pas sur les hauts-fonds.")]
+    public float eauMinimale = 0f;
 
     float decalageY;        // la boîte peut descendre sans déplacer l'objet (et ses enfants)
     float[] hauteursFond;   // hauteur du fond sur une grille resolution × resolution (NaN = rien trouvé)
@@ -80,8 +83,7 @@ public class ZoneNage : MonoBehaviour
     // Point au hasard dans la boîte, à la profondeur de cette espèce (selon l'eau à cet endroit).
     public Vector3 PointAleatoire(EspecePoisson e)
     {
-        Bounds b = Boite;
-        var p = new Vector3(Random.Range(b.min.x, b.max.x), 0f, Random.Range(b.min.z, b.max.z));
+        Vector3 p = PointXZ();
         Vector2 bande = Bande(e, p);
         p.y = SurfaceY - Random.Range(bande.x, bande.y);
         return Limiter(p, bande.x);
@@ -90,11 +92,20 @@ public class ZoneNage : MonoBehaviour
     // Point au hasard dans la boîte, à une profondeur comprise dans 'profondeur'.
     public Vector3 PointAleatoire(Vector2 profondeur)
     {
+        Vector3 p = PointXZ();
+        p.y = SurfaceY - Random.Range(profondeur.x, profondeur.y);
+        return Limiter(p, profondeur.x);
+    }
+
+    // Position X/Z au hasard dans la boîte (là où l'eau est assez profonde si eauMinimale > 0).
+    Vector3 PointXZ()
+    {
         Bounds b = Boite;
-        float x = Random.Range(b.min.x, b.max.x);
-        float z = Random.Range(b.min.z, b.max.z);
-        float y = SurfaceY - Random.Range(profondeur.x, profondeur.y);
-        return Limiter(new Vector3(x, y, z), profondeur.x);
+        var p = new Vector3(Random.Range(b.min.x, b.max.x), 0f, Random.Range(b.min.z, b.max.z));
+        if (eauMinimale <= 0f || hauteursFond == null) return p;
+        for (int essai = 0; essai < 16 && SurfaceY - FondA(p) < eauMinimale; essai++)
+            p = new Vector3(Random.Range(b.min.x, b.max.x), 0f, Random.Range(b.min.z, b.max.z));
+        return p;
     }
 
     // Garde un point dans la boîte, sous la surface et au-dessus du fond.

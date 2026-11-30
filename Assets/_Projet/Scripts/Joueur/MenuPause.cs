@@ -9,6 +9,7 @@ using UnityEngine.XR.Interaction.Toolkit.UI;
 /// <summary>
 /// Menu pause : bouton Menu (☰) de la manette gauche (Échap ou M au clavier) pour ouvrir ou fermer.
 /// Le jeu s'arrête (Time.timeScale = 0) et un panneau apparaît devant le joueur.
+/// En haut : l'argent du joueur (portefeuille Argent).
 /// Lignes du menu : tous les IOptionMenu de la scène (déplacement, vagues, ciel…), puis Reprendre et Recommencer.
 /// On choisit avec le rayon de la main + gâchette, ou en touchant le bouton du doigt.
 /// Au clavier : 1, 2, 3… change l'option de la ligne, R recommence.
@@ -30,6 +31,8 @@ public class MenuPause : MonoBehaviour
     bool ouvert;
     float ancienTimeScale = 1f;
     Canvas canvas;
+    TextMeshProUGUI texteArgent;
+    static readonly Color Or = new Color(1f, 0.85f, 0.2f);
     readonly List<(IOptionMenu option, Image[] fonds)> lignes = new List<(IOptionMenu, Image[])>();
 
     void Awake() => Instance = this;
@@ -117,6 +120,7 @@ public class MenuPause : MonoBehaviour
 
     void Rafraichir()
     {
+        if (texteArgent != null) texteArgent.text = $"Argent : {Argent.Solde} $";
         foreach (var (option, fonds) in lignes)
             for (int i = 0; i < fonds.Length; i++)
                 fonds[i].color = i == option.ChoixActuel ? Choisi : PasChoisi;
@@ -145,7 +149,7 @@ public class MenuPause : MonoBehaviour
 
         var options = FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None)
             .OfType<IOptionMenu>().OrderBy(o => o.Ordre).ToList();
-        float hauteur = Marge + 70f + options.Count * HauteurLigne + 20f + HauteurLigne + Marge;
+        float hauteur = Marge + 70f + 56f + options.Count * HauteurLigne + 20f + HauteurLigne + Marge;
 
         var go = new GameObject("PanneauMenuPause", typeof(RectTransform));
         go.layer = LayerMask.NameToLayer("UI") >= 0 ? LayerMask.NameToLayer("UI") : 0;
@@ -165,6 +169,11 @@ public class MenuPause : MonoBehaviour
         float y = Marge;
         Texte(go.transform, "Pause", Marge, y, Largeur - 2 * Marge, 60f, 46f, TextAlignmentOptions.Center);
         y += 70f;
+        texteArgent = Texte(go.transform, "", Marge, y, Largeur - 2 * Marge, 46f, 34f, TextAlignmentOptions.Center);
+        texteArgent.color = Or;
+        texteArgent.textWrappingMode = TextWrappingModes.NoWrap;
+        texteArgent.overflowMode = TextOverflowModes.Overflow;
+        y += 56f;
 
         lignes.Clear();
         foreach (var option in options)

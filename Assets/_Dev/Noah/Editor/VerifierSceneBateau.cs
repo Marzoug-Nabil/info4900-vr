@@ -595,7 +595,8 @@ public static class VerifierSceneBateau
             images++;
             if (canne.flotteur.position.y > surface + 0.05f) imagesHorsEau++;
             profondeurs.Add(surface - canne.flotteur.position.y);
-            foreach (var p in gen.PoissonsActifs)
+            // Tous les générateurs (bateau, point de pêche, zones de la carte), pas seulement le premier trouvé.
+            foreach (var p in Object.FindObjectsByType<GenerateurPoissons>(FindObjectsSortMode.None).SelectMany(g => g.PoissonsActifs))
             {
                 if (p == null || !p.gameObject.activeInHierarchy) continue;
                 distMin = Mathf.Min(distMin, Vector3.Distance(p.transform.position, canne.flotteur.position));
@@ -628,7 +629,7 @@ public static class VerifierSceneBateau
         if (appat.PoissonAccroche)
         {
             float debutCombat = Time.time, tensionMax = 0f;
-            var accroche = gen.PoissonsActifs.First(p => p != null && p.GetComponent<PoissonMordeur>()?.AppatCible == appat); // les crustacés n'ont pas de PoissonMordeur
+            var accroche = appat.PoissonInteresse.GetComponent<Poisson>(); // (il peut venir de n'importe quel générateur) // les crustacés n'ont pas de PoissonMordeur
             while (Time.time - debutCombat < 40f && !ramene && !rupture)
             {
                 appat.Mouliner(0.4f);

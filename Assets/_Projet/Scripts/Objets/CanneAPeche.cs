@@ -19,6 +19,9 @@ using UnityEngine.XR.Interaction.Toolkit.Interactors;
 /// - La ligne est une vraie corde simulée (Verlet) : elle fait un ventre en vol, transmet les coups de poignet
 ///   et repose sur l'eau. La tige plie sous la tension de la ligne et du poisson.
 /// - Lâchée, la canne tombe avec une tige solide (colliders ajoutés au démarrage) et flotte si elle tombe à l'eau.
+/// - Position neutre (début du jeu, ligne ramenée sans poisson) : flotteur remonté au bout de la canne, ligne rentrée.
+///   Ramassée avec la ligne hors de l'eau, la canne se remet au neutre : le premier coup vers l'avant lance.
+/// - Seule une main compte comme « tenir » : le support du râtelier (socket) ne déclenche ni lancer ni manivelle.
 /// La tige plie (ressort) et le flotteur se balance comme un pendule.
 /// </summary>
 [RequireComponent(typeof(XRGrabInteractable))]
@@ -62,9 +65,11 @@ public class CanneAPeche : MonoBehaviour
     [Tooltip("Vitesse du bout vers l'avant (m/s) pour lancer sans élan arrière (coup franc vers l'avant).")]
     public float vitesseLancerDirect = 4.5f;
     public float longueurRepos = 0.5f;
-    [Tooltip("Au début du jeu, le flotteur est remonté au bout de la canne (ligne rentrée au maximum) et ne pend pas :\n" +
-             "il ne traîne pas par terre ni sous le bateau. Il devient libre au premier lancer.")]
+    [Tooltip("Position neutre (début du jeu, ligne ramenée sans poisson) : le flotteur est remonté au bout de la canne\n" +
+             "(ligne rentrée au maximum) et ne pend pas : il ne traîne pas par terre ni sous le bateau. Il devient libre au lancer.")]
     public float longueurRentree = 0.04f;
+    [Tooltip("Vitesse à laquelle la ligne remonte toute seule jusqu'à la position neutre (m/s).")]
+    public float vitesseRentree = 2f;
     public float longueurMax = 12f;
 
     [Header("Eau")]
@@ -113,11 +118,13 @@ public class CanneAPeche : MonoBehaviour
     float finSortie, bloqueLancerJusqua;
     float immobileDepuis = -1f; // flotteur lancé mais arrêté hors de l'eau (pont, coque)
     bool flotteurDansEau, relanceEnCours;
-    bool ligneRentree = true; // jusqu'au premier lancer : flotteur collé sous le bout de la canne (cinématique)
+    bool ligneRentree = true; // position neutre : flotteur collé sous le bout de la canne (cinématique)
+    bool tenueMain;           // tenue par une main (pas seulement posée dans le support du râtelier)
     Collider colliderFlotteur; // reste actif : désactiver un collider annulerait ses Physics.IgnoreCollision
 
     // Historique du vrai bout de la canne (sans flexion) pour estimer sa vitesse.
     const int TailleHistorique = 6;
+    const float SautMax = 1f; // m en une image (≈ 70 m/s à 72 Hz)
     readonly Vector3[] histPos = new Vector3[TailleHistorique];
     readonly float[] histTemps = new float[TailleHistorique];
     int histIndex, histCompte;
@@ -127,6 +134,18 @@ public class CanneAPeche : MonoBehaviour
 
     IXRSelectInteractor mainManivelle;
     float angleManivelle, angleMainPrecedent, degresDepuisVibration;
+    float degresPendantLancer; // tours de manivelle pendant le vol : un vrai tour referme la bobine, pas un tremblement
+    const float DegresFermeture = 60f;
+
+    /// Filtre de la manivelle : refuse les supports (XRSocketInteractor), accepte les mains.
+    sealed class FiltreSansSupport : UnityEngine.XR.Interaction.Toolkit.Filtering.IXRSelectFilter,
+                                     UnityEngine.XR.Interaction.Toolkit.Filtering.IXRHoverFilter
+    {
+        public bool canProcess => true;
+        public bool Process(IXRSelectInteractor interactor, IXRSelectInteractable interactable) => !(interactor is XRSocketInteractor);
+        public bool Process(IXRHoverInteractor interactor, IXRHoverInteractable interactable) => !(interactor is XRSocketInteractor);
+    }
+    static readonly FiltreSansSupport SansSupport = new FiltreSansSupport();
 
     // Anneaux : position sur la courbe (t), décalage et rotation au repos par rapport à la tige.
     float[] tAnneaux;
@@ -155,6 +174,10 @@ public class CanneAPeche : MonoBehaviour
         grab.selectEntered.AddListener(CannePrise);
         grab.selectExited.AddListener(CanneLachee);
 
+        // Seule une main tourne la manivelle : sans ce filtre, le support vide du râtelier (socket) attrapait
+        // la manivelle quand on prenait la canne ; elle « tournait » avec la canne et coupait chaque lancer.
+        zoneManivelle.selectFilters.Add(SansSupport);
+        zoneManivelle.hoverFilters.Add(SansSupport);
         zoneManivelle.selectEntered.AddListener(ManivellePrise);
         zoneManivelle.selectExited.AddListener(ManivelleLachee);
         zoneManivelle.enabled = false; // la manivelle marche seulement quand la canne est tenue
@@ -234,6 +257,8 @@ public class CanneAPeche : MonoBehaviour
             collidersTige[i] = c;
         }
         ActiverCollidersTige(!grab.isSelected);
+        tenueMain = TenueParUneMain();
+        zoneManivelle.enabled = tenueMain;
     }
 
     void ActiverCollidersTige(bool actif)
@@ -252,7 +277,29 @@ public class CanneAPeche : MonoBehaviour
         flotteur.position = flotteur.transform.position;
     }
 
-    /// Premier lancer : le flotteur devient libre (physique normale) et ne revient plus collé au bout.
+    /// Position neutre : la ligne est rentrée au maximum, le flotteur suit le bout de la canne (cinématique).
+    /// Appelé quand la ligne a fini de remonter sans poisson, quand on ramasse la canne avec la ligne restée
+    /// hors de l'eau (lancer retombé sur le pont) et par le bouton de réinitialisation.
+    void RentrerLigne()
+    {
+        etat = Etat.Repos;
+        relanceEnCours = false;
+        immobileDepuis = -1f;
+        flotteurDansEau = false;
+        longueur = longueurRentree;
+        if (!flotteur.isKinematic)
+        {
+            flotteur.linearVelocity = Vector3.zero;
+            flotteur.angularVelocity = Vector3.zero;
+        }
+        ligneRentree = true;
+        flotteur.isKinematic = true;
+        flotteur.interpolation = RigidbodyInterpolation.None; // placé à la main chaque image
+        SuivreBout();
+        ligneInitialisee = false; // la corde repart droite
+    }
+
+    /// Lancer : le flotteur devient libre (physique normale) jusqu'à ce que la ligne revienne au neutre.
     void LibererLigne()
     {
         if (!ligneRentree) return;
@@ -301,7 +348,19 @@ public class CanneAPeche : MonoBehaviour
 
     /// Vitesse du bout de la canne (avec la flexion), en m/s.
     public Vector3 VitesseBout => vitesseBoutFlex;
-    public bool EstTenue => grab != null && grab.isSelected;
+    /// Tenue par une main (le support du râtelier ne compte pas).
+    public bool EstTenue => tenueMain;
+
+    /// Bouton de réinitialisation : ligne rentrée, plus de lancer ni de manivelle en cours.
+    public void Reinitialiser()
+    {
+        mainManivelle = null;
+        tensionLigne = 0f;
+        vitesseFlex = Vector3.zero;
+        boutFlex = boutFlexPrecedent = bout.position;
+        OublierGeste();
+        RentrerLigne();
+    }
     /// Vrai quand la ligne est à l'eau (lancée ou en train d'être ramenée).
     public bool LigneALEau => etat == Etat.Lance || etat == Etat.Recuperation;
 
@@ -335,32 +394,66 @@ public class CanneAPeche : MonoBehaviour
 
     // ---------- Événements XR ----------
 
-    void CannePrise(SelectEnterEventArgs args)
+    // Le support du râtelier (XRSocketInteractor) « sélectionne » aussi la canne : grab.isSelected est vrai
+    // dès le début du jeu. Seule une main compte pour le lancer et la manivelle. Avant, la canne posée dans
+    // le support pouvait se lancer toute seule (le bateau ou le XR Origin qui bouge au démarrage = « geste »
+    // mesuré par rapport au joueur) : le flotteur finissait sur le pont, la ligne déroulée, et la canne
+    // restait en « récupération » (un coup vers l'avant ne faisait rien tant qu'on n'avait pas mouliné).
+    bool TenueParUneMain()
     {
-        // La canne saute du râtelier à la main : ce saut ne doit pas compter comme un geste de lancer.
-        histCompte = 0;
-        picAvant = 0f;
-        tempsArme = -10f;
-        bloqueLancerJusqua = Mathf.Max(bloqueLancerJusqua, Time.time + 0.35f);
-        zoneManivelle.enabled = true;
-        ActiverCollidersTige(false); // la tige tenue ne doit pas cogner le joueur ni le bateau
+        foreach (var i in grab.interactorsSelecting)
+            if (!(i is XRSocketInteractor)) return true;
+        return false;
     }
+
+    void CannePrise(SelectEnterEventArgs args) => MettreAJourPrise();
 
     void CanneLachee(SelectExitEventArgs args)
     {
-        zoneManivelle.enabled = false;
+        MettreAJourPrise();
+        if (!grab.isSelected) transform.SetParent(null, true);
+    }
+
+    void MettreAJourPrise()
+    {
+        bool main = TenueParUneMain();
+        if (main && !tenueMain)
+        {
+            // La canne saute du râtelier (ou du sol) à la main : ce saut ne doit pas compter comme un geste de lancer.
+            OublierGeste();
+            bloqueLancerJusqua = Mathf.Max(bloqueLancerJusqua, Time.time + 0.35f);
+            // Ligne restée hors de l'eau (lancer retombé sur le pont, canne ramassée par terre) : elle se rentre,
+            // pour que le premier coup vers l'avant lance tout de suite.
+            if (!ligneOccupee && !flotteurDansEau && etat != Etat.Sortie) RentrerLigne();
+        }
+        if (!main)
+        {
+            tempsArme = -10f;
+            picAvant = 0f;
+        }
+        tenueMain = main;
+        zoneManivelle.enabled = main; // la manivelle marche seulement quand la canne est en main
+        ActiverCollidersTige(!grab.isSelected); // la tige tenue ne doit pas cogner le joueur ni le bateau
+    }
+
+    void OublierGeste()
+    {
+        histCompte = 0;
+        picAvant = 0f;
         tempsArme = -10f;
-        ActiverCollidersTige(true);
-        transform.SetParent(null, true);
     }
 
     void ManivellePrise(SelectEnterEventArgs args)
     {
+        if (args.interactorObject is XRSocketInteractor) return; // sécurité (le filtre les refuse déjà)
         mainManivelle = args.interactorObject;
         angleMainPrecedent = AngleMain();
     }
 
-    void ManivelleLachee(SelectExitEventArgs args) => mainManivelle = null;
+    void ManivelleLachee(SelectExitEventArgs args)
+    {
+        if (args.interactorObject == mainManivelle) mainManivelle = null;
+    }
 
     // ---------- Boucle ----------
 
@@ -407,7 +500,15 @@ public class CanneAPeche : MonoBehaviour
     /// ne comptent pas comme un geste (seul le mouvement du bras compte).
     void MesurerVitesseBout()
     {
-        histPos[histIndex] = rig != null ? rig.InverseTransformPoint(bout.position) : bout.position;
+        Vector3 p = rig != null ? rig.InverseTransformPoint(bout.position) : bout.position;
+        // Saut impossible pour un bras, même au bout d'une canne fouettée (téléportation, XR Origin replacé
+        // au démarrage, canne qui rattrape la main) : on repart de zéro au lieu d'y voir un lancer.
+        if (histCompte > 0)
+        {
+            int dernier = (histIndex + TailleHistorique - 1) % TailleHistorique;
+            if ((p - histPos[dernier]).sqrMagnitude > SautMax * SautMax) { histCompte = 0; picAvant = 0f; }
+        }
+        histPos[histIndex] = p;
         histTemps[histIndex] = Time.time;
         histIndex = (histIndex + 1) % TailleHistorique;
         histCompte = Mathf.Min(histCompte + 1, TailleHistorique);
@@ -432,9 +533,11 @@ public class CanneAPeche : MonoBehaviour
     /// La direction « avant » est celle du regard (à plat), pour ne pas dépendre de l'angle de la canne.
     void DetecterLancer()
     {
-        bool lignePrete = etat == Etat.Repos || (etat == Etat.Sortie && relanceEnCours);
-        bool peutRelancer = etat == Etat.Recuperation && !ligneOccupee;
-        if (!grab.isSelected || ligneOccupee || (!lignePrete && !peutRelancer)
+        // Lancer retombé hors de l'eau (pont, coque) : un coup vers l'avant relance directement.
+        bool horsDeLEau = etat == Etat.Recuperation && !flotteurDansEau && !retenirDansLEau;
+        bool lignePrete = etat == Etat.Repos || (etat == Etat.Sortie && relanceEnCours) || horsDeLEau;
+        bool peutRelancer = etat == Etat.Recuperation && !ligneOccupee && !horsDeLEau;
+        if (!tenueMain || ligneOccupee || (!lignePrete && !peutRelancer)
             || Time.time < bloqueLancerJusqua || Camera.main == null)
         {
             picAvant = 0f;
@@ -492,7 +595,15 @@ public class CanneAPeche : MonoBehaviour
         float rad = angle * Mathf.Deg2Rad;
         Vector3 dir = plat.normalized * Mathf.Cos(rad) + Vector3.up * Mathf.Sin(rad);
 
+        // Flotteur loin du bout (resté sur le pont) : la ligne le ramène sous le bout avant de partir.
+        if (!ligneRentree && Vector3.Distance(flotteur.position, boutFlex) > longueurRepos + 0.3f)
+        {
+            flotteur.position = flotteur.transform.position = PointRentre();
+            longueur = longueurRentree;
+            ligneInitialisee = false;
+        }
         LibererLigne();
+        degresPendantLancer = 0f;
         etat = Etat.Lance;
         relanceEnCours = false;
         longueur = Mathf.Max(longueur, Vector3.Distance(flotteur.position, boutFlex));
@@ -535,9 +646,20 @@ public class CanneAPeche : MonoBehaviour
             longueur = Mathf.Max(longueurRepos, Mathf.Min(longueur, d));
             if (Time.time >= finSortie) { etat = Etat.Repos; relanceEnCours = false; }
         }
-        else if (etat == Etat.Repos && longueur > longueurRepos)
+        else if (etat == Etat.Repos)
         {
-            longueur = Mathf.MoveTowards(longueur, longueurRepos, 3f * Time.fixedDeltaTime);
+            // Position neutre : sans poisson, la ligne remonte toute seule jusqu'au bout (hameçon rentré).
+            // Un poisson qui pend garde 50 cm de ligne pour qu'on puisse le déposer.
+            bool garderLigne = ligneOccupee || flotteurDansEau;
+            float cibleLongueur = garderLigne ? longueurRepos : longueurRentree;
+            if (longueur > cibleLongueur)
+                longueur = Mathf.MoveTowards(longueur, cibleLongueur, vitesseRentree * Time.fixedDeltaTime);
+            if (!garderLigne && longueur <= longueurRentree + 1e-3f && d <= longueurRentree + 0.08f)
+            {
+                RentrerLigne();
+                FlotterCanne();
+                return;
+            }
         }
 
         VerifierEau();
@@ -639,7 +761,14 @@ public class CanneAPeche : MonoBehaviour
         angleManivelle += delta;
         axeManivelle.localRotation = Quaternion.Euler(angleManivelle, 0f, 0f);
 
-        if (etat == Etat.Lance) etat = Etat.Recuperation; // tourner referme la bobine
+        // Tourner referme la bobine, mais seulement un vrai tour : juste après le lancer, la ligne est encore
+        // courte, et un tremblement de la main sur la manivelle ramenait tout de suite le flotteur.
+        if (etat == Etat.Lance)
+        {
+            degresPendantLancer += Mathf.Abs(delta);
+            if (degresPendantLancer < DegresFermeture) return;
+            etat = Etat.Recuperation;
+        }
         if (etat != Etat.Recuperation) return;
 
         longueur -= Mathf.Abs(delta) / 360f * metresParTour;

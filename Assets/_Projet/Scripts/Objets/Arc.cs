@@ -135,6 +135,9 @@ public class Arc : MonoBehaviour
         }
     }
 
+    /// Bouton de réinitialisation : la flèche encochée est libérée sans être tirée.
+    public void Reinitialiser() => Desencocher();
+
     void Desencocher()
     {
         if (flecheEncochee != null) flecheEncochee.Desencocher();

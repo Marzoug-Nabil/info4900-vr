@@ -55,9 +55,38 @@ public class Appat : MonoBehaviour
     public float FenetreFerrage => fenetreFerrage;
 
     // Surface sous l'appât : celle des vagues d'Issa s'il y en a (sinon le niveau plat de la zone).
-    public float SurfaceY => eau != null ? eau.GetWaterLevel(transform.position) : zone != null ? zone.SurfaceY : 0f;
-    public bool EstDansLEau => transform.position.y < SurfaceY;
-    public ZoneNage Zone => zone;
+    public float SurfaceY => eau != null ? eau.GetWaterLevel(transform.position) : Zone != null ? Zone.SurfaceY : 0f;
+    // Tolérance pour les vagues : le flotteur qui saute de quelques centimètres au-dessus d'une vague reste « dans l'eau »
+    // (sinon le poisson qui grignote s'enfuyait à chaque vague et ne mordait jamais).
+    const float ToleranceVagues = 0.12f;
+    public bool EstDansLEau => transform.position.y < SurfaceY + ToleranceVagues;
+    // Zone de nage où se trouve l'appât (il y a une zone par coin de la carte, plus celles du bateau et du point de pêche).
+    // Avant, c'était la première zone trouvée dans la scène : avec plusieurs zones, souvent une zone loin du bateau,
+    // et plus aucun poisson ne venait à l'appât.
+    public ZoneNage Zone
+    {
+        get
+        {
+            if (zone != null && DansXZ(zone, transform.position)) return zone;
+            if (zones == null || Time.time >= prochaineRecherche)
+            {
+                zones = FindObjectsByType<ZoneNage>(FindObjectsSortMode.None);
+                prochaineRecherche = Time.time + 5f;
+            }
+            foreach (var z in zones)
+                if (z != null && DansXZ(z, transform.position)) { zone = z; return z; }
+            return zone; // hors de toutes les zones : la dernière (les poissons ne viendront pas)
+        }
+    }
+
+    static bool DansXZ(ZoneNage z, Vector3 p)
+    {
+        Bounds b = z.Boite;
+        return p.x >= b.min.x && p.x <= b.max.x && p.z >= b.min.z && p.z <= b.max.z;
+    }
+
+    ZoneNage[] zones;
+    float prochaineRecherche;
 
     Rigidbody rb;
     ZoneNage zone;

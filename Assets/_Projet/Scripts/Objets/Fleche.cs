@@ -242,6 +242,21 @@ public class Fleche : MonoBehaviour
         else Corps.isKinematic = false;
     }
 
+    /// Bouton de réinitialisation : plus d'encoche, de corde ni de retour en cours (un poisson piqué reste piqué).
+    /// La position est remise par BoutonReinitialiser.
+    public void Reinitialiser()
+    {
+        if (arc != null) arc.Reinitialiser(); // désencoche sans tirer
+        arc = null;
+        Grab.trackPosition = true;
+        Grab.trackRotation = true;
+        EnleverCorde();
+        etat = Etat.Libre;
+        vitesseEnAttente = false;
+        dansEau = false;
+        OublierRates();
+    }
+
     /// Place la flèche pour que sa queue soit à « positionQueue ».
     public void Placer(Vector3 positionQueue, Quaternion rotation)
     {
