@@ -95,72 +95,20 @@ public class CrochetMain : MonoBehaviour
     }
 
     // Essaie d'attraper ce poisson (appelé par le coup, ou par le test au clavier).
+    // Les règles (rareté, poisson épuisé, poisson qui pend) sont dans PriseCrochet, partagées avec la flèche.
     public bool EssayerAttraper(Poisson poisson)
     {
         if (poisson == null || PoissonPorte != null || !poisson.PeutEtreAttrape) return false;
         prochainEssai = Time.time + pause;
 
-        PoissonMordeur mordeur = poisson.GetComponent<PoissonMordeur>();
-        if (mordeur != null && mordeur.EtatActuel == PoissonMordeur.Etat.Epuise)
+        var chances = new PriseCrochet.Chances(chanceCommun, chancePeuCommun, chanceRare, grosSeulementEpuises);
+        if (!PriseCrochet.Essayer(poisson, Pointe, mesColliders, chances, "le crochet", out string raison))
         {
-            // Poisson épuisé au bout de la ligne : on le sort de l'eau avec le crochet.
-            mordeur.EtreRamene(Pointe);
-            return Accrocher(poisson);
-        }
-        if (mordeur != null && mordeur.EtatActuel == PoissonMordeur.Etat.Accroche)
-        {
-            Rater("Il se bat encore : fatigue-le avec la canne d'abord !");
+            if (raison != null) Rater(raison);
             return false;
         }
 
-        // Poisson libre : la chance dépend de sa rareté.
-        EspecePoisson e = poisson.Espece;
-        int niveau = e != null ? Niveau(e.rarete) : 0;
-        if (niveau >= 3 && grosSeulementEpuises)
-        {
-            if (mordeur != null) mordeur.Fuir(true);
-            Rater("Trop gros pour le crochet ! Prends-le à la canne.");
-            return false;
-        }
-        float chance = niveau == 0 ? chanceCommun : niveau == 1 ? chancePeuCommun : chanceRare;
-        if (Random.value > chance)
-        {
-            if (mordeur != null) mordeur.Fuir(true);
-            Rater("Raté, il s'est échappé !");
-            return false;
-        }
-
-        if (mordeur != null && mordeur.EtatActuel != PoissonMordeur.Etat.Libre) mordeur.Fuir(false); // le libère d'un appât
-        if (!poisson.Attraper(Pointe)) return false;
-        return Accrocher(poisson);
-    }
-
-    // Le poisson pend au crochet, tête vers le haut (accroché par la bouche).
-    bool Accrocher(Poisson poisson)
-    {
         porte = poisson;
-        Transform t = poisson.transform;
-        if (!t.IsChildOf(Pointe)) t.SetParent(Pointe, true);
-
-        // Axe de la longueur du poisson (celui de sa hitbox) tourné vers le haut, bouche sur la pointe.
-        CapsuleCollider cap = poisson.GetComponent<CapsuleCollider>();
-        if (cap != null)
-        {
-            Vector3 axe = cap.direction == 0 ? Vector3.right : cap.direction == 1 ? Vector3.up : Vector3.forward;
-            t.rotation = Quaternion.FromToRotation(t.TransformDirection(axe), Vector3.up) * t.rotation;
-            Vector3 bouche = cap.center + axe * (cap.height * 0.5f - cap.radius * 0.5f);
-            t.position += Pointe.position - t.TransformPoint(bouche);
-        }
-        else
-        {
-            t.rotation = Quaternion.LookRotation(Vector3.up, -Pointe.forward);
-            t.position = Pointe.position - Vector3.up * DemiLongueur(poisson);
-        }
-
-        foreach (Collider cp in poisson.GetComponentsInChildren<Collider>())
-            foreach (Collider cc in mesColliders)
-                if (cc != null) Physics.IgnoreCollision(cp, cc);
-
         Vibrer(0.7f, 0.15f);
         quandPrise?.Invoke(poisson);
         return true;
@@ -186,29 +134,6 @@ public class CrochetMain : MonoBehaviour
         foreach (IXRSelectInteractor i in grab.interactorsSelecting)
             if (!(i is XRSocketInteractor)) Haptique.Vibrer(i, force, duree);
     }
-
-    static float DemiLongueur(Poisson poisson)
-    {
-        Bounds b = new Bounds(poisson.transform.position, Vector3.zero);
-        bool trouve = false;
-        foreach (Renderer r in poisson.GetComponentsInChildren<Renderer>())
-        {
-            if (r is ParticleSystemRenderer) continue;
-            if (!trouve) { b = r.bounds; trouve = true; } else b.Encapsulate(r.bounds);
-        }
-        return trouve ? Mathf.Max(b.extents.x, b.extents.y, b.extents.z) : 0.1f;
-    }
-
-    // Ordre de rareté : 0 commun … 4 légendaire.
-    static int Niveau(EspecePoisson.Rarete r) => r switch
-    {
-        EspecePoisson.Rarete.Commun => 0,
-        EspecePoisson.Rarete.PeuCommun => 1,
-        EspecePoisson.Rarete.Rare => 2,
-        EspecePoisson.Rarete.TresRare => 3,
-        EspecePoisson.Rarete.Legendaire => 4,
-        _ => 0
-    };
 
     void OnDrawGizmosSelected()
     {

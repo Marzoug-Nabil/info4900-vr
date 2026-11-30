@@ -3,15 +3,15 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// Propulseur de poignet (main gauche) : dans l'eau, garder le bouton X de la manette gauche (bouton du bas,
-/// l'équivalent du A de la manette droite) propulse le joueur dans la direction où pointe la manette gauche,
-/// comme un petit jet. Ne marche que dans l'eau (NageFluide). Touche F au clavier (tests sur PC).
+/// Propulseur de poignet : dans l'eau, garder le bouton du bas de la manette (X à gauche pour un droitier,
+/// A à droite pour un gaucher : option « Main » du menu pause, Lateralite) propulse le joueur dans la direction
+/// où pointe cette manette, comme un petit jet. Ne marche que dans l'eau (NageFluide). Touche F au clavier (tests sur PC).
 /// Vitesse : 2,7 m/s, puis 50 % de plus (4,05 m/s) une fois la bouteille d'oxygène achetée.
 ///  - On dirige le jet en pointant la main ailleurs (vers le bas pour plonger). Relâcher le bouton coupe le jet ; on garde l'élan.
 ///  - Petites bulles qui partent vers l'arrière et vers le bas (loin des yeux), son simple généré par le code,
 ///    légère vibration de la manette.
 /// Le prefab se crée avec Outils → Noah → Créer propulseur de poignet. À mettre dans le XR Origin : au lancement,
-/// son visuel (modèle, bulles, son) se fixe tout seul sur le poignet de la main gauche (MainVirtuelle). La logique reste
+/// son visuel (modèle, bulles, son) se fixe tout seul sur le poignet de la main choisie (MainVirtuelle). La logique reste
 /// sur cet objet, toujours actif, même quand XRI cache la manette.
 /// </summary>
 public class PropulseurPoignet : MonoBehaviour
@@ -51,9 +51,9 @@ public class PropulseurPoignet : MonoBehaviour
 
     XROrigin origine;
     Transform cam;
-    MainVirtuelle mainGauche;
+    MainVirtuelle main;          // main du propulseur (gauche pour un droitier, droite pour un gaucher : Lateralite)
     Transform manette;
-    InputAction bouton;
+    InputAction boutonGauche, boutonDroit;
     Vector3 direction;
     float prochaineVibration;
     MaterialPropertyBlock bloc;
@@ -64,12 +64,9 @@ public class PropulseurPoignet : MonoBehaviour
         origine = FindAnyObjectByType<XROrigin>();
         if (origine == null) { enabled = false; return; }
         cam = origine.Camera.transform;
-        foreach (var m in origine.GetComponentsInChildren<MainVirtuelle>(true))
-            if (m.cote == MainVirtuelle.Cote.Gauche) mainGauche = m;
-        if (mainGauche == null) { enabled = false; return; }
-        // La main virtuelle est un enfant de « Left Controller » : son parent suit la manette (direction pointée).
-        manette = mainGauche.transform.parent != null ? mainGauche.transform.parent : mainGauche.transform;
-        FixerAuPoignet();
+        Lateralite.Installer();
+        Lateralite.Change += ChangerDeMain;
+        if (!ChoisirMain()) { enabled = false; return; }
 
         // Les bulles bougent avec le joueur : il ne les traverse pas en avançant.
         if (bulles != null)
@@ -94,27 +91,61 @@ public class PropulseurPoignet : MonoBehaviour
 
     void OnEnable()
     {
-        if (bouton == null)
+        if (boutonGauche == null)
         {
-            bouton = new InputAction("Propulseur", InputActionType.Button);
-            bouton.AddBinding("<XRController>{LeftHand}/{PrimaryButton}"); // X (manette gauche)
-            bouton.AddBinding("<Keyboard>/f");
+            boutonGauche = new InputAction("PropulseurGauche", InputActionType.Button);
+            boutonGauche.AddBinding("<XRController>{LeftHand}/{PrimaryButton}"); // X (manette gauche)
+            boutonGauche.AddBinding("<Keyboard>/f");
+            boutonDroit = new InputAction("PropulseurDroit", InputActionType.Button);
+            boutonDroit.AddBinding("<XRController>{RightHand}/{PrimaryButton}"); // A (manette droite)
+            boutonDroit.AddBinding("<Keyboard>/f");
         }
-        bouton.Enable();
+        boutonGauche.Enable();
+        boutonDroit.Enable();
     }
 
-    void OnDisable() => bouton?.Disable();
-    void OnDestroy() => bouton?.Dispose();
+    void OnDisable() { boutonGauche?.Disable(); boutonDroit?.Disable(); }
 
-    // Visuel sur le dos du poignet de la main gauche (os L_Wrist du modèle XR Hands), sinon sur la manette.
+    void OnDestroy()
+    {
+        Lateralite.Change -= ChangerDeMain;
+        boutonGauche?.Dispose();
+        boutonDroit?.Dispose();
+    }
+
+    InputAction Bouton => main != null && main.cote == MainVirtuelle.Cote.Droite ? boutonDroit : boutonGauche;
+
+    // Prend la main du propulseur selon l'option Droitier / Gaucher et y fixe le visuel.
+    bool ChoisirMain()
+    {
+        MainVirtuelle trouvee = null;
+        foreach (var m in origine.GetComponentsInChildren<MainVirtuelle>(true))
+            if (m.cote == Lateralite.CotePropulseur) trouvee = m;
+        if (trouvee == null) return false;
+        main = trouvee;
+        // La main virtuelle est un enfant de la manette (« Left/Right Controller ») : son parent suit la direction pointée.
+        manette = main.transform.parent != null ? main.transform.parent : main.transform;
+        FixerAuPoignet();
+        return true;
+    }
+
+    void ChangerDeMain()
+    {
+        if (origine == null) return;
+        Puissance = 0f;
+        ChoisirMain();
+        AppliquerEffets();
+    }
+
+    // Visuel sur le dos du poignet de la main du propulseur (os Wrist du modèle XR Hands), sinon sur la manette.
     void FixerAuPoignet()
     {
         if (visuel == null) return;
         Transform poignet = null;
-        if (mainGauche.modele != null)
-            foreach (var t in mainGauche.modele.GetComponentsInChildren<Transform>(true))
+        if (main.modele != null)
+            foreach (var t in main.modele.GetComponentsInChildren<Transform>(true))
                 if (t.name.EndsWith("Wrist")) { poignet = t; break; }
-        if (poignet == null) poignet = mainGauche.transform;
+        if (poignet == null) poignet = main.transform;
         visuel.SetPositionAndRotation(
             poignet.position + poignet.right * decalage.x + poignet.up * decalage.y + poignet.forward * decalage.z,
             Quaternion.LookRotation(poignet.forward, poignet.up));
@@ -129,7 +160,7 @@ public class PropulseurPoignet : MonoBehaviour
         bool dansLEau = nage != null && nage.EnTrainDeNager && !MenuPause.EstOuvert;
 
         bool simule = directionSimulee != Vector3.zero;
-        bool actif = dansLEau && (simule || (bouton != null && bouton.IsPressed()));
+        bool actif = dansLEau && (simule || (Bouton != null && Bouton.IsPressed()));
         if (actif)
         {
             Vector3 visee = simule ? directionSimulee.normalized : manette.forward;
@@ -169,7 +200,7 @@ public class PropulseurPoignet : MonoBehaviour
         }
         if (p > 0.05f && Time.time >= prochaineVibration)
         {
-            Haptique.Vibrer(mainGauche.Interacteur, vibration * p, 0.1f);
+            if (main != null) Haptique.Vibrer(main.Interacteur, vibration * p, 0.1f);
             prochaineVibration = Time.time + 0.1f;
         }
     }

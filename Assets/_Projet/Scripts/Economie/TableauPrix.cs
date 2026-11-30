@@ -60,10 +60,10 @@ public class TableauPrix : MonoBehaviour
         Texte("SousTitre", sousTitre, new Vector3(0f, haut - 0.235f, 0f), new Vector2(tailleZone.x, 0.09f), 0.6f, FontStyles.Normal, Gris,
               TextAlignmentOptions.Center);
 
-        var generateur = FindFirstObjectByType<GenerateurPoissons>();
-        var especes = generateur != null && generateur.Especes != null
-            ? generateur.Especes.Where(e => e != null && e.prixParPoisson > 0f).Distinct().ToList()
-            : new List<EspecePoisson>();
+        // Toutes les espèces de tous les générateurs (la zone de surface du point de pêche n'en a qu'une partie).
+        var especes = FindObjectsByType<GenerateurPoissons>(FindObjectsSortMode.None)
+            .Where(g => g.Especes != null).SelectMany(g => g.Especes)
+            .Where(e => e != null && e.prixParPoisson > 0f).Distinct().ToList();
 
         if (especes.Count == 0)
         {

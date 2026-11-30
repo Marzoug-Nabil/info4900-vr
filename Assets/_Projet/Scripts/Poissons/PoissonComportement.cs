@@ -234,7 +234,7 @@ public class PoissonComportement : MonoBehaviour
         // Avancer en restant dans la zone et sous l'eau
         vitesseActuelle = Mathf.MoveTowards(vitesseActuelle, vitesseVoulue, acceleration * dt);
         Vector3 suivant = pos + transform.forward * (vitesseActuelle * dt);
-        transform.position = zone.Limiter(suivant, zone.Bande(e).x);
+        transform.position = zone.Limiter(suivant, zone.Bande(e, suivant).x);
     }
 
     // Règles du banc : aller vers la cible, s'écarter des voisins trop proches,
@@ -378,9 +378,9 @@ public class PoissonComportement : MonoBehaviour
         if (Random.value < 0.2f) cible = zone.PointAleatoire(e);
         else
         {
-            Vector2 bande = zone.Bande(e);
-            Vector2 cote = Random.insideUnitCircle.normalized * Random.Range(pasPromenade.x, pasPromenade.y);
             Vector3 pos = transform.position;
+            Vector2 bande = zone.Bande(e, pos);
+            Vector2 cote = Random.insideUnitCircle.normalized * Random.Range(pasPromenade.x, pasPromenade.y);
             // Reste à peu près à sa profondeur, en montant ou descendant un peu.
             float y = Mathf.Clamp(pos.y + Random.Range(-1.5f, 1.5f), zone.SurfaceY - bande.y, zone.SurfaceY - bande.x);
             cible = zone.Limiter(new Vector3(pos.x + cote.x, y, pos.z + cote.y), bande.x);
