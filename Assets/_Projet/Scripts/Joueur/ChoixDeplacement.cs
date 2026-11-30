@@ -11,7 +11,7 @@ using UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets;
 /// Choix du déplacement (ligne du menu pause), à mettre sur le XR Origin.
 /// - Marche : joystick gauche pour marcher, joystick droit pour tourner. Pas de téléportation.
 /// - Téléportation : joystick vers l'avant pour viser un point et s'y téléporter, joystick droit pour tourner.
-/// Dans l'eau (NageJoueur), le joystick gauche fait toujours nager, quel que soit le choix.
+/// Dans l'eau : aucun déplacement ni rotation au joystick (demande d'Issa), on nage avec les mains.
 /// Menu ouvert : aucun déplacement. Le choix est gardé (PlayerPrefs), même après Recommencer.
 /// </summary>
 public class ChoixDeplacement : MonoBehaviour, IOptionMenu
@@ -60,19 +60,21 @@ public class ChoixDeplacement : MonoBehaviour, IOptionMenu
 
     void Update()
     {
-        bool dansLEau = nage != null && nage.isActiveAndEnabled && nage.EnTrainDeNager;
-        bool pause = MenuPause.EstOuvert;
+        bool fluide = NageFluide.Actif != null && NageFluide.Actif.EnTrainDeNager;
+        bool dansLEau = fluide || (nage != null && nage.isActiveAndEnabled && nage.EnTrainDeNager);
+        bool pause = MenuPause.EstOuvert || fluide; // NageFluide lit les joysticks elle-même
         int etat = (int)mode | (dansLEau ? 2 : 0) | (pause ? 4 : 0);
         if (etat == etatApplique) return; // rien n'a changé
         etatApplique = etat;
 
-        bool joystick = mode == Mode.Marche || dansLEau; // nager se fait toujours au joystick
-        if (marche != null) marche.enabled = joystick && !pause;
-        if (teleportation != null) teleportation.enabled = !joystick && !pause;
-        if (tourner != null) tourner.enabled = !pause;
+        bool joystick = mode == Mode.Marche || dansLEau;
+        bool bloque = pause || dansLEau; // dans l'eau : on nage avec les mains, pas au joystick
+        if (marche != null) marche.enabled = joystick && !bloque;
+        if (teleportation != null) teleportation.enabled = !joystick && !bloque;
+        if (tourner != null) tourner.enabled = !bloque;
         // Sans téléportation, l'arc ne doit pas apparaître quand on pousse le joystick.
-        foreach (var r in rayonsTeleportation) if (r != null) r.enabled = !joystick && !pause;
-        // Main gauche : joystick = marcher/nager, sinon il vise la téléportation. Main droite : tourner (et téléporter).
+        foreach (var r in rayonsTeleportation) if (r != null) r.enabled = !joystick && !bloque;
+        // Main gauche : joystick = marcher, sinon il vise la téléportation. Main droite : tourner (et téléporter).
         if (gauche != null) gauche.smoothMotionEnabled = joystick;
         if (droite != null) droite.smoothMotionEnabled = false;
     }

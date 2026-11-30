@@ -6,7 +6,8 @@ using UnityEngine.XR.Interaction.Toolkit.Interactors;
 /// <summary>
 /// Canne à pêche.
 /// - Grip sur le manche : prendre la canne.
-/// - Lancer : ramener la canne vers l'arrière puis la fouetter vers l'avant. La ligne part toute seule
+/// - Lancer : ramener la canne vers l'arrière puis la fouetter vers l'avant (un coup franc vers l'avant, sans élan
+///   arrière, marche aussi). La ligne part toute seule
 ///   au moment le plus rapide du mouvement vers l'avant (pas de bouton), avec la vitesse du bout de la canne
 ///   (moyenne des dernières images), comme pour un objet lancé en VR.
 /// - Relancer sans tout mouliner : un élan vers l'arrière soulève la ligne de l'eau et ramène le flotteur,
@@ -58,7 +59,12 @@ public class CanneAPeche : MonoBehaviour
     public float vitesseLancer = 3f;
     [Tooltip("Temps maximal (s) entre l'élan arrière et le mouvement vers l'avant.")]
     public float delaiLancer = 1.2f;
+    [Tooltip("Vitesse du bout vers l'avant (m/s) pour lancer sans élan arrière (coup franc vers l'avant).")]
+    public float vitesseLancerDirect = 4.5f;
     public float longueurRepos = 0.5f;
+    [Tooltip("Au début du jeu, le flotteur est remonté au bout de la canne (ligne rentrée au maximum) et ne pend pas :\n" +
+             "il ne traîne pas par terre ni sous le bateau. Il devient libre au premier lancer.")]
+    public float longueurRentree = 0.04f;
     public float longueurMax = 12f;
 
     [Header("Eau")]
@@ -107,6 +113,8 @@ public class CanneAPeche : MonoBehaviour
     float finSortie, bloqueLancerJusqua;
     float immobileDepuis = -1f; // flotteur lancé mais arrêté hors de l'eau (pont, coque)
     bool flotteurDansEau, relanceEnCours;
+    bool ligneRentree = true; // jusqu'au premier lancer : flotteur collé sous le bout de la canne (cinématique)
+    Collider colliderFlotteur; // reste actif : désactiver un collider annulerait ses Physics.IgnoreCollision
 
     // Historique du vrai bout de la canne (sans flexion) pour estimer sa vitesse.
     const int TailleHistorique = 6;
@@ -114,6 +122,7 @@ public class CanneAPeche : MonoBehaviour
     readonly float[] histTemps = new float[TailleHistorique];
     int histIndex, histCompte;
     Vector3 vitesseBout;
+    Transform rig; // XR Origin : la vitesse du bout est mesurée par rapport au joueur (marche, rotation, bateau ignorés)
     Vector3 boutFlex, vitesseFlex, boutFlexPrecedent, vitesseBoutFlex;
 
     IXRSelectInteractor mainManivelle;
@@ -154,20 +163,24 @@ public class CanneAPeche : MonoBehaviour
         flotteur.transform.SetParent(null, true);
         // La canne peut être rangée penchée (râtelier) : le flotteur se redresse, l'hameçon vers le bas.
         flotteur.transform.rotation = Quaternion.identity;
-        var colliderFlotteur = flotteur.GetComponent<Collider>();
+        colliderFlotteur = flotteur.GetComponent<Collider>();
         foreach (var c in GetComponentsInChildren<Collider>())
             Physics.IgnoreCollision(c, colliderFlotteur);
 
         eau = FindAnyObjectByType<NaughtyWaterBuoyancy.WaterVolume>();
+        var origine = FindAnyObjectByType<Unity.XR.CoreUtils.XROrigin>();
+        if (origine != null) rig = origine.transform;
         ligne.useWorldSpace = false;
         ligne.positionCount = PointsLigne;
         tige.useWorldSpace = false;
         tige.positionCount = PointsTige;
 
         boutFlex = boutFlexPrecedent = bout.position;
-        longueur = longueurRepos;
-        flotteur.isKinematic = false;
-        flotteur.position = bout.position + Vector3.down * longueurRepos;
+        // Ligne rentrée au maximum : le flotteur suit le bout de la canne jusqu'au premier lancer.
+        longueur = longueurRentree;
+        flotteur.isKinematic = true;
+        flotteur.interpolation = RigidbodyInterpolation.None; // placé à la main chaque image
+        flotteur.position = PointRentre();
 
         PreparerAnneaux();
         PreparerHamecon();
@@ -227,6 +240,25 @@ public class CanneAPeche : MonoBehaviour
     {
         if (collidersTige == null) return;
         foreach (var c in collidersTige) c.enabled = actif;
+    }
+
+    // ---------- Ligne rentrée (début du jeu) ----------
+
+    Vector3 PointRentre() => boutFlex + Vector3.down * longueurRentree;
+
+    void SuivreBout()
+    {
+        flotteur.transform.SetPositionAndRotation(PointRentre(), Quaternion.identity);
+        flotteur.position = flotteur.transform.position;
+    }
+
+    /// Premier lancer : le flotteur devient libre (physique normale) et ne revient plus collé au bout.
+    void LibererLigne()
+    {
+        if (!ligneRentree) return;
+        ligneRentree = false;
+        flotteur.isKinematic = false;
+        flotteur.interpolation = RigidbodyInterpolation.Interpolate;
     }
 
     /// Point de l'hameçon (sous le flotteur), en espace monde : la bouche du poisson s'y accroche.
@@ -371,9 +403,11 @@ public class CanneAPeche : MonoBehaviour
 
     /// Vitesse du vrai bout de la canne : pente (moindres carrés) sur les ~6 dernières images.
     /// Plus stable qu'une seule image, et moins lente qu'une moyenne qui mélangerait l'élan et le fouet.
+    /// Positions prises dans le repère du XR Origin : une rotation par crans, la marche ou le bateau qui bouge
+    /// ne comptent pas comme un geste (seul le mouvement du bras compte).
     void MesurerVitesseBout()
     {
-        histPos[histIndex] = bout.position;
+        histPos[histIndex] = rig != null ? rig.InverseTransformPoint(bout.position) : bout.position;
         histTemps[histIndex] = Time.time;
         histIndex = (histIndex + 1) % TailleHistorique;
         histCompte = Mathf.Min(histCompte + 1, TailleHistorique);
@@ -391,6 +425,7 @@ public class CanneAPeche : MonoBehaviour
             stp += dt * (histPos[i] - pMoy);
         }
         vitesseBout = stt > 1e-8f ? stp / stt : Vector3.zero;
+        if (rig != null) vitesseBout = rig.TransformVector(vitesseBout); // retour dans le monde
     }
 
     /// Élan vers l'arrière, puis fouet vers l'avant : la ligne part au pic de vitesse.
@@ -433,8 +468,9 @@ public class CanneAPeche : MonoBehaviour
             tempsArme = Time.time; // élan arrière
             picAvant = 0f;
         }
-        else if (v > vitesseLancer && (picAvant > 0f || Time.time - tempsArme < delaiLancer))
+        else if (v > (picAvant > 0f || Time.time - tempsArme < delaiLancer ? vitesseLancer : vitesseLancerDirect))
         {
+            // Après un élan arrière, un fouet à vitesseLancer suffit ; sans élan, il faut un coup plus franc.
             if (v > picAvant) { picAvant = v; vitessePic = vitesseBout; } // fouet vers l'avant
         }
     }
@@ -456,6 +492,7 @@ public class CanneAPeche : MonoBehaviour
         float rad = angle * Mathf.Deg2Rad;
         Vector3 dir = plat.normalized * Mathf.Cos(rad) + Vector3.up * Mathf.Sin(rad);
 
+        LibererLigne();
         etat = Etat.Lance;
         relanceEnCours = false;
         longueur = Mathf.Max(longueur, Vector3.Distance(flotteur.position, boutFlex));
@@ -468,6 +505,13 @@ public class CanneAPeche : MonoBehaviour
 
     void FixedUpdate()
     {
+        // Ligne rentrée : rien à simuler, le flotteur suit le bout (libéré si la ligne sort autrement, ex. tests).
+        if (ligneRentree)
+        {
+            if (etat == Etat.Repos) { SuivreBout(); FlotterCanne(); return; }
+            LibererLigne();
+        }
+
         // Bobine libre : la ligne sort tant que le flotteur s'éloigne.
         float d = Vector3.Distance(flotteur.position, boutFlex);
         if (etat == Etat.Lance)
@@ -576,6 +620,7 @@ public class CanneAPeche : MonoBehaviour
 
     void LateUpdate()
     {
+        if (ligneRentree) SuivreBout(); // position exacte de cette image (la main a bougé depuis la physique)
         DessinerTige();
         DessinerLigne();
     }

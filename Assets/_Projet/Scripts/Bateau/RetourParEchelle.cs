@@ -28,6 +28,9 @@ public sealed class RetourParEchelle : XRSimpleInteractable
         if (!PeutRemonter(args.interactorObject))
             return;
 
+        // Nage fluide (scène démo) : le corps incliné dans l'eau se redresse avant de remonter.
+        NageFluide.Actif?.SortirDeLEau();
+
         // Mode Marche (téléportation désactivée) : on place directement le joueur sur le pont.
         if (teleportation == null || !teleportation.isActiveAndEnabled)
         {

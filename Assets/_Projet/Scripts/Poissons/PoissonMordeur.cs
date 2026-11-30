@@ -54,9 +54,16 @@ public class PoissonMordeur : MonoBehaviour
         comportement = GetComponent<PoissonComportement>();
     }
 
+    // Les gros poissons (requins, thons, baleines...) ne mordent pas à l'hameçon : trop lourds pour la canne.
+    public static float PoidsMaxHamecon = 20f;     // kg
+    public static float LongueurMaxHamecon = 1.5f; // m (longueur visible du modèle)
+    bool tropGros, tailleMesuree;
+    public bool TropGrosPourHamecon { get { MesurerTaille(); return tropGros; } }
+
     // Appelé par Poisson.Initialiser à chaque apparition.
     public void Reinitialiser()
     {
+        tailleMesuree = false; // mesurée à la première recherche d'appât (hitbox à jour)
         Liberer();
         EtatActuel = Etat.Libre;
         Force01 = 0f;
@@ -104,7 +111,7 @@ public class PoissonMordeur : MonoBehaviour
 
         if (comportement != null && (!comportement.enabled || comportement.EnSaut)) return;
         EspecePoisson e = poisson.Espece;
-        if (e == null || e.appetit <= 0f) return;
+        if (e == null || e.appetit <= 0f || TropGrosPourHamecon) return;
 
         Appat meilleur = null;
         float meilleureDist = rayonDetection * rayonDetection;
@@ -123,6 +130,34 @@ public class PoissonMordeur : MonoBehaviour
         AppatCible = meilleur;
         if (comportement != null) comportement.enabled = false;
         EtatActuel = Etat.Approche;
+    }
+
+    void MesurerTaille()
+    {
+        if (tailleMesuree || poisson == null) return;
+        tailleMesuree = true;
+        tropGros = poisson.Poids > PoidsMaxHamecon || LongueurHitbox() > LongueurMaxHamecon;
+    }
+
+    // Longueur de la hitbox solide du poisson (pas les zones de détection), à son échelle actuelle.
+    public float LongueurHitbox()
+    {
+        float longueur = 0f;
+        foreach (var c in GetComponentsInChildren<Collider>())
+        {
+            if (c.isTrigger) continue;
+            Vector3 e = c.transform.lossyScale;
+            float m = Mathf.Max(Mathf.Abs(e.x), Mathf.Max(Mathf.Abs(e.y), Mathf.Abs(e.z)));
+            float l = c switch
+            {
+                CapsuleCollider k => Mathf.Max(k.height, 2f * k.radius) * m,
+                BoxCollider b => Mathf.Max(Mathf.Abs(b.size.x * e.x), Mathf.Max(Mathf.Abs(b.size.y * e.y), Mathf.Abs(b.size.z * e.z))),
+                SphereCollider sp => 2f * sp.radius * m,
+                _ => c.bounds.size.magnitude * 0.7f
+            };
+            longueur = Mathf.Max(longueur, l);
+        }
+        return longueur;
     }
 
     static bool DansZoneXZ(ZoneNage zone, Vector3 p)

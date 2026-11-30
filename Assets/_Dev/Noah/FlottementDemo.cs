@@ -6,6 +6,7 @@ using UnityEngine;
 /// Remplace FlottementBateau (Aaron) dans la démo seulement.
 /// - Hauteur et inclinaison suivent l'eau d'Issa (4 points de la coque) + une houle lente.
 /// - Le joueur suit le point du pont sous ses pieds, mais sa tête ne penche pas (évite le mal des transports).
+///   Seulement s'il est sur le bateau : dans l'eau, il ne bouge pas avec lui.
 /// </summary>
 [DefaultExecutionOrder(-100)] // avant la locomotion du joueur
 public class FlottementDemo : MonoBehaviour
@@ -66,7 +67,8 @@ public class FlottementDemo : MonoBehaviour
         angleTangage = Mathf.Lerp(angleTangage, cibleTangage, k);
         angleRoulis = Mathf.Lerp(angleRoulis, cibleRoulis, k);
 
-        // Point du pont sous le joueur, avant de bouger le bateau.
+        // Point du pont sous le joueur, avant de bouger le bateau (seulement s'il est debout sur le bateau).
+        bool surLeBateau = joueur != null && SurLeBateau();
         Vector3 piedsLocal = joueur != null ? transform.InverseTransformPoint(joueur.position) : Vector3.zero;
 
         transform.SetPositionAndRotation(positionRepos + Vector3.up * hauteur,
@@ -74,11 +76,19 @@ public class FlottementDemo : MonoBehaviour
 
         // Le joueur suit ce point (translation seulement : la caméra ne penche pas).
         // Déplacement direct (pas CharacterController.Move, qui se cognerait aux colliders du pont pas encore déplacés).
-        if (joueur != null)
+        if (surLeBateau)
             joueur.position = transform.TransformPoint(piedsLocal);
 
         // Met à jour la physique tout de suite (pont et joueur) pour la gravité et la marche de cette image.
         Physics.SyncTransforms();
+    }
+
+    // Rayon vers le bas depuis le bassin du joueur : touche-t-il le bateau juste sous ses pieds ?
+    // (Le rayon part de l'intérieur du CharacterController, qui n'est donc pas touché.)
+    bool SurLeBateau()
+    {
+        return Physics.Raycast(joueur.position + Vector3.up * 0.5f, Vector3.down, out RaycastHit impact, 0.9f, ~0, QueryTriggerInteraction.Ignore)
+               && impact.collider.transform.IsChildOf(transform);
     }
 
     float Niveau(Vector3 p) => eau != null ? eau.GetWaterLevel(p) - eau.transform.position.y : 0f;
