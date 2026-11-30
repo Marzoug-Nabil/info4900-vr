@@ -63,3 +63,6 @@ desktop.ini
 *_BackUpThisFolder_ButDontShipItWithYourGame/
 *_BurstDebugInformation_DoNotShip/
 *.slnx
+
+# Sauvegardes automatiques de Blender
+*.blend1
