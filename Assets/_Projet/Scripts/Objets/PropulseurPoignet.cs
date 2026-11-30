@@ -6,6 +6,7 @@ using UnityEngine.InputSystem;
 /// Propulseur de poignet (main gauche) : dans l'eau, garder le bouton X de la manette gauche (bouton du bas,
 /// l'équivalent du A de la manette droite) propulse le joueur dans la direction où pointe la manette gauche,
 /// comme un petit jet. Ne marche que dans l'eau (NageFluide). Touche F au clavier (tests sur PC).
+/// Vitesse : 2,7 m/s, puis 50 % de plus (4,05 m/s) une fois la bouteille d'oxygène achetée.
 ///  - On dirige le jet en pointant la main ailleurs (vers le bas pour plonger). Relâcher le bouton coupe le jet ; on garde l'élan.
 ///  - Petites bulles qui partent vers l'arrière et vers le bas (loin des yeux), son simple généré par le code,
 ///    légère vibration de la manette.
@@ -16,8 +17,10 @@ using UnityEngine.InputSystem;
 public class PropulseurPoignet : MonoBehaviour
 {
     [Header("Poussée")]
-    [Tooltip("Vitesse atteinte (m/s). La marche est à 2,5 m/s.")]
-    public float vitesseMax = 3.85f;
+    [Tooltip("Vitesse atteinte sans la bouteille d'oxygène (m/s). La marche est à 2,5 m/s.")]
+    public float vitesseMax = 2.7f;
+    [Tooltip("Multiplicateur de vitesse une fois la bouteille d'oxygène achetée (BouteilleOxygene.Equipee).")]
+    public float bonusBouteille = 1.5f;
     [Tooltip("Accélération (m/s²).")]
     public float acceleration = 7f;
     [Tooltip("Temps pour démarrer, puis pour s'arrêter (s).")]
@@ -39,6 +42,8 @@ public class PropulseurPoignet : MonoBehaviour
     [Range(0f, 1f)] public float volume = 0.45f;
     [Range(0f, 1f)] public float vibration = 0.12f;
 
+    /// Vitesse atteinte en ce moment (m/s) : plus rapide avec la bouteille d'oxygène.
+    public float VitesseActuelle => vitesseMax * (BouteilleOxygene.Equipee ? bonusBouteille : 1f);
     /// Puissance actuelle (0 = éteint, 1 = pleine poussée).
     public float Puissance { get; private set; }
     /// Tests automatiques : bouton considéré comme appuyé, main pointée dans cette direction (monde), quand elle n'est pas nulle.
@@ -137,7 +142,7 @@ public class PropulseurPoignet : MonoBehaviour
         if (!dansLEau) Puissance = 0f;
 
         if (Puissance > 0f)
-            nage.Propulser(direction * vitesseMax * Puissance, acceleration * Puissance, Puissance);
+            nage.Propulser(direction * VitesseActuelle * Puissance, acceleration * Puissance, Puissance);
         AppliquerEffets();
     }
 

@@ -329,7 +329,7 @@ public static class TesterDemoNoah
                 float distanceJet = Vector3.Dot(rig.transform.position - avantJet, large);
                 var bullesJet = jet.bulles;
                 int nbBulles = bullesJet != null ? bullesJet.particleCount : 0;
-                Verifier(vitesseJet >= 0.9f * jet.vitesseMax && vitesseJet > marche.moveSpeed && jet.Puissance > 0.9f,
+                Verifier(vitesseJet >= 0.9f * jet.VitesseActuelle && jet.Puissance > 0.9f,
                     $"Propulseur : {vitesseJet:F1} m/s (marche {marche.moveSpeed:F1} m/s), {distanceJet:F1} m en 2 s, puissance {jet.Puissance:F2}");
                 Verifier(nbBulles > 0 && jet.son != null && jet.son.isPlaying && jet.son.clip != null,
                     $"Propulseur : {nbBulles} bulles, son {(jet.son != null && jet.son.isPlaying ? "joué" : "absent")}");

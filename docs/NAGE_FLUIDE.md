@@ -15,7 +15,7 @@ Contenu de la branche :
 | Sujet | Avant (`main`) | Maintenant (`nage-fluide`) |
 |---|---|---|
 | Nage | Le mouvement des mains donne une vitesse : l'eau semble solide. Flottaison « aimantée » à la surface | Corps avec masse et élan. On flotte en surface, on est presque neutre en profondeur. On avance à l'opposé du geste, le retour des bras ne coûte rien, marche avec un objet dans la main |
-| Propulseur (démo) | — | Gadget au poignet gauche : bouton X gardé dans l'eau = jet à 3,85 m/s vers où pointe la main, bulles et son |
+| Propulseur (démo) | — | Gadget au poignet gauche : bouton X gardé dans l'eau = jet à 2,7 m/s (4,05 m/s avec la bouteille d'oxygène) vers où pointe la main, bulles et son |
 | Joysticks dans l'eau | Nager (gauche), tourner par crans (droit) | **Coupés** (demande d'Issa, 2026-11-29) : on nage seulement avec les mains et le propulseur. Réactivables avec `joystickJambes` et `joystickOrientation` sur NageFluide |
 | Corps et poissons | Le corps (CharacterController) heurte les poissons | Le corps traverse les poissons ; seules les mains les touchent |
 | Gros poissons | Tous mordent à l'hameçon | Plus de 20 kg ou hitbox de plus de 1,5 m : ils ignorent l'hameçon |
@@ -131,7 +131,7 @@ Tous les nombres ci-dessus sont des champs publics de `NageFluide`, en français
 
 Un petit gadget sur le dos du poignet gauche. **Dans l'eau seulement** : on garde le **bouton X** de la manette gauche (le bouton du bas, l'équivalent du A de la manette droite) et il propulse le joueur **dans la direction où pointe la manette gauche**, comme un petit jet. Touche F au clavier (tests sur PC).
 
-- **Vitesse :** 3,85 m/s (30 % de moins que la première version à 5,5 m/s ; la marche est à 2,5 m/s), atteinte en moins d'une seconde. En relâchant, on garde l'élan.
+- **Vitesse :** 2,7 m/s (30 % de moins que 3,85 m/s, 2026-11-29), puis 50 % de plus (4,05 m/s) une fois la bouteille d'oxygène d'Issa achetée (`bonusBouteille`). La marche est à 2,5 m/s. Atteinte en moins d'une seconde. En relâchant, on garde l'élan.
 - **Direction :** celle de la manette gauche (comme le rayon). Pendant le jet, on le dirige en pointant ailleurs (vers le bas pour plonger) ; la direction est lissée sur 0,1 s pour ne pas trembler.
 - **Arrêt :** dès qu'on relâche le bouton.
 - Remplace l'ancien déclenchement « bras tendu vers l'avant et immobile » : plus de départs involontaires, et on peut viser dans toutes les directions.

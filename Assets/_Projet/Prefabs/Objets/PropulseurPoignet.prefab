@@ -315,7 +315,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2f00f3ae9925386718e8624f5f5017de, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PropulseurPoignet
-  vitesseMax: 3.85
+  vitesseMax: 2.7
+  bonusBouteille: 1.5
   acceleration: 7
   tempsMonteeDescente: {x: 0.35, y: 0.2}
   lissageDirection: 0.1

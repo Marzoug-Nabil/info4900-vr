@@ -4,19 +4,24 @@ using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Movement;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
+using UnityEngine.XR.Interaction.Toolkit.Locomotion.Turning;
 using UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets;
 
+// Dans l'eau : ni déplacement ni rotation au joystick (demande d'Issa), on nage avec les mains.
+// Le joystick et la rotation sont rétablis en sortant de l'eau.
 public sealed class AncreNageAaron : TeleportationAnchor
 {
     [SerializeField] private XROrigin joueur;
     [SerializeField] private WaterVolume eau;
     private NageJoueur nage;
     private ContinuousMoveProvider joystick;
-    private ControllerInputActionManager mainGauche;
+    private ControllerInputActionManager mainGauche, mainDroite;
+    private SnapTurnProvider tourner;
+    private ContinuousTurnProvider tournerContinu;
     private ChoixDeplacement choix;
     private bool enNage;
-    private bool joystickAvant;
-    private bool mainAvant;
+    private bool joystickAvant, tournerAvant, tournerContinuAvant;
+    private bool mainAvant, mainDroiteAvant;
 
     protected override void Awake()
     {
@@ -26,13 +31,12 @@ public sealed class AncreNageAaron : TeleportationAnchor
             return;
         choix = joueur.GetComponentInChildren<ChoixDeplacement>(true);
         joystick = joueur.GetComponentInChildren<ContinuousMoveProvider>(true);
+        tourner = joueur.GetComponentInChildren<SnapTurnProvider>(true);
+        tournerContinu = joueur.GetComponentInChildren<ContinuousTurnProvider>(true);
         foreach (var manette in joueur.GetComponentsInChildren<ControllerInputActionManager>(true))
         {
-            if (manette.name.Contains("Left"))
-            {
-                mainGauche = manette;
-                break;
-            }
+            if (manette.name.Contains("Left")) mainGauche = manette;
+            else if (manette.name.Contains("Right")) mainDroite = manette;
         }
     }
 
@@ -50,10 +54,16 @@ public sealed class AncreNageAaron : TeleportationAnchor
 
         enNage = true;
         joystickAvant = joystick.enabled;
+        tournerAvant = tourner != null && tourner.enabled;
+        tournerContinuAvant = tournerContinu != null && tournerContinu.enabled;
         mainAvant = mainGauche != null && mainGauche.smoothMotionEnabled;
-        joystick.enabled = true;
-        if (mainGauche != null)
-            mainGauche.smoothMotionEnabled = true;
+        mainDroiteAvant = mainDroite != null && mainDroite.smoothMotionEnabled;
+        joystick.enabled = false;
+        if (tourner != null) tourner.enabled = false;
+        if (tournerContinu != null) tournerContinu.enabled = false;
+        // Mode joystick sur les deux mains : le joystick ne vise plus la téléportation dans l'eau.
+        if (mainGauche != null) mainGauche.smoothMotionEnabled = true;
+        if (mainDroite != null) mainDroite.smoothMotionEnabled = true;
     }
 
     protected override void OnDisable()
@@ -69,8 +79,12 @@ public sealed class AncreNageAaron : TeleportationAnchor
         enNage = false;
         if (joystick != null)
             joystick.enabled = joystickAvant;
+        if (tourner != null) tourner.enabled = tournerAvant;
+        if (tournerContinu != null) tournerContinu.enabled = tournerContinuAvant;
         if (mainGauche != null)
             mainGauche.smoothMotionEnabled = mainAvant;
+        if (mainDroite != null)
+            mainDroite.smoothMotionEnabled = mainDroiteAvant;
     }
 
     protected override bool GenerateTeleportRequest(IXRInteractor interactor, RaycastHit hit, ref TeleportRequest requete)
