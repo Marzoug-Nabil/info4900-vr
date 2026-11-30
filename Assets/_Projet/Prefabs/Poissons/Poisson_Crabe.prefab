@@ -109,6 +109,10 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967295
   rayonCasier: 4
+  modele: {fileID: 0}
+  hauteurPas: 0.01
+  anglePas: 6
+  frequencePas: 4
   animateur: {fileID: 554733045178775178}
   etatMarche: Marche
   etatRepos: Repos

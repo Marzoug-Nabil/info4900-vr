@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
 using UnityEditor.Animations;
@@ -20,6 +21,7 @@ using UnityEngine.Rendering;
 // 14. Prix par poisson (5 $ à 300 $, ordre réaliste), rareté et fréquence selon le prix.
 // 15. Tester toutes les espèces dans la scène ouverte (en Play, rien n'est enregistré).
 // 16. Crochet à main (gaffe) : prefab Prefabs/Objets/CrochetMain + crochet de test (G / H).
+// 17. Profondeurs (4 niveaux), gros poissons de décor (non attrapables), groupes de copies, réparation des animations.
 public static class CreerPoissonsNabil
 {
     const string DossierPrefabs = "Assets/_Projet/Prefabs/Poissons";
@@ -1228,18 +1230,27 @@ public static class CreerPoissonsNabil
             return;
         }
 
-        string[] decor = { "Dolphin", "Whale", "Mantaray" };
         EspecePoisson[] toutes = AssetDatabase.FindAssets("t:EspecePoisson", new[] { DossierEspeces })
             .Select(g => AssetDatabase.LoadAssetAtPath<EspecePoisson>(AssetDatabase.GUIDToAssetPath(g)))
-            .Where(e => e != null && e.prefab != null && !decor.Contains(e.name.Replace("Espece_", "")))
+            .Where(e => e != null && e.prefab != null)
             .ToArray();
+
+        // Zone assez profonde pour les 4 niveaux (surface, milieu, fond, abysses) — seulement pendant le test.
+        ZoneNage zoneTest = Object.FindFirstObjectByType<ZoneNage>();
+        if (zoneTest != null && zoneTest.taille.y < ProfondeurZoneConseillee)
+        {
+            float surface = zoneTest.SurfaceY;
+            zoneTest.taille.y = ProfondeurZoneConseillee;
+            // Le haut de la boîte reste à la surface ; elle descend plus bas.
+            zoneTest.transform.position = new Vector3(zoneTest.transform.position.x, surface - ProfondeurZoneConseillee * 0.5f, zoneTest.transform.position.z);
+        }
 
         SerializedObject sg = new SerializedObject(generateur);
         SerializedProperty liste = sg.FindProperty("especes");
         liste.arraySize = toutes.Length;
         for (int i = 0; i < toutes.Length; i++) liste.GetArrayElementAtIndex(i).objectReferenceValue = toutes[i];
         SerializedProperty max = sg.FindProperty("maxPoissons");
-        if (max.intValue < 30) max.intValue = 30;
+        if (max.intValue < 45) max.intValue = 45;
         sg.ApplyModifiedPropertiesWithoutUndo();
 
         generateur.Reinitialiser();
@@ -1359,6 +1370,276 @@ public static class CreerPoissonsNabil
         if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", lisse);
         AssetDatabase.CreateAsset(m, chemin);
         return m;
+    }
+
+    // ---------- 17. Profondeurs, décor, groupes et animations ----------
+    // 4 niveaux de profondeur, en PART de la hauteur d'eau (s'adapte si l'eau devient plus profonde) :
+    //   Surface   2 – 15 %   Milieu  12 – 35 %   Fond  35 – 70 %   Abysses  65 – 95 %
+    // Ex. eau de 30 m : surface 0,6–4,5 m · milieu 3,6–10 m · fond 10–21 m · abysses 19–28 m.
+    // La zone (ZoneNage, « Profondeur auto ») mesure le fond marin au début du jeu.
+    // Valeurs en mètres gardées en secours (si une zone n'utilise pas la profondeur relative) :
+    //   Surface  0,3 – 1,5 m : petits poissons, bancs (tropicaux, harengs…)
+    //   Milieu   1,2 – 3 m   : poissons moyens (bar, morue, saumon…)
+    //   Fond     2,5 – 4,5 m : poissons de fond (mérou, baudroie, plie, flétan…) et crustacés
+    //   Abysses  4,5 – 7,5 m : GROS poissons de DÉCOR, non attrapables (requins, thons, espadon, baleine, dauphins, raie manta)
+
+    const float ProfondeurZoneConseillee = 8f;
+
+    enum Niveau { Surface, Milieu, Fond, Abysses }
+
+    static Vector2 ProfondeurDuNiveau(Niveau n) => n switch
+    {
+        Niveau.Surface => new Vector2(0.3f, 1.5f),
+        Niveau.Milieu => new Vector2(1.2f, 3f),
+        Niveau.Fond => new Vector2(2.5f, 4.5f),
+        _ => new Vector2(4.5f, 7.5f)
+    };
+
+    static Vector2 PartDuNiveau(Niveau n) => n switch
+    {
+        Niveau.Surface => new Vector2(0.02f, 0.15f),
+        Niveau.Milieu => new Vector2(0.12f, 0.35f),
+        Niveau.Fond => new Vector2(0.35f, 0.70f),
+        _ => new Vector2(0.65f, 0.95f)
+    };
+
+    static readonly System.Collections.Generic.Dictionary<string, Niveau> NiveauxProfondeur =
+        new System.Collections.Generic.Dictionary<string, Niveau>
+    {
+        // Surface
+        { "Fish1", Niveau.Surface }, { "Hareng", Niveau.Surface }, { "Maquereau", Niveau.Surface },
+        { "PoissonClown", Niveau.Surface }, { "ClownArlequin", Niveau.Surface }, { "Demoiselle", Niveau.Surface },
+        { "Guppy", Niveau.Surface }, { "Sergent", Niveau.Surface }, { "ChirurgienBleu", Niveau.Surface },
+        { "Combattant", Niveau.Surface }, { "PoissonAnge", Niveau.Surface }, { "PoissonPapillon", Niveau.Surface },
+        { "LabreArcEnCiel", Niveau.Surface }, { "PoissonCoffre", Niveau.Surface },
+        // Milieu
+        { "Fish2", Niveau.Milieu }, { "Fish2Dore", Niveau.Milieu }, { "Bar", Niveau.Milieu }, { "Morue", Niveau.Milieu },
+        { "Saumon", Niveau.Milieu }, { "VivaneauRouge", Niveau.Milieu }, { "PerroquetVert", Niveau.Milieu },
+        { "PerroquetRouge", Niveau.Milieu }, { "Seiche", Niveau.Milieu }, { "Discus", Niveau.Milieu },
+        { "BalisteClown", Niveau.Milieu }, { "PoissonGlobe", Niveau.Milieu }, { "PoissonGlobeEpineux", Niveau.Milieu },
+        { "Bonite", Niveau.Milieu },
+        // Fond
+        { "Fish3", Niveau.Fond }, { "Merou", Niveau.Fond }, { "Baudroie", Niveau.Fond }, { "Plie", Niveau.Fond },
+        { "Fletan", Niveau.Fond }, { "PoissonChat", Niveau.Fond }, { "Crabe", Niveau.Fond }, { "CrabeRouge", Niveau.Fond },
+        { "CrabeDesNeiges", Niveau.Fond }, { "Homard", Niveau.Fond }, { "Crevette", Niveau.Fond }, { "Pieuvre", Niveau.Fond },
+        // Abysses (décor)
+        { "Requin", Niveau.Abysses }, { "RequinBleu", Niveau.Abysses }, { "Espadon", Niveau.Abysses },
+        { "ThonRouge", Niveau.Abysses }, { "ThonAlbacore", Niveau.Abysses }, { "Shark", Niveau.Abysses },
+        { "Whale", Niveau.Abysses }, { "Dolphin", Niveau.Abysses }, { "Mantaray", Niveau.Abysses },
+    };
+
+    // Groupes particuliers (sinon : commun 3–6, peu commun 2–3, plus rare 1).
+    static readonly System.Collections.Generic.Dictionary<string, Vector2Int> GroupesSpeciaux =
+        new System.Collections.Generic.Dictionary<string, Vector2Int>
+    {
+        { "Hareng", new Vector2Int(5, 8) }, { "Maquereau", new Vector2Int(4, 7) }, { "Demoiselle", new Vector2Int(5, 8) },
+        { "Guppy", new Vector2Int(5, 8) }, { "Sergent", new Vector2Int(4, 6) }, { "Crevette", new Vector2Int(4, 7) },
+        { "ThonRouge", new Vector2Int(3, 5) }, { "ThonAlbacore", new Vector2Int(3, 5) }, { "Dolphin", new Vector2Int(2, 4) },
+        { "Whale", new Vector2Int(1, 1) }, { "Mantaray", new Vector2Int(1, 2) },
+    };
+
+    [MenuItem("Outils/Nabil/17. Profondeurs, gros poissons de décor, groupes et animations")]
+    static void AppliquerProfondeursEtDecor()
+    {
+        var rapportAnim = new System.Collections.Generic.List<string>();
+        var parNiveau = new System.Collections.Generic.Dictionary<Niveau, System.Collections.Generic.List<string>>();
+        var inconnues = new System.Collections.Generic.List<string>();
+
+        foreach (string guid in AssetDatabase.FindAssets("t:EspecePoisson", new[] { DossierEspeces }))
+        {
+            string chemin = AssetDatabase.GUIDToAssetPath(guid);
+            EspecePoisson e = AssetDatabase.LoadAssetAtPath<EspecePoisson>(chemin);
+            if (e == null) continue;
+            string nom = System.IO.Path.GetFileNameWithoutExtension(chemin).Replace("Espece_", "");
+
+            if (!NiveauxProfondeur.TryGetValue(nom, out Niveau niveau)) { niveau = Niveau.Milieu; inconnues.Add(nom); }
+            e.profondeur = ProfondeurDuNiveau(niveau);
+            e.profondeurRelative = PartDuNiveau(niveau);
+
+            // Les gros poissons des abysses : décor seulement.
+            bool decor = niveau == Niveau.Abysses;
+            e.attrapable = !decor;
+            if (decor) { e.appetit = 0f; e.peutEtreRare = false; e.peutSauter = false; e.frequence = 0.15f; }
+
+            // Combien de copies apparaissent ensemble.
+            Vector2Int groupe;
+            if (!GroupesSpeciaux.TryGetValue(nom, out groupe))
+                groupe = e.rarete == EspecePoisson.Rarete.Commun ? new Vector2Int(3, 6)
+                       : e.rarete == EspecePoisson.Rarete.PeuCommun ? new Vector2Int(2, 3)
+                       : new Vector2Int(1, 1);
+            if (e.prefab != null && e.prefab.GetComponent<CrustaceComportement>() != null)
+                groupe = new Vector2Int(Mathf.Min(groupe.x, 2), Mathf.Min(groupe.y, 3)); // crustacés : petits groupes
+            e.groupe = groupe;
+            if (groupe.y >= 3 && e.prefab != null && e.prefab.GetComponent<PoissonComportement>() != null) e.enBanc = true;
+
+            EditorUtility.SetDirty(e);
+            if (!parNiveau.ContainsKey(niveau)) parNiveau[niveau] = new System.Collections.Generic.List<string>();
+            parNiveau[niveau].Add(e.nomAffiche + (decor ? " (décor)" : ""));
+
+            // Animation : vraie animation ? sinon nage par le code (squelette) ou ondulation.
+            if (e.prefab != null) rapportAnim.Add(ReparerAnimation(e.prefab.gameObject, e.nomAffiche));
+        }
+        AssetDatabase.SaveAssets();
+
+        // Dans une scène de test : zone assez profonde et plus de poissons.
+        var scene = EditorSceneManager.GetActiveScene();
+        bool sceneDeTest = !scene.path.StartsWith("Assets/_Projet/Scenes");
+        string zoneInfo = "";
+        if (sceneDeTest && !EditorApplication.isPlaying)
+        {
+            ZoneNage zone = Object.FindFirstObjectByType<ZoneNage>();
+            GenerateurPoissons gen = Object.FindFirstObjectByType<GenerateurPoissons>();
+            if (zone != null && zone.taille.y < ProfondeurZoneConseillee)
+            {
+                Undo.RecordObject(zone, "Zone plus profonde");
+                Undo.RecordObject(zone.transform, "Zone plus profonde");
+                float surface = zone.SurfaceY;
+                zone.taille.y = ProfondeurZoneConseillee;
+                zone.transform.position = new Vector3(zone.transform.position.x, surface - ProfondeurZoneConseillee * 0.5f, zone.transform.position.z);
+                zoneInfo += $"Zone : {ProfondeurZoneConseillee} m de profondeur. ";
+            }
+            if (gen != null)
+            {
+                SerializedObject sg = new SerializedObject(gen);
+                SerializedProperty max = sg.FindProperty("maxPoissons");
+                if (max.intValue < 45) { max.intValue = 45; zoneInfo += "Max poissons : 45. "; }
+
+                // Ajoute les gros poissons de décor au générateur (s'ils n'y sont pas).
+                SerializedProperty liste = sg.FindProperty("especes");
+                int ajoutes = 0;
+                foreach (var kv in NiveauxProfondeur.Where(kv => kv.Value == Niveau.Abysses))
+                {
+                    EspecePoisson d = AssetDatabase.LoadAssetAtPath<EspecePoisson>($"{DossierEspeces}/Espece_{kv.Key}.asset");
+                    if (d == null || d.prefab == null) continue;
+                    bool present = false;
+                    for (int i = 0; i < liste.arraySize; i++)
+                        if (liste.GetArrayElementAtIndex(i).objectReferenceValue == d) present = true;
+                    if (present) continue;
+                    liste.arraySize++;
+                    liste.GetArrayElementAtIndex(liste.arraySize - 1).objectReferenceValue = d;
+                    ajoutes++;
+                }
+                if (ajoutes > 0) zoneInfo += $"{ajoutes} gros poissons de décor ajoutés au générateur. ";
+                sg.ApplyModifiedProperties();
+            }
+            if (zoneInfo.Length > 0) EditorSceneManager.MarkSceneDirty(scene);
+        }
+
+        string resume = string.Join("\n", parNiveau.OrderBy(kv => kv.Key)
+            .Select(kv => $"{kv.Key} ({PartDuNiveau(kv.Key).x * 100:0}–{PartDuNiveau(kv.Key).y * 100:0} % de la hauteur d'eau) : {kv.Value.Count} espèces"));
+        Debug.Log("[Profondeurs]\n" + string.Join("\n", parNiveau.OrderBy(kv => kv.Key)
+            .Select(kv => $"{kv.Key} : {string.Join(", ", kv.Value)}")));
+        Debug.Log("[Animations]\n" + string.Join("\n", rapportAnim));
+
+        string message = resume + "\n\nLes gros poissons (abysses) sont du décor : ils nagent mais ne s'attrapent pas.\n" + zoneInfo +
+                         "\nPour 01_Bateau (Aaron) : rien à changer pour la profondeur (la zone mesure le fond marin toute seule au début du jeu). Max Poissons ≈ 45." +
+                         "\n\nDétail des animations : voir la Console.";
+        if (inconnues.Count > 0) message += $"\n\nPas dans la liste (mis au milieu) : {string.Join(", ", inconnues)}";
+        EditorUtility.DisplayDialog("Profondeurs et décor", message, "OK");
+    }
+
+    // Fait boucler les animations (réglage d'import du modèle). Retourne le nombre de fichiers changés.
+    static int FaireBoucler(IEnumerable<AnimationClip> clips)
+    {
+        int changes = 0;
+        var modeles = new HashSet<string>();
+        foreach (AnimationClip clip in clips.Distinct())
+        {
+            if (clip == null) continue;
+            string p = AssetDatabase.GetAssetPath(clip);
+            if (AssetImporter.GetAtPath(p) is ModelImporter mi)
+            {
+                if (!modeles.Add(p)) continue;
+                ModelImporterClipAnimation[] liste = mi.clipAnimations;
+                bool vide = liste == null || liste.Length == 0;
+                if (vide) liste = mi.defaultClipAnimations;
+                bool change = vide;
+                foreach (ModelImporterClipAnimation ca in liste)
+                    if (!ca.loopTime) { ca.loopTime = true; change = true; }
+                if (!change || liste.Length == 0) continue;
+                mi.clipAnimations = liste;
+                mi.SaveAndReimport();
+                changes++;
+            }
+            else
+            {
+                AnimationClipSettings reglages = AnimationUtility.GetAnimationClipSettings(clip);
+                if (reglages.loopTime) continue;
+                reglages.loopTime = true;
+                AnimationUtility.SetAnimationClipSettings(clip, reglages);
+                EditorUtility.SetDirty(clip);
+                changes++;
+            }
+        }
+        if (changes > 0) AssetDatabase.SaveAssets();
+        return changes;
+    }
+
+    // Vérifie l'animation d'un prefab et la répare si besoin. Retourne une ligne pour le rapport.
+    static string ReparerAnimation(GameObject prefab, string nom)
+    {
+        string chemin = AssetDatabase.GetAssetPath(prefab);
+        Animator a = prefab.GetComponentInChildren<Animator>(true);
+        AnimationClip[] clips = a != null && a.runtimeAnimatorController != null ? a.runtimeAnimatorController.animationClips : new AnimationClip[0];
+        bool crustace = prefab.GetComponent<CrustaceComportement>() != null;
+
+        if (clips.Length > 0)
+        {
+            // Beaucoup de modèles (pack KOFT) importaient la nage SANS boucle : elle jouait une seule fois
+            // (1 seconde), puis le poisson glissait figé. On la fait boucler.
+            int boucles = FaireBoucler(clips);
+            using (var edition = new PrefabUtility.EditPrefabContentsScope(chemin))
+            {
+                PoissonComportement pc = edition.prefabContentsRoot.GetComponent<PoissonComportement>();
+                if (pc != null)
+                {
+                    SerializedObject sc = new SerializedObject(pc);
+                    // Le corps nage déjà avec l'animation : on garde seulement un petit balancement.
+                    if (sc.FindProperty("angleOndulation").floatValue > 3f) sc.FindProperty("angleOndulation").floatValue = 3f;
+                    if (sc.FindProperty("animateur").objectReferenceValue == null)
+                        sc.FindProperty("animateur").objectReferenceValue = edition.prefabContentsRoot.GetComponentInChildren<Animator>(true);
+                    sc.ApplyModifiedPropertiesWithoutUndo();
+                }
+            }
+            string noms = string.Join(", ", clips.Select(c => c.name).Distinct());
+            return boucles > 0 ? $"RÉPARÉ  {nom} : l'animation « {noms} » ne jouait qu'une fois → elle boucle maintenant"
+                               : $"OK  {nom} : animation « {noms} » (en boucle)";
+        }
+        if (crustace)
+            return $"OK  {nom} : marche au fond (petits pas par le code)";
+
+        int os = prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true).SelectMany(r => r.bones).Where(b => b != null).Distinct().Count();
+        using (var edition = new PrefabUtility.EditPrefabContentsScope(chemin))
+        {
+            GameObject r = edition.prefabContentsRoot;
+            PoissonComportement pc = r.GetComponent<PoissonComportement>();
+            if (os >= 2)
+            {
+                NageProcedurale np = r.GetComponent<NageProcedurale>() ?? r.AddComponent<NageProcedurale>();
+                // Pieuvre et seiche : les tentacules s'ouvrent et se ferment au lieu d'onduler comme un poisson.
+                bool tentacules = nom.IndexOf("ieuvre", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                  nom.IndexOf("eiche", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                  nom.IndexOf("ctopus", System.StringComparison.OrdinalIgnoreCase) >= 0;
+                SerializedObject sn = new SerializedObject(np);
+                sn.FindProperty("style").enumValueIndex = tentacules ? 1 : 0;
+                sn.ApplyModifiedPropertiesWithoutUndo();
+                if (pc != null)
+                {
+                    SerializedObject sc = new SerializedObject(pc);
+                    sc.FindProperty("angleOndulation").floatValue = 4f; // un peu de balancement en plus du corps qui ondule
+                    sc.ApplyModifiedPropertiesWithoutUndo();
+                }
+                return $"RÉPARÉ  {nom} : pas d'animation → {(tentacules ? "tentacules" : "nage")} par le code ({os} os)";
+            }
+            if (pc != null)
+            {
+                SerializedObject sc = new SerializedObject(pc);
+                if (sc.FindProperty("angleOndulation").floatValue < 12f) sc.FindProperty("angleOndulation").floatValue = 14f;
+                sc.FindProperty("frequenceOndulation").floatValue = 3f;
+                sc.ApplyModifiedPropertiesWithoutUndo();
+            }
+            return $"ATTENTION  {nom} : ni animation ni squelette → simple ondulation (modèle à changer si possible)";
+        }
     }
 
     // ---------- 11. Panneau de tutoriel ----------

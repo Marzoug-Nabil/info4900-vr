@@ -160,7 +160,7 @@ public class CrustaceComportement : MonoBehaviour
 
     float Fond(Vector3 p)
     {
-        float bas = zone.Boite.min.y;
+        float bas = zone.FondA(p); // fond mesuré par la zone (récifs compris)
         if (suivreLeSol)
         {
             Vector3 depart = new Vector3(p.x, zone.SurfaceY, p.z);

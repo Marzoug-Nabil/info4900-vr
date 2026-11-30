@@ -18,7 +18,7 @@ MonoBehaviour:
   rarete: 4
   prixParKg: 35
   prixParPoisson: 170
-  peutEtreRare: 1
+  peutEtreRare: 0
   poidsMin: 10
   poidsMax: 40
   echelleMin: 0.09294775
@@ -26,7 +26,8 @@ MonoBehaviour:
   vitesseMin: 1
   vitesseMax: 1.6
   vitesseRotation: 90
-  profondeur: {x: 0.5, y: 1.6}
+  profondeur: {x: 4.5, y: 7.5}
+  profondeurRelative: {x: 0.65, y: 0.95}
   peutFuir: 0
   rayonFuite: 2
   multiplicateurFuite: 2.5
@@ -37,7 +38,9 @@ MonoBehaviour:
   sautsParMinute: 1
   hauteurSaut: {x: 0.5, y: 1.2}
   vitesseHorizontaleSaut: 2
-  appetit: 0.3
+  appetit: 0
   enduranceCombat: 18
   forceCombat: 0.85
-  frequence: 0.25
+  attrapable: 0
+  groupe: {x: 3, y: 5}
+  frequence: 0.15

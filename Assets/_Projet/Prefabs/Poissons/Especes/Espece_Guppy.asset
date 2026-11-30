@@ -26,7 +26,8 @@ MonoBehaviour:
   vitesseMin: 0.4
   vitesseMax: 0.7
   vitesseRotation: 90
-  profondeur: {x: 0.3, y: 1}
+  profondeur: {x: 0.3, y: 1.5}
+  profondeurRelative: {x: 0.02, y: 0.15}
   peutFuir: 0
   rayonFuite: 2
   multiplicateurFuite: 2.5
@@ -40,4 +41,6 @@ MonoBehaviour:
   appetit: 0.9
   enduranceCombat: 1
   forceCombat: 0.1
+  attrapable: 1
+  groupe: {x: 5, y: 8}
   frequence: 2

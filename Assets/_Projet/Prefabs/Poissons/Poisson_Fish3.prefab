@@ -105,6 +105,12 @@ MonoBehaviour:
   nouvelleCibleToutesLes: {x: 3, y: 8}
   acceleration: 2
   penteMax: 0.4
+  pasPromenade: {x: 2, y: 7}
+  variationVitesse: 0.35
+  pausesParMinute: 1.5
+  zigzag: 15
+  inclinaisonVirage: 20
+  escapadesParMinute: 0.5
   poidsCible: 0.6
   poidsSeparation: 1.5
   poidsAlignement: 1

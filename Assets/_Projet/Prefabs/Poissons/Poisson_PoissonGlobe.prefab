@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 9038915481359458877}
   - component: {fileID: 5954992649702190577}
   - component: {fileID: 7920397673035109490}
+  - component: {fileID: 3700502849820137932}
   m_Layer: 0
   m_Name: Poisson_PoissonGlobe
   m_TagString: Untagged
@@ -105,6 +106,12 @@ MonoBehaviour:
   nouvelleCibleToutesLes: {x: 3, y: 8}
   acceleration: 2
   penteMax: 0.4
+  pasPromenade: {x: 2, y: 7}
+  variationVitesse: 0.35
+  pausesParMinute: 1.5
+  zigzag: 15
+  inclinaisonVirage: 20
+  escapadesParMinute: 0.5
   poidsCible: 0.6
   poidsSeparation: 1.5
   poidsAlignement: 1
@@ -112,7 +119,7 @@ MonoBehaviour:
   gravite: 9.81
   multiplicateurMontee: 2
   modele: {fileID: 1506243055912928601}
-  angleOndulation: 8
+  angleOndulation: 4
   frequenceOndulation: 2
   animateur: {fileID: 0}
   menaces: []
@@ -161,6 +168,25 @@ CapsuleCollider:
   m_Height: 0.8624999
   m_Direction: 2
   m_Center: {x: -0.0007324219, y: 0.0007324218, z: 0}
+--- !u!114 &3700502849820137932
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8908385513838201456}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cf344c4e2b8c04451ab52517b0103148, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NageProcedurale
+  style: 0
+  amplitude: 30
+  frequence: 2.5
+  retardOnde: 0.7
+  vitesseNormale: 0.4
+  largeurColonne: 0.2
+  courbureVirage: 15
 --- !u!1001 &967876071969087497
 PrefabInstance:
   m_ObjectHideFlags: 0

@@ -81,12 +81,14 @@ public class Poisson : MonoBehaviour
         }
     }
     public Etat EtatActuel { get; private set; } = Etat.Nage;
-    public bool PeutEtreAttrape => EtatActuel == Etat.Nage;
+    // Un poisson de décor (espèce non attrapable) nage mais ne peut jamais être attrapé.
+    public bool PeutEtreAttrape => EtatActuel == Etat.Nage && (espece == null || espece.attrapable);
     public GenerateurPoissons Generateur { get; set; }
 
     Rigidbody rb;
     CapsuleCollider hitbox;
     PoissonComportement comportement;
+    public PoissonComportement Comportement => comportement;
     CrustaceComportement crustace;
     PoissonMordeur mordeur;
     Vector3 echelleDeBase;

@@ -18,6 +18,20 @@ public class PoissonComportement : MonoBehaviour
     [Tooltip("Pente maximale de nage (0 = à plat, 1 = vertical)")]
     [Range(0f, 1f)] [SerializeField] float penteMax = 0.4f;
 
+    [Header("Nage naturelle")]
+    [Tooltip("Distance (m) entre deux points de promenade (min, max) : il flâne au lieu de traverser toute la zone")]
+    [SerializeField] Vector2 pasPromenade = new Vector2(2f, 7f);
+    [Tooltip("Le poisson accélère et ralentit tout seul (0 = vitesse constante)")]
+    [Range(0f, 1f)] [SerializeField] float variationVitesse = 0.35f;
+    [Tooltip("Nombre moyen de pauses par minute (il reste presque sur place un moment)")]
+    [SerializeField] float pausesParMinute = 1.5f;
+    [Tooltip("Petits écarts de direction en nageant (degrés)")]
+    [SerializeField] float zigzag = 15f;
+    [Tooltip("Inclinaison du corps dans les virages (degrés)")]
+    [SerializeField] float inclinaisonVirage = 20f;
+    [Tooltip("Nombre moyen de fois par minute où un poisson quitte son banc un moment")]
+    [SerializeField] float escapadesParMinute = 0.5f;
+
     [Header("Banc (règles des « boids »)")]
     [Tooltip("Envie d'aller vers la destination du banc")]
     [SerializeField] float poidsCible = 0.6f;
@@ -62,6 +76,11 @@ public class PoissonComportement : MonoBehaviour
     float phase;
     Quaternion rotationModele;
     Transform cameraJoueur;
+    int groupe;            // numéro du groupe (banc) donné par le générateur
+    bool enGroupe;         // faux = apparu seul
+    float graine;          // pour que chaque poisson nage un peu différemment
+    float finPause, finEscapade, roulis, lacetPrecedent;
+    Vector3 directionLissee; // direction voulue, lissée : pas de tremblements dans les bancs
 
     public bool EnFuite { get; private set; }
     public bool EnSaut => mode != Mode.Nage;
@@ -83,8 +102,31 @@ public class PoissonComportement : MonoBehaviour
         if (Camera.main != null) cameraJoueur = Camera.main.transform;
         mode = Mode.Nage;
         sousLeau = true;
+        groupe = -GetInstanceID(); // seul, tant que le générateur ne dit pas le contraire
+        enGroupe = false;
+        graine = Random.Range(0f, 100f);
+        finPause = finEscapade = 0f;
+        roulis = 0f;
+        lacetPrecedent = transform.eulerAngles.y;
+        directionLissee = transform.forward;
+
+        // Animation de nage : chaque poisson commence à un moment différent (pas tous la queue en même temps).
+        if (animateur == null) animateur = GetComponentInChildren<Animator>();
+        if (animateur != null && animateur.isActiveAndEnabled && animateur.runtimeAnimatorController != null)
+        {
+            int etat = animateur.GetCurrentAnimatorStateInfo(0).shortNameHash;
+            if (etat != 0) animateur.Play(etat, 0, Random.value);
+        }
+
         NouvelleCible();
         ProgrammerSaut();
+    }
+
+    // Appelé par le générateur : à quel groupe appartient ce poisson.
+    public void DefinirGroupe(int numero, bool avecDautres)
+    {
+        groupe = numero;
+        enGroupe = avecDautres;
     }
 
     // Fait sauter le poisson maintenant (utile pour les tests).
@@ -127,28 +169,72 @@ public class PoissonComportement : MonoBehaviour
             direction = loin.sqrMagnitude > 0.0001f ? loin.normalized : transform.forward;
             vitesseVoulue = vitesseDeBase * e.multiplicateurFuite;
             minuteurCible = 0f;
-        }
-        else if (e.enBanc && poisson.Generateur != null)
-        {
-            cible = poisson.Generateur.CibleBanc(e);
-            direction = DirectionBanc(e, pos);
+            directionLissee = direction;
         }
         else
         {
-            minuteurCible -= dt;
-            if (minuteurCible <= 0f || (cible - pos).sqrMagnitude < distanceCibleAtteinte * distanceCibleAtteinte)
+            float t = Time.time;
+            bool banc = e.enBanc && enGroupe && t >= finEscapade && poisson.Generateur != null;
+
+            // De temps en temps, un poisson quitte son banc pour se promener seul, puis revient.
+            if (banc && Random.value < escapadesParMinute / 60f * dt)
+            {
+                finEscapade = t + Random.Range(6f, 15f);
+                banc = false;
                 NouvelleCible();
-            direction = (cible - pos).normalized;
+            }
+
+            if (banc)
+            {
+                cible = poisson.Generateur.CibleBanc(e, groupe, pos);
+                direction = DirectionBanc(e, pos);
+            }
+            else
+            {
+                minuteurCible -= dt;
+                if (minuteurCible <= 0f || (cible - pos).sqrMagnitude < distanceCibleAtteinte * distanceCibleAtteinte)
+                    NouvelleCible();
+                direction = (cible - pos).normalized;
+
+                // Petites pauses (seulement seul : sinon le banc se casse).
+                if (t >= finPause && Random.value < pausesParMinute / 60f * dt) finPause = t + Random.Range(1.5f, 4f);
+                if (t < finPause) vitesseVoulue = vitesseDeBase * 0.15f;
+            }
+
+            // Vitesse qui varie doucement (ni robot, ni tous pareils).
+            float bruit = Mathf.PerlinNoise(t * 0.25f, graine) * 2f - 1f;
+            if (t >= finPause) vitesseVoulue = vitesseDeBase * (1f + variationVitesse * bruit);
+
+            // Petits écarts de direction, lents, comme un vrai poisson qui hésite (moins en banc : le banc suffit).
+            float ecart = (Mathf.PerlinNoise(graine, t * 0.15f) * 2f - 1f) * zigzag * (banc ? 0.3f : 1f);
+            direction = Quaternion.AngleAxis(ecart, Vector3.up) * direction;
+
+            // On lisse la direction voulue : les règles du banc changent un peu à chaque image,
+            // sans ça le poisson hésite à gauche / à droite plusieurs fois par seconde.
+            if (directionLissee.sqrMagnitude < 0.0001f) directionLissee = transform.forward;
+            directionLissee = Vector3.Slerp(directionLissee, direction, 1f - Mathf.Exp(-2.5f * dt));
+            direction = directionLissee;
         }
 
-        // Tourner doucement (pente limitée)
+        // Tourner doucement (pente limitée), sans l'inclinaison du virage précédent.
+        transform.rotation = Quaternion.LookRotation(transform.forward, Vector3.up);
         direction.y = Mathf.Clamp(direction.y, -penteMax, penteMax);
-        Tourner(direction, e.vitesseRotation * (EnFuite ? 2f : 1f), dt);
+        float angleRestant = Vector3.Angle(transform.forward, direction);
+        float douceur = Mathf.Clamp(angleRestant / 45f, 0.35f, 1f); // ralentit la rotation en fin de virage
+        Tourner(direction, e.vitesseRotation * douceur * (EnFuite ? 2f : 1f), dt);
+
+        // S'incliner dans les virages (comme un vrai poisson).
+        float lacet = transform.eulerAngles.y;
+        float vitesseLacet = dt > 0f ? Mathf.DeltaAngle(lacetPrecedent, lacet) / dt : 0f;
+        lacetPrecedent = lacet;
+        float roulisVoulu = Mathf.Clamp(-vitesseLacet * 0.3f, -inclinaisonVirage, inclinaisonVirage);
+        roulis = Mathf.Lerp(roulis, roulisVoulu, 1f - Mathf.Exp(-4f * dt));
+        transform.rotation *= Quaternion.Euler(0f, 0f, roulis);
 
         // Avancer en restant dans la zone et sous l'eau
         vitesseActuelle = Mathf.MoveTowards(vitesseActuelle, vitesseVoulue, acceleration * dt);
         Vector3 suivant = pos + transform.forward * (vitesseActuelle * dt);
-        transform.position = zone.Limiter(suivant, e.profondeur.x);
+        transform.position = zone.Limiter(suivant, zone.Bande(e).x);
     }
 
     // Règles du banc : aller vers la cible, s'écarter des voisins trop proches,
@@ -167,11 +253,15 @@ public class PoissonComportement : MonoBehaviour
             Vector3 ecart = pos - autre.transform.position;
             float d2 = ecart.sqrMagnitude;
             if (d2 > rayon2) continue;
+            if (d2 < separation2 && d2 > 0.0001f) separation += ecart / d2;
+
+            // Seulement les poissons du MÊME groupe : deux bancs de la même espèce restent séparés.
+            PoissonComportement c = autre.Comportement;
+            if (c == null || c.groupe != groupe) continue;
 
             voisins++;
             alignement += autre.transform.forward;
             centre += autre.transform.position;
-            if (d2 < separation2 && d2 > 0.0001f) separation += ecart / d2;
         }
 
         Vector3 direction = (cible - pos).normalized * poidsCible;
@@ -180,9 +270,9 @@ public class PoissonComportement : MonoBehaviour
             alignement /= voisins;
             centre /= voisins;
             direction += alignement.normalized * poidsAlignement
-                       + (centre - pos).normalized * poidsCohesion
-                       + separation * poidsSeparation;
+                       + (centre - pos).normalized * poidsCohesion;
         }
+        direction += Vector3.ClampMagnitude(separation, 1.5f) * poidsSeparation;
         return direction.sqrMagnitude > 0.0001f ? direction.normalized : transform.forward;
     }
 
@@ -250,7 +340,7 @@ public class PoissonComportement : MonoBehaviour
         }
 
         // Fin du saut : de retour sous l'eau et en train de descendre
-        if (sousLeau && vitesseVol.y < 0f && p.y < surface - poisson.Espece.profondeur.x)
+        if (sousLeau && vitesseVol.y < 0f && p.y < surface - zone.Bande(poisson.Espece).x)
         {
             mode = Mode.Nage;
             vitesseActuelle = vitesseDeBase;
@@ -281,9 +371,20 @@ public class PoissonComportement : MonoBehaviour
         return devant.sqrMagnitude > 0.0001f ? devant.normalized : Vector3.forward;
     }
 
+    // Prochain point de promenade : le plus souvent pas loin, parfois n'importe où dans la zone.
     void NouvelleCible()
     {
-        cible = zone.PointAleatoire(poisson.Espece.profondeur);
+        EspecePoisson e = poisson.Espece;
+        if (Random.value < 0.2f) cible = zone.PointAleatoire(e);
+        else
+        {
+            Vector2 bande = zone.Bande(e);
+            Vector2 cote = Random.insideUnitCircle.normalized * Random.Range(pasPromenade.x, pasPromenade.y);
+            Vector3 pos = transform.position;
+            // Reste à peu près à sa profondeur, en montant ou descendant un peu.
+            float y = Mathf.Clamp(pos.y + Random.Range(-1.5f, 1.5f), zone.SurfaceY - bande.y, zone.SurfaceY - bande.x);
+            cible = zone.Limiter(new Vector3(pos.x + cote.x, y, pos.z + cote.y), bande.x);
+        }
         minuteurCible = Random.Range(nouvelleCibleToutesLes.x, nouvelleCibleToutesLes.y);
     }
 
@@ -327,6 +428,7 @@ public class PoissonComportement : MonoBehaviour
     void OnDisable()
     {
         EnFuite = false;
+        roulis = 0f;
         mode = Mode.Nage;
         if (modele != null) modele.localRotation = rotationModele;
         if (animateur != null) animateur.speed = 1f;

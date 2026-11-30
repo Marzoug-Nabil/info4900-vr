@@ -15,6 +15,10 @@ MonoBehaviour:
   nomAffiche: Whale
   prefab: {fileID: 8669386266208333628, guid: 4c35bda09655a47bfa1410e301077e0f, type: 3}
   points: 1
+  rarete: 0
+  prixParKg: 5
+  prixParPoisson: 5
+  peutEtreRare: 0
   poidsMin: 0.5
   poidsMax: 2
   echelleMin: 0.2
@@ -22,8 +26,21 @@ MonoBehaviour:
   vitesseMin: 0.6
   vitesseMax: 1.5
   vitesseRotation: 90
-  profondeur: {x: 0.2, y: 1}
+  profondeur: {x: 4.5, y: 7.5}
+  profondeurRelative: {x: 0.65, y: 0.95}
   peutFuir: 0
   rayonFuite: 2
   multiplicateurFuite: 2.5
-  frequence: 1
+  enBanc: 0
+  rayonVoisins: 1.5
+  distanceSeparation: 0.4
+  peutSauter: 0
+  sautsParMinute: 1
+  hauteurSaut: {x: 0.5, y: 1.2}
+  vitesseHorizontaleSaut: 2
+  appetit: 0
+  enduranceCombat: 6
+  forceCombat: 0.6
+  attrapable: 0
+  groupe: {x: 1, y: 1}
+  frequence: 0.15

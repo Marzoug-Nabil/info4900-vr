@@ -50,6 +50,8 @@ public class EspecePoisson : ScriptableObject
     public float vitesseRotation = 90f;
     [Tooltip("Profondeur sous la surface en mètres (x = minimum, y = maximum)")]
     public Vector2 profondeur = new Vector2(0.3f, 3f);
+    [Tooltip("Profondeur RELATIVE : fraction de la hauteur d'eau (0 = surface, 1 = fond). Si y > 0, remplace la profondeur en mètres : les poissons restent en haut / au milieu / en bas même si l'eau devient plus profonde.")]
+    public Vector2 profondeurRelative = Vector2.zero;
 
     [Header("Fuite (utile sous l'eau, scène 2)")]
     public bool peutFuir = false;
@@ -80,7 +82,13 @@ public class EspecePoisson : ScriptableObject
     [Tooltip("Force de traction pendant le combat (0 à 1)")]
     [Range(0f, 1f)] public float forceCombat = 0.6f;
 
+    [Header("Décor")]
+    [Tooltip("Décoché = poisson de décor (ex. requin, baleine) : il nage mais ne peut pas être attrapé")]
+    public bool attrapable = true;
+
     [Header("Apparition")]
+    [Tooltip("Nombre de copies qui apparaissent ensemble (min, max). Ex. (4, 8) pour un banc de harengs.")]
+    public Vector2Int groupe = new Vector2Int(1, 1);
     [Tooltip("Chance relative d'apparaître (plus grand = plus fréquent)")]
     public float frequence = 1f;
 

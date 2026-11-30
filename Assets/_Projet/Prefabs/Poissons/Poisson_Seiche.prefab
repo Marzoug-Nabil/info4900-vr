@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 498218966453559796}
   - component: {fileID: 6534077954016818801}
   - component: {fileID: 7053447461204930769}
+  - component: {fileID: 286583110019903720}
   m_Layer: 0
   m_Name: Poisson_Seiche
   m_TagString: Untagged
@@ -105,6 +106,12 @@ MonoBehaviour:
   nouvelleCibleToutesLes: {x: 3, y: 8}
   acceleration: 2
   penteMax: 0.4
+  pasPromenade: {x: 2, y: 7}
+  variationVitesse: 0.35
+  pausesParMinute: 1.5
+  zigzag: 15
+  inclinaisonVirage: 20
+  escapadesParMinute: 0.5
   poidsCible: 0.6
   poidsSeparation: 1.5
   poidsAlignement: 1
@@ -112,7 +119,7 @@ MonoBehaviour:
   gravite: 9.81
   multiplicateurMontee: 2
   modele: {fileID: 1673013446777286985}
-  angleOndulation: 8
+  angleOndulation: 4
   frequenceOndulation: 2
   animateur: {fileID: 0}
   menaces: []
@@ -161,6 +168,25 @@ CapsuleCollider:
   m_Height: 1.1588233
   m_Direction: 2
   m_Center: {x: -0.0184405, y: -0.023166303, z: 0.0038363263}
+--- !u!114 &286583110019903720
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2981971529334639445}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cf344c4e2b8c04451ab52517b0103148, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NageProcedurale
+  style: 1
+  amplitude: 30
+  frequence: 2.5
+  retardOnde: 0.7
+  vitesseNormale: 0.4
+  largeurColonne: 0.2
+  courbureVirage: 15
 --- !u!1001 &2278612256756574989
 PrefabInstance:
   m_ObjectHideFlags: 0
