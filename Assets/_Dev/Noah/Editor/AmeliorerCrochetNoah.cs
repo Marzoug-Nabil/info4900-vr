@@ -30,6 +30,8 @@ public static class AmeliorerCrochetNoah
     const string CheminBois = "Assets/_Projet/Materials/Objets/Canne_Manche.mat";
     const string CheminMetal = "Assets/_Projet/Materials/Objets/Canne_Metal.mat";
     const string CheminPoignee = "Assets/_Projet/Materials/Objets/Crochet_Poignee.mat";
+    const string CheminLaiton = "Assets/_Projet/Materials/Objets/Crochet_Laiton.mat";
+    const string CheminLigature = "Assets/_Projet/Materials/Objets/Crochet_Ligature.mat";
     const string SceneBateau = "Assets/_Projet/Scenes/01_Bateau.unity";
 
     [MenuItem("Outils/Noah/Améliorer le crochet (CrochetCourt)")]
@@ -78,14 +80,19 @@ public static class AmeliorerCrochetNoah
             // ---------- Matériaux URP ----------
             var bois = AssetDatabase.LoadAssetAtPath<Material>(CheminBois);
             var metal = AssetDatabase.LoadAssetAtPath<Material>(CheminMetal);
-            var poignee = MateriauPoignee();
+            // Mêmes couleurs que dans CreerCrochet_Modele.py.
+            var poignee = Materiau(CheminPoignee, "Crochet_Poignee", new Color(0.07f, 0.13f, 0.27f), 0.1f, 0f);    // corde bleu marine
+            var laiton = Materiau(CheminLaiton, "Crochet_Laiton", new Color(0.8f, 0.58f, 0.24f), 0.68f, 1f);
+            var ligature = Materiau(CheminLigature, "Crochet_Ligature", new Color(0.62f, 0.08f, 0.06f), 0.2f, 0f); // fil rouge
             foreach (var rendu in m.GetComponentsInChildren<MeshRenderer>(true))
             {
                 rendu.sharedMaterial = rendu.name switch
                 {
                     "Manche" => bois,
                     "Poignee" or "Dragonne" => poignee,
-                    _ => metal,
+                    "Pommeau" or "Bague" => laiton,
+                    "Ligature" => ligature,
+                    _ => metal, // Crochet, Rivet : acier
                 };
                 rendu.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; // petit objet : pas d'ombre (Quest)
             }
@@ -208,14 +215,19 @@ public static class AmeliorerCrochetNoah
         return AssetDatabase.LoadAssetAtPath<GameObject>(CheminModele);
     }
 
-    static Material MateriauPoignee()
+    // Crée le matériau URP s'il manque, puis lui (re)donne sa couleur.
+    static Material Materiau(string chemin, string nom, Color couleur, float lissage, float metal)
     {
-        var m = AssetDatabase.LoadAssetAtPath<Material>(CheminPoignee);
-        if (m != null) return m;
-        m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "Crochet_Poignee" };
-        m.SetColor("_BaseColor", new Color(0.13f, 0.11f, 0.09f));
-        m.SetFloat("_Smoothness", 0.15f);
-        AssetDatabase.CreateAsset(m, CheminPoignee);
+        var m = AssetDatabase.LoadAssetAtPath<Material>(chemin);
+        if (m == null)
+        {
+            m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = nom };
+            AssetDatabase.CreateAsset(m, chemin);
+        }
+        m.SetColor("_BaseColor", couleur);
+        m.SetFloat("_Smoothness", lissage);
+        m.SetFloat("_Metallic", metal);
+        EditorUtility.SetDirty(m);
         return m;
     }
 
