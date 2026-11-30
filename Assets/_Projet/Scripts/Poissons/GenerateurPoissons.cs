@@ -65,9 +65,10 @@ public class GenerateurPoissons : MonoBehaviour
             !prochainChangementBanc.TryGetValue(groupe, out float t) || Time.time >= t)
         {
             // Le banc se promène : prochaine destination pas trop loin, à la profondeur de l'espèce.
-            Vector2 bande = zone.Bande(e);
             Vector2 cote = Random.insideUnitCircle.normalized * Random.Range(pasBanc.x, pasBanc.y);
-            Vector3 p = new Vector3(depuis.x + cote.x, zone.SurfaceY - Random.Range(bande.x, bande.y), depuis.z + cote.y);
+            Vector3 p = new Vector3(depuis.x + cote.x, 0f, depuis.z + cote.y);
+            Vector2 bande = zone.Bande(e, p); // profondeur selon l'eau à cet endroit
+            p.y = zone.SurfaceY - Random.Range(bande.x, bande.y);
             c = Random.value < 0.15f ? zone.PointAleatoire(e) : zone.Limiter(p, bande.x); // parfois, il part plus loin
             ciblesBanc[groupe] = c;
             prochainChangementBanc[groupe] = Time.time + Random.Range(changementCibleBanc.x, changementCibleBanc.y);
@@ -102,8 +103,9 @@ public class GenerateurPoissons : MonoBehaviour
 
     void Update()
     {
-        // Retire de la liste les poissons détruits (ex. avec leur flèche).
-        actifs.RemoveAll(p => p == null);
+        // Retire de la liste les poissons détruits (ex. avec leur flèche) et ceux qui ne nagent plus
+        // (attrapés : au crochet, à la flèche, sur le pont) : un autre poisson apparaît à leur place.
+        actifs.RemoveAll(p => p == null || p.EtatActuel != Poisson.Etat.Nage);
 
         if (!ApparitionActive || actifs.Count >= maxPoissons) return;
 
@@ -147,7 +149,7 @@ public class GenerateurPoissons : MonoBehaviour
             {
                 Vector3 decalage = Random.insideUnitSphere * espacementGroupe;
                 decalage.y *= 0.4f;
-                position = zone.Limiter(centre + decalage, zone.Bande(e).x);
+                position = zone.Limiter(centre + decalage, zone.Bande(e, centre).x);
             }
 
             Poisson poisson = Prendre(e);

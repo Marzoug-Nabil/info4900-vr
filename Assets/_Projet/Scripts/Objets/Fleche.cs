@@ -9,8 +9,10 @@ using UnityEngine.XR.Interaction.Toolkit.Interactors;
 /// Flèche à corde.
 /// - Se prend à la main, s'encoche sur un Arc, vole en suivant sa trajectoire et se plante si elle va assez vite.
 /// - Une fois tirée, une corde la relie à la main qui tendait l'arc (la corde se déroule pendant le vol).
-/// - Dans l'eau, elle continue sur sa lancée (2 à 3 m de profondeur pour un tir fort) en ralentissant,
-///   et peut encore se planter dans ce qu'elle touche ; une fois lente, elle coule doucement.
+/// - Dans l'eau, elle continue sur sa lancée (5 à 7 m pour un tir fort) en ralentissant,
+///   et peut encore se planter dans ce qu'elle touche ; une fois lente, elle coule (assez vite pour descendre aux poissons).
+/// - Poissons : elle harponne le poisson qu'elle touche (mêmes règles que le crochet, PriseCrochet) ;
+///   il pend à la pointe, et revient avec elle quand on la rappelle. Sous l'eau, elle harponne encore en coulant.
 /// - Plantée dans un objet qui bouge, elle le suit.
 /// - Rappel : fermer cette main (grip) prend la corde (elle se tend, petite vibration). Tirer vers soi
 ///   (8 cm suffisent, ou un petit coup sec) : la flèche se décroche et revient, la queue en premier.
@@ -54,13 +56,23 @@ public class Fleche : MonoBehaviour
 
     [Header("Eau")]
     [Tooltip("Part de la vitesse gardée en entrant dans l'eau.")]
-    [Range(0f, 1f)] public float vitesseGardeeEau = 0.75f;
+    [Range(0f, 1f)] public float vitesseGardeeEau = 0.8f;
     [Tooltip("Traînée de l'eau, proportionnelle à la vitesse (1/m) : une flèche rapide perd vite sa vitesse, une lente glisse.")]
-    public float traineeEau = 0.8f;
+    public float traineeEau = 0.25f;
     [Tooltip("Freinage de base dans l'eau (1/s).")]
-    public float freinageEau = 1.5f;
-    [Tooltip("Part du poids annulée par l'eau (1 = flotte, 0 = coule comme dans l'air).")]
-    [Range(0f, 1f)] public float pousseeEau = 0.85f;
+    public float freinageEau = 0.6f;
+    [Tooltip("Part du poids annulée par l'eau (1 = flotte, 0 = coule comme dans l'air). 0,7 : coule à environ 2,4 m/s.")]
+    [Range(0f, 1f)] public float pousseeEau = 0.7f;
+
+    [Header("Poissons")]
+    [Tooltip("Vitesse minimale sous l'eau pour harponner un poisson (m/s). Dans l'air : vitesseMinPlanter.")]
+    public float vitessePriseEau = 1.2f;
+    [Tooltip("Rayon autour de la pointe où un poisson est touché (m).")]
+    public float rayonPrise = 0.06f;
+    [Tooltip("Chance de harponner un poisson libre, selon sa rareté (comme le crochet).")]
+    public PriseCrochet.Chances chances = new PriseCrochet.Chances(0.95f, 0.8f, 0.55f, true);
+    [Tooltip("Vitesse à laquelle le poisson se redresse sous la pointe (balancement).")]
+    public float lissagePendu = 8f;
 
     public XRGrabInteractable Grab { get; private set; }
     public Rigidbody Corps { get; private set; }
@@ -71,6 +83,10 @@ public class Fleche : MonoBehaviour
     public IXRSelectInteractor MainQuiTient => Grab.isSelected ? Grab.firstInteractorSelecting : null;
     /// La corde relie la flèche à une main.
     public bool ACorde => mainCorde != null;
+    /// Poisson harponné qui pend à la pointe (null si aucun, ou si le seau l'a pris).
+    public Poisson PoissonPique => poissonPique != null && poissonPique.transform.IsChildOf(transform) ? poissonPique : null;
+    /// Bout de la flèche (créé au démarrage).
+    public Transform Pointe => pointe;
 
     /// Distance (le long de la flèche) entre le point où la main la tient et la queue.
     public float DistancePriseQueue =>
@@ -117,6 +133,13 @@ public class Fleche : MonoBehaviour
     static bool eauCherchee;
     bool dansEau;
 
+    // Poissons
+    Transform pointe;
+    Poisson poissonPique;
+    readonly HashSet<Poisson> poissonsRates = new HashSet<Poisson>(); // ratés pendant ce tir : elle les traverse
+    readonly RaycastHit[] touches = new RaycastHit[8];
+    Vector3 vitesseAvant; // vitesse avant le pas physique (un poisson raté ne l'arrête pas)
+
     void Awake()
     {
         Grab = GetComponent<XRGrabInteractable>();
@@ -124,6 +147,11 @@ public class Fleche : MonoBehaviour
         Colliders = GetComponentsInChildren<Collider>();
         Grab.selectEntered.AddListener(Prise);
         Grab.selectExited.AddListener(Lachee);
+
+        // Pointe : à l'opposé de la queue (la flèche est centrée sur son origine).
+        pointe = new GameObject("Pointe").transform;
+        pointe.SetParent(transform, false);
+        pointe.localPosition = new Vector3(0f, 0f, -queue.localPosition.z);
 
         if (!eauCherchee || eau == null)
         {
@@ -232,6 +260,7 @@ public class Fleche : MonoBehaviour
         vitesseEnAttente = true; // réappliquée au prochain pas physique, au cas où XR la change
         etat = Etat.Vol;
         dansEau = false;
+        OublierRates();
         AttacherCorde(derniereMain);
         Sons.Jouer("FlecheVol", transform.position, 0.6f);
     }
@@ -299,6 +328,7 @@ public class Fleche : MonoBehaviour
 
     void LateUpdate()
     {
+        PendrePoisson();
         if (mainCorde == null || rendu == null) return;
         Vector3 main = PointMain;
         float longueur = etat == Etat.Retour ? Vector3.Distance(main, Queue) * 1.04f : longueurCorde;
@@ -331,8 +361,10 @@ public class Fleche : MonoBehaviour
                 break;
         }
 
+        if (!Corps.isKinematic && (etat == Etat.Vol || etat == Etat.Arretee) && !EstTenue) ChercherPoisson();
         if (!Corps.isKinematic) GererEau();
         if (mainCorde != null && etat != Etat.Retour && etat != Etat.Attente) ContraindreCorde();
+        vitesseAvant = Corps.linearVelocity;
     }
 
     Vector3 PointMainOuQueue() => mainCorde != null ? PointMain : Queue + Vector3.up;
@@ -410,6 +442,19 @@ public class Fleche : MonoBehaviour
 
     void OnCollisionEnter(Collision collision)
     {
+        // Poisson touché de plein fouet (avant que le lancer de rayon ne le voie).
+        Poisson poisson = collision.collider.GetComponentInParent<Poisson>();
+        if (poisson != null && (etat == Etat.Vol || etat == Etat.Arretee) && PoissonPique == null)
+        {
+            if (poissonsRates.Contains(poisson) ||
+                poisson.PeutEtreAttrape && collision.relativeVelocity.magnitude >= SeuilPrise && !Harponner(poisson))
+            {
+                Corps.linearVelocity = vitesseAvant; // raté : elle passe à côté sans s'arrêter
+                return;
+            }
+            if (PoissonPique != null) return;
+        }
+
         if (etat != Etat.Vol) return;
         Arreter();
         float vitesse = collision.relativeVelocity.magnitude;
@@ -421,6 +466,74 @@ public class Fleche : MonoBehaviour
         if (collision.transform != null) transform.SetParent(collision.transform, true);
         Sons.Jouer("FlecheImpact", transform.position, Mathf.Clamp(vitesse / 30f, 0.4f, 1f));
         Vibrer(0.4f, 0.08f); // on sent l'impact dans la corde
+    }
+
+    // ---------- Poissons ----------
+
+    float SeuilPrise => dansEau ? vitessePriseEau : vitesseMinPlanter;
+
+    /// Cherche un poisson juste devant la pointe (sur le trajet du prochain pas physique).
+    void ChercherPoisson()
+    {
+        if (PoissonPique != null) return;
+        float v = Corps.linearVelocity.magnitude;
+        if (v < SeuilPrise) return;
+
+        Vector3 dir = Corps.linearVelocity / v;
+        Vector3 depart = pointe.position - dir * 0.05f;
+        int n = Physics.SphereCastNonAlloc(depart, rayonPrise, dir, touches, v * Time.fixedDeltaTime + 0.1f,
+                                           ~0, QueryTriggerInteraction.Collide);
+        Poisson meilleur = null;
+        float meilleureDistance = float.MaxValue;
+        for (int i = 0; i < n; i++)
+        {
+            Poisson p = touches[i].collider.GetComponentInParent<Poisson>();
+            if (p == null || !p.PeutEtreAttrape || poissonsRates.Contains(p)) continue;
+            if (touches[i].distance < meilleureDistance) { meilleur = p; meilleureDistance = touches[i].distance; }
+        }
+        if (meilleur != null) Harponner(meilleur);
+    }
+
+    /// Essaie de harponner ce poisson (règles du crochet). Raté : la flèche le traverse pendant ce tir.
+    bool Harponner(Poisson poisson)
+    {
+        if (PriseCrochet.Essayer(poisson, pointe, Colliders, chances, "la flèche", out _))
+        {
+            poissonPique = poisson;
+            Arreter();                       // ne se plante plus nulle part : elle coule avec le poisson
+            Corps.linearVelocity *= 0.4f;    // le poisson la freine
+            Vibrer(0.7f, 0.15f);
+            Sons.Jouer("FlecheImpact", pointe.position, 0.6f, 0.8f);
+            return true;
+        }
+
+        poissonsRates.Add(poisson);
+        foreach (Collider cp in poisson.GetComponentsInChildren<Collider>())
+            foreach (Collider cc in Colliders)
+                if (cc != null && cp != null) Physics.IgnoreCollision(cp, cc, true);
+        Vibrer(0.2f, 0.05f);
+        return false;
+    }
+
+    /// Nouveau tir : les poissons ratés au tir précédent peuvent de nouveau être touchés.
+    void OublierRates()
+    {
+        foreach (Poisson p in poissonsRates)
+        {
+            if (p == null) continue;
+            foreach (Collider cp in p.GetComponentsInChildren<Collider>())
+                foreach (Collider cc in Colliders)
+                    if (cc != null && cp != null) Physics.IgnoreCollision(cp, cc, false);
+        }
+        poissonsRates.Clear();
+    }
+
+    /// Le poisson pend sous la pointe et se redresse doucement quand la flèche bouge.
+    void PendrePoisson()
+    {
+        Poisson p = PoissonPique;
+        if (p == null) { poissonPique = null; return; }
+        PriseCrochet.Pendre(p, pointe, 1f - Mathf.Exp(-lissagePendu * Time.deltaTime));
     }
 
     // ---------- Rappel ----------

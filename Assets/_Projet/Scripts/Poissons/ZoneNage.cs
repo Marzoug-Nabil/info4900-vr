@@ -30,7 +30,9 @@ public class ZoneNage : MonoBehaviour
     [Tooltip("La zone ne descend jamais plus bas que ça sous la surface (m)")]
     public float profondeurMax = 60f;
     [Tooltip("Nombre de mesures du fond par côté de la zone")]
-    [SerializeField, Range(2, 32)] int resolution = 12;
+    [Range(2, 32)] public int resolution = 12;
+    [Tooltip("Exposant appliqué aux profondeurs relatives selon l'eau locale (1 = tel quel, < 1 = poissons plus bas).")]
+    [Range(0.3f, 1f)] public float etalement = 0.6f;
 
     float decalageY;        // la boîte peut descendre sans déplacer l'objet (et ses enfants)
     float[] hauteursFond;   // hauteur du fond sur une grille resolution × resolution (NaN = rien trouvé)
@@ -63,8 +65,27 @@ public class ZoneNage : MonoBehaviour
         return new Vector2(Mathf.Max(margeSurface, r.x * h), Mathf.Max(margeSurface, r.y * h));
     }
 
-    // Point au hasard dans la boîte, à la profondeur de cette espèce.
-    public Vector3 PointAleatoire(EspecePoisson e) => PointAleatoire(Bande(e));
+    // Bande de profondeur de l'espèce à cet endroit : la profondeur relative suit la hauteur d'eau LOCALE
+    // (sur un haut-fond, les poissons « du fond » restent près de ce fond-là ; au-dessus d'un gouffre, ils descendent).
+    public Vector2 Bande(EspecePoisson e, Vector3 p)
+    {
+        if (e == null || e.profondeurRelative.y <= 0f || hauteursFond == null) return Bande(e);
+        float h = Mathf.Clamp(SurfaceY - FondA(p), 0.5f, profondeurMax);
+        // Étalement : les fractions sont « tirées » vers le bas (0,15 → 0,32 ; 0,35 → 0,53), sinon presque tous les poissons
+        // restent dans les premiers mètres quand l'eau est profonde.
+        Vector2 r = new Vector2(Mathf.Pow(e.profondeurRelative.x, etalement), Mathf.Pow(e.profondeurRelative.y, etalement));
+        return new Vector2(Mathf.Max(margeSurface, r.x * h), Mathf.Max(margeSurface, r.y * h));
+    }
+
+    // Point au hasard dans la boîte, à la profondeur de cette espèce (selon l'eau à cet endroit).
+    public Vector3 PointAleatoire(EspecePoisson e)
+    {
+        Bounds b = Boite;
+        var p = new Vector3(Random.Range(b.min.x, b.max.x), 0f, Random.Range(b.min.z, b.max.z));
+        Vector2 bande = Bande(e, p);
+        p.y = SurfaceY - Random.Range(bande.x, bande.y);
+        return Limiter(p, bande.x);
+    }
 
     // Point au hasard dans la boîte, à une profondeur comprise dans 'profondeur'.
     public Vector3 PointAleatoire(Vector2 profondeur)
@@ -97,7 +118,8 @@ public class ZoneNage : MonoBehaviour
         return p;
     }
 
-    // Hauteur du fond à cet endroit (bas de la boîte si le fond n'a pas été mesuré).
+    // Hauteur du vrai fond à cet endroit (bas de la boîte si le fond n'a pas été mesuré là).
+    // Le fond n'est plus limité au bas de la boîte : les crabes vont sur le vrai fond, même plus bas que profondeurMax.
     public float FondA(Vector3 p)
     {
         float basBoite = Boite.min.y;
@@ -109,8 +131,7 @@ public class ZoneNage : MonoBehaviour
         float fu = u - i, fv = v - j;
         float h00 = Lire(i, j, basBoite), h10 = Lire(i + 1, j, basBoite);
         float h01 = Lire(i, j + 1, basBoite), h11 = Lire(i + 1, j + 1, basBoite);
-        float h = Mathf.Lerp(Mathf.Lerp(h00, h10, fu), Mathf.Lerp(h01, h11, fu), fv);
-        return Mathf.Max(h, basBoite);
+        return Mathf.Lerp(Mathf.Lerp(h00, h10, fu), Mathf.Lerp(h01, h11, fu), fv);
     }
 
     float Lire(int i, int j, float parDefaut)
@@ -186,13 +207,13 @@ public class ZoneNage : MonoBehaviour
         if (cibles.Count > 0)
         {
             foreach (Collider c in cibles)
-                if (c != null && c.Raycast(rayon, out RaycastHit hit, profondeurMax + 1f))
+                if (c != null && c.Raycast(rayon, out RaycastHit hit, Mathf.Max(profondeurMax + 1f, 400f))) // le vrai fond, même très bas (crabes)
                     best = float.IsNaN(best) ? hit.point.y : Mathf.Max(best, hit.point.y);
             return best;
         }
 
         // Pas d'objet « fond » : n'importe quel sol fixe sous l'eau (pas le bateau, les poissons ou le joueur).
-        foreach (RaycastHit hit in Physics.RaycastAll(rayon, profondeurMax + 1f, ~0, QueryTriggerInteraction.Ignore))
+        foreach (RaycastHit hit in Physics.RaycastAll(rayon, Mathf.Max(profondeurMax + 1f, 400f), ~0, QueryTriggerInteraction.Ignore))
         {
             if (hit.collider.attachedRigidbody != null) continue;
             if (hit.collider.GetComponentInParent<Poisson>() != null) continue;

@@ -119,6 +119,7 @@ public sealed class NageFluide : MonoBehaviour
     readonly List<Main> mains = new List<Main>();
     readonly Dictionary<Collider, bool> ignores = new Dictionary<Collider, bool>();
     readonly HashSet<Collider> poissonsIgnores = new HashSet<Collider>();
+    readonly HashSet<Poisson> poissonsTraites = new HashSet<Poisson>();
     readonly RaycastHit[] touches = new RaycastHit[16];
     readonly Collider[] chevauchements = new Collider[16];
 
@@ -129,7 +130,7 @@ public sealed class NageFluide : MonoBehaviour
     CapsuleCollider capsule;
     Collider zone;
     InputAction jambes, orientation;
-    GenerateurPoissons generateur;
+    GenerateurPoissons[] generateurs;
 
     Vector3 vitesse;
     bool nage, graviteInitiale, cranArme = true;
@@ -194,7 +195,7 @@ public sealed class NageFluide : MonoBehaviour
         zone = eau != null ? eau.GetComponent<Collider>() : null;
         corps = origine.GetComponent<CharacterController>();
         gravite = origine.GetComponentInChildren<GravityProvider>(true);
-        generateur = FindAnyObjectByType<GenerateurPoissons>();
+        generateurs = FindObjectsByType<GenerateurPoissons>(FindObjectsSortMode.None); // bateau et point de pêche
 
         // Les joysticks sont lus directement : les fournisseurs de déplacement XR sont coupés dans l'eau.
         jambes = new InputAction(type: InputActionType.Value, expectedControlType: "Vector2");
@@ -532,11 +533,12 @@ public sealed class NageFluide : MonoBehaviour
     // Sur le pont aussi, le CharacterController passe à travers les poissons (seules les mains les touchent).
     void IgnorerPoissons()
     {
-        if (corps == null || generateur == null || Time.time < prochainTriPoissons) return;
+        if (corps == null || generateurs == null || Time.time < prochainTriPoissons) return;
         prochainTriPoissons = Time.time + 0.5f;
+        foreach (var generateur in generateurs)
         foreach (var p in generateur.PoissonsActifs)
         {
-            if (p == null) continue;
+            if (p == null || !poissonsTraites.Add(p)) continue; // chaque poisson une seule fois (centaines de poissons)
             foreach (var c in p.GetComponentsInChildren<Collider>(true))
                 if (poissonsIgnores.Add(c)) Physics.IgnoreCollision(corps, c, true);
         }

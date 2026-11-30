@@ -160,14 +160,17 @@ public class CrustaceComportement : MonoBehaviour
 
     float Fond(Vector3 p)
     {
-        float bas = zone.FondA(p); // fond mesuré par la zone (récifs compris)
+        float bas = zone.FondA(p); // fond mesuré par la zone (grille : approché au pied des falaises)
         if (suivreLeSol)
         {
+            // Le vrai sol sous le crabe a la priorité : on cherche un peu plus bas que la grille (pied d'une falaise).
             Vector3 depart = new Vector3(p.x, zone.SurfaceY, p.z);
-            float distance = zone.SurfaceY - bas + 0.5f;
+            float distance = zone.SurfaceY - bas + 25f;
+            float sol = float.NegativeInfinity;
             foreach (RaycastHit hit in Physics.RaycastAll(depart, Vector3.down, distance, calquesSol, QueryTriggerInteraction.Ignore))
                 if (!hit.collider.transform.IsChildOf(transform) && hit.collider.GetComponentInParent<Poisson>() == null)
-                    bas = Mathf.Max(bas, hit.point.y);
+                    sol = Mathf.Max(sol, hit.point.y);
+            if (!float.IsNegativeInfinity(sol)) bas = sol;
         }
         return bas + hauteurAuSol;
     }
