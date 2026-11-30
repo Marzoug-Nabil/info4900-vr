@@ -27,7 +27,7 @@ MonoBehaviour:
   vitesseMax: 1.6
   vitesseRotation: 90
   profondeur: {x: 4.5, y: 7.5}
-  profondeurRelative: {x: 0.65, y: 0.95}
+  profondeurRelative: {x: 0.4, y: 0.8}
   peutFuir: 0
   rayonFuite: 2
   multiplicateurFuite: 2.5

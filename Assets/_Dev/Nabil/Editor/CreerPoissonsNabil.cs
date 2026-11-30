@@ -1374,8 +1374,8 @@ public static class CreerPoissonsNabil
 
     // ---------- 17. Profondeurs, décor, groupes et animations ----------
     // 4 niveaux de profondeur, en PART de la hauteur d'eau (s'adapte si l'eau devient plus profonde) :
-    //   Surface   2 – 15 %   Milieu  12 – 35 %   Fond  35 – 70 %   Abysses  65 – 95 %
-    // Ex. eau de 30 m : surface 0,6–4,5 m · milieu 3,6–10 m · fond 10–21 m · abysses 19–28 m.
+    //   Surface   2 – 15 %   Milieu  12 – 35 %   Fond  35 – 70 %   Gros poissons (abysses)  40 – 80 %
+    // Ex. eau de 30 m : surface 0,6–4,5 m · milieu 3,6–10 m · fond 10–21 m · gros poissons 12–24 m.
     // La zone (ZoneNage, « Profondeur auto ») mesure le fond marin au début du jeu.
     // Valeurs en mètres gardées en secours (si une zone n'utilise pas la profondeur relative) :
     //   Surface  0,3 – 1,5 m : petits poissons, bancs (tropicaux, harengs…)
@@ -1400,7 +1400,7 @@ public static class CreerPoissonsNabil
         Niveau.Surface => new Vector2(0.02f, 0.15f),
         Niveau.Milieu => new Vector2(0.12f, 0.35f),
         Niveau.Fond => new Vector2(0.35f, 0.70f),
-        _ => new Vector2(0.65f, 0.95f)
+        _ => new Vector2(0.40f, 0.80f) // gros poissons : assez bas pour ne pas gêner la pêche, assez haut pour les voir en plongeant
     };
 
     static readonly System.Collections.Generic.Dictionary<string, Niveau> NiveauxProfondeur =

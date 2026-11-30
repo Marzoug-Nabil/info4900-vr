@@ -36,7 +36,12 @@ public class GenerateurPoissons : MonoBehaviour
     [Tooltip("Part maximale des poissons pour une même espèce (0.2 = 20 % du max) : plus de variété")]
     [Range(0.05f, 1f)] [SerializeField] float partMaxParEspece = 0.2f;
 
+    [Header("Gros poissons de décor (requins, thons, baleine…)")]
+    [Tooltip("Toujours ce nombre de gros poissons (espèces « non attrapables ») dans l'eau, EN PLUS de Max Poissons")]
+    [SerializeField] int grosPoissons = 3;
+
     readonly List<Poisson> actifs = new List<Poisson>();
+    readonly List<Poisson> decor = new List<Poisson>(); // gros poissons de décor (comptés à part)
     readonly Dictionary<EspecePoisson, Queue<Poisson>> reserve = new Dictionary<EspecePoisson, Queue<Poisson>>();
     // Chaque groupe a SA destination : deux bancs de la même espèce restent séparés.
     readonly Dictionary<int, Vector3> ciblesBanc = new Dictionary<int, Vector3>();
@@ -97,6 +102,7 @@ public class GenerateurPoissons : MonoBehaviour
     {
         if (!apparitionAuDemarrage) return;
         RemplirJusquAuMax();
+        while (decor.Count < grosPoissons && FaireApparaitreDecor() != null) { }
         minuteur = delaiReapparition;
     }
 
@@ -104,8 +110,11 @@ public class GenerateurPoissons : MonoBehaviour
     {
         // Retire de la liste les poissons détruits (ex. avec leur flèche).
         actifs.RemoveAll(p => p == null);
+        decor.RemoveAll(p => p == null || !p.gameObject.activeSelf);
 
-        if (!ApparitionActive || actifs.Count >= maxPoissons) return;
+        if (!ApparitionActive) return;
+        if (decor.Count < grosPoissons) FaireApparaitreDecor();
+        if (actifs.Count >= maxPoissons) return;
 
         minuteur -= Time.deltaTime;
         if (minuteur <= 0f)
@@ -185,6 +194,32 @@ public class GenerateurPoissons : MonoBehaviour
         return poisson;
     }
 
+    // Un gros poisson de décor, d'une espèce qui n'est pas déjà dans l'eau si possible.
+    Poisson FaireApparaitreDecor()
+    {
+        if (zone == null || especes == null) return null;
+        var possibles = new List<EspecePoisson>();
+        foreach (EspecePoisson e in especes)
+            if (e != null && !e.attrapable && e.prefab != null) possibles.Add(e);
+        if (possibles.Count == 0) return null;
+
+        var absentes = possibles.FindAll(e => !decor.Exists(p => p != null && p.Espece == e));
+        List<EspecePoisson> choix = absentes.Count > 0 ? absentes : possibles;
+        EspecePoisson espece = choix[Random.Range(0, choix.Count)];
+
+        Poisson poisson = Prendre(espece);
+        poisson.transform.SetPositionAndRotation(zone.PointAleatoire(espece), Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+        poisson.Generateur = this;
+        poisson.gameObject.SetActive(true);
+        poisson.Initialiser(espece, zone);
+        PoissonComportement c = poisson.GetComponent<PoissonComportement>();
+        if (c != null) c.DefinirGroupe(prochainGroupe++, false);
+        decor.Add(poisson);
+        return poisson;
+    }
+
+    public IReadOnlyList<Poisson> GrosPoissons => decor;
+
     public ZoneNage Zone => zone;
     public int MaxPoissons => maxPoissons;
 
@@ -192,6 +227,7 @@ public class GenerateurPoissons : MonoBehaviour
     public void Rendre(Poisson poisson)
     {
         actifs.Remove(poisson);
+        decor.Remove(poisson);
         poisson.gameObject.SetActive(false);
         poisson.transform.SetParent(transform, true);
 
@@ -207,6 +243,9 @@ public class GenerateurPoissons : MonoBehaviour
         for (int i = actifs.Count - 1; i >= 0; i--)
             if (actifs[i] != null) actifs[i].Retirer();
         actifs.Clear();
+        for (int i = decor.Count - 1; i >= 0; i--)
+            if (decor[i] != null) decor[i].Retirer();
+        decor.Clear();
     }
 
     // Retire tous les poissons puis en refait apparaître maxPoissons.
@@ -214,6 +253,7 @@ public class GenerateurPoissons : MonoBehaviour
     {
         RetirerTous();
         RemplirJusquAuMax();
+        while (decor.Count < grosPoissons && FaireApparaitreDecor() != null) { }
         minuteur = delaiReapparition;
     }
 
@@ -227,13 +267,13 @@ public class GenerateurPoissons : MonoBehaviour
 
         float total = 0f;
         foreach (EspecePoisson e in especes)
-            if (e != null && (!compte.TryGetValue(e, out int n) || n < limite)) total += Mathf.Max(0f, e.frequence);
+            if (e != null && e.attrapable && (!compte.TryGetValue(e, out int n) || n < limite)) total += Mathf.Max(0f, e.frequence);
         if (total <= 0f) return null;
 
         float tirage = Random.value * total;
         foreach (EspecePoisson e in especes)
         {
-            if (e == null || (compte.TryGetValue(e, out int n) && n >= limite)) continue;
+            if (e == null || !e.attrapable || (compte.TryGetValue(e, out int n) && n >= limite)) continue; // le décor est géré à part
             tirage -= Mathf.Max(0f, e.frequence);
             if (tirage <= 0f) return e;
         }
