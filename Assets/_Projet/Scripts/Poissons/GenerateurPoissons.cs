@@ -10,6 +10,8 @@ public class GenerateurPoissons : MonoBehaviour
     [SerializeField] EspecePoisson[] especes;
     [Tooltip("Garder bas sur Quest (10 à 20)")]
     [SerializeField] int maxPoissons = 15;
+    [Tooltip("Distance (m) entre les copies d'un même groupe à l'apparition")]
+    [SerializeField] float espacementGroupe = 0.6f;
     [Tooltip("Secondes entre deux réapparitions quand il manque des poissons")]
     [SerializeField] float delaiReapparition = 3f;
     [SerializeField] bool apparitionAuDemarrage = true;
@@ -27,11 +29,19 @@ public class GenerateurPoissons : MonoBehaviour
     [Header("Bancs")]
     [Tooltip("La destination d'un banc change toutes les X secondes (min, max)")]
     [SerializeField] Vector2 changementCibleBanc = new Vector2(4f, 9f);
+    [Tooltip("Distance (m) entre deux destinations d'un banc (min, max) : le banc se promène au lieu de traverser la zone")]
+    [SerializeField] Vector2 pasBanc = new Vector2(3f, 9f);
+    [Tooltip("Chance qu'un poisson d'espèce en groupe apparaisse SEUL (on voit aussi des poissons isolés)")]
+    [Range(0f, 1f)] [SerializeField] float chanceSolitaire = 0.25f;
+    [Tooltip("Part maximale des poissons pour une même espèce (0.2 = 20 % du max) : plus de variété")]
+    [Range(0.05f, 1f)] [SerializeField] float partMaxParEspece = 0.2f;
 
     readonly List<Poisson> actifs = new List<Poisson>();
     readonly Dictionary<EspecePoisson, Queue<Poisson>> reserve = new Dictionary<EspecePoisson, Queue<Poisson>>();
-    readonly Dictionary<EspecePoisson, Vector3> ciblesBanc = new Dictionary<EspecePoisson, Vector3>();
-    readonly Dictionary<EspecePoisson, float> prochainChangementBanc = new Dictionary<EspecePoisson, float>();
+    // Chaque groupe a SA destination : deux bancs de la même espèce restent séparés.
+    readonly Dictionary<int, Vector3> ciblesBanc = new Dictionary<int, Vector3>();
+    readonly Dictionary<int, float> prochainChangementBanc = new Dictionary<int, float>();
+    int prochainGroupe = 1;
     ParticleSystem eclaboussure;
     float minuteur;
 
@@ -48,18 +58,25 @@ public class GenerateurPoissons : MonoBehaviour
         }
     }
 
-    // Destination commune à tous les poissons d'un banc (même espèce).
-    public Vector3 CibleBanc(EspecePoisson e)
+    // Destination commune aux poissons d'un même groupe (banc). 'depuis' = position d'un poisson du groupe.
+    public Vector3 CibleBanc(EspecePoisson e, int groupe, Vector3 depuis)
     {
-        if (!ciblesBanc.TryGetValue(e, out Vector3 c) ||
-            !prochainChangementBanc.TryGetValue(e, out float t) || Time.time >= t)
+        if (!ciblesBanc.TryGetValue(groupe, out Vector3 c) ||
+            !prochainChangementBanc.TryGetValue(groupe, out float t) || Time.time >= t)
         {
-            c = zone.PointAleatoire(e.profondeur);
-            ciblesBanc[e] = c;
-            prochainChangementBanc[e] = Time.time + Random.Range(changementCibleBanc.x, changementCibleBanc.y);
+            // Le banc se promène : prochaine destination pas trop loin, à la profondeur de l'espèce.
+            Vector2 bande = zone.Bande(e);
+            Vector2 cote = Random.insideUnitCircle.normalized * Random.Range(pasBanc.x, pasBanc.y);
+            Vector3 p = new Vector3(depuis.x + cote.x, zone.SurfaceY - Random.Range(bande.x, bande.y), depuis.z + cote.y);
+            c = Random.value < 0.15f ? zone.PointAleatoire(e) : zone.Limiter(p, bande.x); // parfois, il part plus loin
+            ciblesBanc[groupe] = c;
+            prochainChangementBanc[groupe] = Time.time + Random.Range(changementCibleBanc.x, changementCibleBanc.y);
         }
         return c;
     }
+
+    // Ancienne version (un seul banc par espèce), gardée pour compatibilité.
+    public Vector3 CibleBanc(EspecePoisson e) => CibleBanc(e, 0, zone != null ? zone.Boite.center : Vector3.zero);
 
     // Projette des gouttes vers le haut à cet endroit.
     public void Eclabousser(Vector3 position)
@@ -79,7 +96,7 @@ public class GenerateurPoissons : MonoBehaviour
     void Start()
     {
         if (!apparitionAuDemarrage) return;
-        for (int i = 0; i < maxPoissons; i++) FaireApparaitre();
+        RemplirJusquAuMax();
         minuteur = delaiReapparition;
     }
 
@@ -104,16 +121,56 @@ public class GenerateurPoissons : MonoBehaviour
         if (zone == null || especes == null || especes.Length == 0) return null;
 
         EspecePoisson e = ChoisirEspece();
-        if (e == null || e.prefab == null)
+        if (e == null) return null; // toutes les espèces ont déjà leur part
+        if (e.prefab == null)
         {
             Debug.LogWarning($"[GenerateurPoissons] L'espèce '{(e ? e.name : "vide")}' n'a pas de prefab.", this);
             return null;
         }
 
-        return FaireApparaitre(e, zone.PointAleatoire(e.profondeur));
+        // Plusieurs copies de la même espèce apparaissent ensemble (un petit banc), sans dépasser maxPoissons.
+        int copies = Mathf.Max(1, Random.Range(e.groupe.x, Mathf.Max(e.groupe.x, e.groupe.y) + 1));
+        int dejaLa = 0;
+        foreach (Poisson p in actifs) if (p != null && p.Espece == e) dejaLa++;
+        copies = Mathf.Min(copies, Mathf.Max(1, Mathf.Max(3, Mathf.CeilToInt(maxPoissons * partMaxParEspece)) - dejaLa));
+        if (copies > 1 && Random.value < chanceSolitaire) copies = 1; // parfois un poisson tout seul
+        int groupe = prochainGroupe++;
+        copies = Mathf.Min(copies, Mathf.Max(1, maxPoissons - actifs.Count));
+
+        Vector3 centre = zone.PointAleatoire(e);
+        float direction = Random.Range(0f, 360f);
+        Poisson premier = null;
+        for (int i = 0; i < copies; i++)
+        {
+            Vector3 position = centre;
+            if (i > 0)
+            {
+                Vector3 decalage = Random.insideUnitSphere * espacementGroupe;
+                decalage.y *= 0.4f;
+                position = zone.Limiter(centre + decalage, zone.Bande(e).x);
+            }
+
+            Poisson poisson = Prendre(e);
+            poisson.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, direction + Random.Range(-20f, 20f), 0f));
+            poisson.Generateur = this;
+            poisson.gameObject.SetActive(true);
+            poisson.Initialiser(e, zone);
+            PoissonComportement c = poisson.GetComponent<PoissonComportement>();
+            if (c != null) c.DefinirGroupe(groupe, copies > 1);
+            actifs.Add(poisson);
+            if (premier == null) premier = poisson;
+        }
+        return premier;
     }
 
-    // Fait apparaître un poisson de cette espèce à cet endroit (ex. les bancs, scène démo de Noah).
+    // Fait apparaître des poissons (par groupes) jusqu'à maxPoissons.
+    void RemplirJusquAuMax()
+    {
+        for (int essais = 0; actifs.Count < maxPoissons && essais < maxPoissons * 2; essais++)
+            if (FaireApparaitre() == null) break;
+    }
+
+    // Fait apparaître UN poisson de cette espèce à cet endroit (ex. les bancs de la scène démo de Noah).
     public Poisson FaireApparaitre(EspecePoisson e, Vector3 position)
     {
         if (zone == null || e == null || e.prefab == null) return null;
@@ -122,7 +179,8 @@ public class GenerateurPoissons : MonoBehaviour
         poisson.Generateur = this;
         poisson.gameObject.SetActive(true);
         poisson.Initialiser(e, zone);
-
+        PoissonComportement c = poisson.GetComponent<PoissonComportement>();
+        if (c != null) c.DefinirGroupe(prochainGroupe++, false);
         actifs.Add(poisson);
         return poisson;
     }
@@ -155,24 +213,31 @@ public class GenerateurPoissons : MonoBehaviour
     public void Reinitialiser()
     {
         RetirerTous();
-        for (int i = 0; i < maxPoissons; i++) FaireApparaitre();
+        RemplirJusquAuMax();
         minuteur = delaiReapparition;
     }
 
+    // Espèce au hasard (selon 'frequence'), sans qu'une seule espèce prenne toute la place.
     EspecePoisson ChoisirEspece()
     {
+        int limite = Mathf.Max(3, Mathf.CeilToInt(maxPoissons * partMaxParEspece));
+        var compte = new Dictionary<EspecePoisson, int>();
+        foreach (Poisson p in actifs)
+            if (p != null && p.Espece != null) compte[p.Espece] = compte.TryGetValue(p.Espece, out int n) ? n + 1 : 1;
+
         float total = 0f;
-        foreach (EspecePoisson e in especes) if (e != null) total += Mathf.Max(0f, e.frequence);
+        foreach (EspecePoisson e in especes)
+            if (e != null && (!compte.TryGetValue(e, out int n) || n < limite)) total += Mathf.Max(0f, e.frequence);
         if (total <= 0f) return null;
 
         float tirage = Random.value * total;
         foreach (EspecePoisson e in especes)
         {
-            if (e == null) continue;
+            if (e == null || (compte.TryGetValue(e, out int n) && n >= limite)) continue;
             tirage -= Mathf.Max(0f, e.frequence);
             if (tirage <= 0f) return e;
         }
-        return especes[especes.Length - 1];
+        return null;
     }
 
     Poisson Prendre(EspecePoisson e)

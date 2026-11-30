@@ -111,7 +111,7 @@ public class PoissonMordeur : MonoBehaviour
 
         if (comportement != null && (!comportement.enabled || comportement.EnSaut)) return;
         EspecePoisson e = poisson.Espece;
-        if (e == null || e.appetit <= 0f || TropGrosPourHamecon) return;
+        if (e == null || e.appetit <= 0f || !e.attrapable || TropGrosPourHamecon) return; // décor et gros poissons : pas de morsure
 
         Appat meilleur = null;
         float meilleureDist = rayonDetection * rayonDetection;
