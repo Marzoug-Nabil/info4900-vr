@@ -77,6 +77,7 @@ public class ReinitialiserScene : MonoBehaviour
         Argent.Reinitialiser(); // l'argent repart à zéro avec la scène
         BouteilleOxygene.Retirer(); // la bouteille d'oxygène achetée aussi
         CleTresor.Retirer(); // et la clé du trésor
+        ObjetAVendre.ToutRetirer(); // et l'arc, le crochet achetés
         Sons.Jouer2D("UIConfirmer");
         Scene active = SceneManager.GetActiveScene();
         if (active.buildIndex >= 0) SceneManager.LoadScene(active.buildIndex);
