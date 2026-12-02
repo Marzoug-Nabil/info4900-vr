@@ -47,6 +47,10 @@ Chaque membre teste aussi ses propres fonctionnalités sur le casque.
 - Scène légère pour le Quest (peu de polygones, éclairage précalculé).
 - Outils : ProBuilder, prefabs, baked lighting, Audio Source.
 
+**Tâches en cours (Ayoube) :**
+- [ ] Ajouter dans le tutoriel les nouvelles fonctionnalités.
+- [ ] Ajuster le tableau de prix (peut-être l'élargir).
+
 ## 6. Tests, build et performance (Nabil, secondaire)
 - Produit l'APK et l'installe sur le Quest 3.
 - Teste régulièrement sur le casque et signale chaque bogue.

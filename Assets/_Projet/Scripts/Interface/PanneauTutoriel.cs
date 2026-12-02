@@ -44,7 +44,7 @@ public class PanneauTutoriel : MonoBehaviour
             EtapeTutoriel.Condition.CannePrise),
 
         // --- Pages d'instructions ---
-        new EtapeTutoriel("INSTRUCTIONS 1/4", "Pêcher à la canne",
+        new EtapeTutoriel("INSTRUCTIONS 1/5", "Pêcher à la canne",
             "1. Lance : canne en arrière, puis fouette vers l'avant.\n" +
             "2. Attends la GROSSE vibration (les petites : le poisson goûte).\n" +
             "3. Ferre : un coup sec vers le haut.\n" +
@@ -52,25 +52,32 @@ public class PanneauTutoriel : MonoBehaviour
             "    Ça vibre fort ? Ralentis, sinon le fil casse.\n" +
             "5. Poisson épuisé : lève la canne d'un élan vers l'arrière.",
             EtapeTutoriel.Condition.Page),
-        new EtapeTutoriel("INSTRUCTIONS 2/4", "Pêcher à l'arc",
+        new EtapeTutoriel("INSTRUCTIONS 2/5", "Pêcher à l'arc",
             "1. Prends l'arc d'une main (grip).\n" +
             "2. De l'autre main, prends une flèche et pose-la sur la corde.\n" +
             "3. Recule la main pour tendre la corde et vise un poisson.\n" +
             "4. Desserre le grip pour tirer.\n" +
             "5. Récupère la flèche : grip fermé, petit coup sec vers toi.",
             EtapeTutoriel.Condition.Page),
-        new EtapeTutoriel("INSTRUCTIONS 3/4", "Le crochet à main",
+        new EtapeTutoriel("INSTRUCTIONS 3/5", "Le crochet à main",
             "1. Prends le crochet (grip) : une longue perche avec un crochet au bout.\n" +
             "2. Poisson près de la surface : coup rapide pour l'attraper.\n" +
             "3. Les petits sont faciles, les gros s'échappent : prends-les à la canne.\n" +
             "4. Poisson épuisé au bout de ta ligne : crochète-le pour le sortir de l'eau.",
             EtapeTutoriel.Condition.Page),
-        new EtapeTutoriel("INSTRUCTIONS 4/4", "Vendre et gagner",
+        new EtapeTutoriel("INSTRUCTIONS 4/5", "Vendre et gagner",
             "1. Dépose ton poisson dans le seau : il est vendu !\n" +
             "2. Gagne {objectif} (au moins {minimum} poissons).\n" +
             "3. Plus un poisson est rare ou gros, plus il rapporte. Regarde le tableau des prix.\n" +
             "4. Les versions géantes, albinos et dorées valent encore plus.\n" +
             "5. Pour recommencer : garde le bouton Menu de la manette gauche.",
+            EtapeTutoriel.Condition.Page),
+        new EtapeTutoriel("INSTRUCTIONS 5/5", "La clé et le trésor",
+            "1. Achète la clé (2000 $) sur sa caisse : prends-la quand le prix est blanc.\n" +
+            "2. Lâchée, elle reste sur ta hanche droite : reprends-la quand tu veux.\n" +
+            "3. Ta montre pointe maintenant vers le trésor : flèche et distance.\n" +
+            "4. Plonge jusqu'au coffre, tout au fond du gouffre.\n" +
+            "5. Plus tu approches, plus il brille. Mets la clé dans la serrure !",
             EtapeTutoriel.Condition.Page),
     };
 

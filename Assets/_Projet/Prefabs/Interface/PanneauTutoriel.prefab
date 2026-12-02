@@ -300,7 +300,7 @@ RectTransform:
   - {fileID: 3876866168390042638}
   - {fileID: 4953133902865053622}
   - {fileID: 4670249119075512680}
-  - {fileID: 7944240866799940979}
+  - {fileID: 6551117703354463167}
   m_Father: {fileID: 4476576409881364649}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -1647,7 +1647,7 @@ MonoBehaviour:
       l\xE2cher."
     condition: 0
     image: {fileID: 21300000, guid: 9c3dd748b0086fb45836bcd1a9e88cd3, type: 3}
-  - chapitre: INSTRUCTIONS 1/4
+  - chapitre: INSTRUCTIONS 1/5
     titre: "P\xEAcher \xE0 la canne"
     texte: "1. Lance : canne en arri\xE8re, puis fouette vers l'avant.\n2. Attends
       la GROSSE vibration (les petites : le poisson go\xFBte).\n3. Ferre : un coup
@@ -1656,7 +1656,7 @@ MonoBehaviour:
       l\xE8ve la canne d'un \xE9lan vers l'arri\xE8re."
     condition: 12
     image: {fileID: 21300000, guid: e4d7f5b57b9f4ed4f87436bd16b5c6da, type: 3}
-  - chapitre: INSTRUCTIONS 2/4
+  - chapitre: INSTRUCTIONS 2/5
     titre: "P\xEAcher \xE0 l'arc"
     texte: "1. Prends l'arc d'une main (grip).\n2. De l'autre main, prends une fl\xE8che
       et pose-la sur la corde.\n3. Recule la main pour tendre la corde et vise un
@@ -1664,7 +1664,7 @@ MonoBehaviour:
       grip ferm\xE9, petit coup sec vers toi."
     condition: 12
     image: {fileID: 21300000, guid: 1811f06903c323046ae0d223ba21df10, type: 3}
-  - chapitre: INSTRUCTIONS 3/4
+  - chapitre: INSTRUCTIONS 3/5
     titre: "Le crochet \xE0 main"
     texte: "1. Prends le crochet (grip) : une longue perche avec un crochet au bout.\n2.
       Poisson pr\xE8s de la surface : coup rapide pour l'attraper.\n3. Les petits
@@ -1672,7 +1672,7 @@ MonoBehaviour:
       \xE9puis\xE9 au bout de ta ligne : croch\xE8te-le pour le sortir de l'eau."
     condition: 12
     image: {fileID: 21300000, guid: c595fdaae4ccc0546a469b550b61e118, type: 3}
-  - chapitre: INSTRUCTIONS 4/4
+  - chapitre: INSTRUCTIONS 4/5
     titre: Vendre et gagner
     texte: "1. D\xE9pose ton poisson dans le seau : il est vendu !\n2. Gagne {objectif}
       (au moins {minimum} poissons).\n3. Plus un poisson est rare ou gros, plus il
@@ -1681,12 +1681,21 @@ MonoBehaviour:
       de la manette gauche."
     condition: 12
     image: {fileID: 21300000, guid: 3abef447dc63e544987198d3b3917c6e, type: 3}
+  - chapitre: INSTRUCTIONS 5/5
+    titre: "La cl\xE9 et le tr\xE9sor"
+    texte: "1. Ach\xE8te la cl\xE9 (2000 $) sur sa caisse : prends-la quand le prix
+      est blanc.\n2. L\xE2ch\xE9e, elle reste sur ta hanche droite : reprends-la
+      quand tu veux.\n3. Ta montre pointe maintenant vers le tr\xE9sor : fl\xE8che
+      et distance.\n4. Plonge jusqu'au coffre, tout au fond du gouffre.\n5. Plus
+      tu approches, plus il brille. Mets la cl\xE9 dans la serrure !"
+    condition: 12
+    image: {fileID: 21300000, guid: 620d2073830331d4ab182da65fc48fa4, type: 3}
   titrePanneau: {fileID: 9023903263749174733}
   compteur: {fileID: 3772348246313759095}
   titreEtape: {fileID: 4634232157779792147}
   texteEtape: {fileID: 6233387742612239653}
   astuce: {fileID: 238925526412540249}
-  imageEtape: {fileID: 6370731417581322219}
+  imageEtape: {fileID: 2162165794548808929}
   barreProgression: {fileID: 1628129600470300142}
   boutonPrecedent: {fileID: 787330712144481434}
   boutonSuivant: {fileID: 3403627865687205250}
@@ -2158,6 +2167,81 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!1 &7601937952614125561
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6551117703354463167}
+  - component: {fileID: 1427532099582559910}
+  - component: {fileID: 2162165794548808929}
+  m_Layer: 0
+  m_Name: ImageEtape
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &6551117703354463167
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7601937952614125561}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 354468055701299158}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.64, y: 0.27}
+  m_AnchorMax: {x: 0.97, y: 0.77}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &1427532099582559910
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7601937952614125561}
+  m_CullTransparentMesh: 1
+--- !u!114 &2162165794548808929
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7601937952614125561}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 21300000, guid: 049b3a6ded8257e479222a9f58e6e061, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 1
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
 --- !u!1 &7725630189649716122
 GameObject:
   m_ObjectHideFlags: 0
@@ -2295,81 +2379,6 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
---- !u!1 &8461571027338711458
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 7944240866799940979}
-  - component: {fileID: 4820234399471890330}
-  - component: {fileID: 6370731417581322219}
-  m_Layer: 0
-  m_Name: ImageEtape
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!224 &7944240866799940979
-RectTransform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8461571027338711458}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 354468055701299158}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.64, y: 0.27}
-  m_AnchorMax: {x: 0.97, y: 0.77}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
-  m_Pivot: {x: 0.5, y: 0.5}
---- !u!222 &4820234399471890330
-CanvasRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8461571027338711458}
-  m_CullTransparentMesh: 1
---- !u!114 &6370731417581322219
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8461571027338711458}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
-  m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 0
-  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
-  m_Maskable: 1
-  m_OnCullStateChanged:
-    m_PersistentCalls:
-      m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 049b3a6ded8257e479222a9f58e6e061, type: 3}
-  m_Type: 0
-  m_PreserveAspect: 1
-  m_FillCenter: 1
-  m_FillMethod: 4
-  m_FillAmount: 1
-  m_FillClockwise: 1
-  m_FillOrigin: 0
-  m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 1
 --- !u!1 &9067912039033830559
 GameObject:
   m_ObjectHideFlags: 0

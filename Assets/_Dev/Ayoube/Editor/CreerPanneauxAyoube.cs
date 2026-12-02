@@ -88,6 +88,8 @@ public static class CreerPanneauxAyoube
         Texture2D rCrochet = Rendre(crochet, new Vector3(1f, 0.3f, -1f), 384, false);
         Texture2D rSeau = Rendre(seau, new Vector3(1f, 0.6f, -1f), 384, false);
         Texture2D rPoisson = Rendre(poisson, Vector3.zero, 384, true);
+        Texture2D rCle = Rendre(Charger("Assets/_Projet/Prefabs/Tresor/CleTresor.prefab"), new Vector3(1f, 0.3f, -1f), 384, false);
+        Texture2D rCoffre = Rendre(Charger("Assets/_Projet/Prefabs/Tresor/CoffreTresor.prefab"), new Vector3(1f, 0.5f, -1f), 384, false);
 
         // 1. Bienvenue : le poisson doré et le seau
         var t = NouvelleToile();
@@ -131,6 +133,12 @@ public static class CreerPanneauxAyoube
         t.Coller(rPoisson, 30, 220, 240);
         t.Coller(rSeau, 240, 100, 270);
         Sauver(t, "Tuto_Vente");
+
+        // 6. La clé et le coffre au fond du gouffre
+        t = NouvelleToile();
+        t.Coller(rCoffre, 40, 190, 260);
+        t.Coller(rCle, 230, 40, 250);
+        Sauver(t, "Tuto_Cle");
     }
 
     static GameObject Charger(string chemin) => AssetDatabase.LoadAssetAtPath<GameObject>(chemin);
@@ -247,7 +255,7 @@ public static class CreerPanneauxAyoube
             string[] images =
             {
                 "Tuto_Bienvenue", "Tuto_Teleportation", "Tuto_Rotation", "Tuto_PrendreCanne",
-                "Tuto_Canne", "Tuto_Arc", "Tuto_Crochet", "Tuto_Vente"
+                "Tuto_Canne", "Tuto_Arc", "Tuto_Crochet", "Tuto_Vente", "Tuto_Cle"
             };
             for (int i = 0; i < defauts.arraySize; i++)
             {
@@ -465,6 +473,15 @@ public static class CreerPanneauxAyoube
     }
 
     // ================= Ligne de commande =================
+
+    // Seulement les images et les prefabs (sans toucher à la scène 01_Bateau).
+    public static void CreerToutCLI()
+    {
+        int code = 0;
+        try { CreerTout(); }
+        catch (Exception e) { Debug.LogError("CreerPanneauxAyoube : " + e); code = 1; }
+        EditorApplication.Exit(code);
+    }
 
     public static void LancerCLI()
     {
