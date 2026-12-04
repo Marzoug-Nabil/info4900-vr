@@ -10,10 +10,10 @@ Les tâches concrètes de chaque jalon sont dans [AGENTS.md](../AGENTS.md#qui-fa
 | Interactions VR | @issatobinord-ux (Issa) | Ce que l'utilisateur touche et utilise | Système d'eau |
 | Locomotion, ergonomie, interface et scènes | @hendrybe21 (Aaron) | Comment l'utilisateur se déplace, lit les menus, et assemblage des vraies scènes | Bateau, points clés, intégration des scènes |
 | Systèmes et logique du jeu | @Marzoug-Nabil (Nabil) | Les poissons et les règles du jeu | Poissons : modèles, comportement, hitbox |
-| Environnement visuel et sonore | Ayoube (_GitHub à compléter_) | Le monde 3D, le ciel et les sons | Décor (ciel, arrière-plan), effets sonores |
-| Tests, build et performance | @Marzoug-Nabil (secondaire) | L'application fonctionne bien sur le Quest 3 | — |
+| Environnement visuel et sonore | @Ayoube2005 (Ayoube) | Le monde 3D, le ciel et les sons | Décor (ciel, arrière-plan), effets sonores |
+| Tests, build et performance | Toute l'équipe | L'application fonctionne bien sur le Quest 3 | — |
 
-Chaque membre teste aussi ses propres fonctionnalités sur le casque.
+Les tests dans le casque Quest 3 ont été faits par toute l'équipe, chaque vendredi, et chaque membre a testé ses propres fonctionnalités.
 
 ---
 
@@ -51,12 +51,58 @@ Chaque membre teste aussi ses propres fonctionnalités sur le casque.
 - [ ] Ajouter dans le tutoriel les nouvelles fonctionnalités.
 - [ ] Ajuster le tableau de prix (peut-être l'élargir).
 
-## 6. Tests, build et performance (Nabil, secondaire)
+## 6. Tests, build et performance (toute l'équipe)
 - Produit l'APK et l'installe sur le Quest 3.
 - Teste régulièrement sur le casque et signale chaque bogue.
 - Vérifie la performance (objectif 72 Hz, pas de saccades).
 - Documente les tests et les limitations connues.
 - Outils : Build Profiles (Android), Meta Quest Developer Hub, OVR Metrics Tool, Unity Profiler.
+
+---
+
+## Contributions de chaque membre
+
+D'après l'historique des commits du dépôt.
+
+### Noah
+- Structure du projet : dossiers, 7 scènes (2 principales et 5 de test), documentation (`AGENTS.md`, `docs/STRUCTURE.md`, guide débutant).
+- Canne à pêche : modèle Blender, lancer par le geste, ligne en corde simulée, moulinet, poissons accrochés à l'hameçon.
+- Arc et flèches : flèches à corde, viseur, flèche qui harponne les poissons.
+- Mains virtuelles avec poses par objet, aura sur l'objet visé, hauteur du joueur.
+- Nage fluide, propulseur de poignet, lampe de plongée, menu pause (choix du déplacement, main dominante, vignette).
+- Crochet court (modèle Blender), physique des objets longs, bouton de réinitialisation des objets.
+- Fond marin en niveaux, poissons répartis sur toute la carte, trésor caché (coffre, clé, boussole, écran de victoire).
+- Intégration du travail de l'équipe dans `01_Bateau` et outils de vérification.
+
+### Issa
+- Mer qui paraît infinie (`EauJour`, `EauHorizonJour`), amélioration de l'eau et flottaison du corps.
+- Première nage, au joystick ou avec les bras ; la tête suit le niveau des vagues.
+- Apnée et manque d'oxygène sous l'eau.
+- Bouteille d'oxygène et montre de plongée.
+- Crochet court pour pêcher sous l'eau et filet à la taille.
+- Murs invisibles qui limitent la zone de nage.
+- Achat du crochet, de l'arc et des flèches avec l'argent gagné.
+
+### Aaron
+- Intégration du bateau et de la pêche dans `01_Bateau` : bateau, caisse à poissons, râtelier, rampe de saut.
+- Points de téléportation, échelle et retour à bord par l'échelle.
+- Horizon côtier et embellissement de l'environnement.
+- Premier fond marin, puis fond plus profond, et téléportation simplifiée.
+
+### Nabil
+- Création du projet Unity et passage au template VR (OpenXR, XR Interaction Toolkit), première répartition des rôles.
+- Poissons : apparition, nage, bancs, sauts, hitbox, morsure, liaison avec la canne de Noah (ferrage, moulinet, vibrations, flotteur).
+- 50 espèces (poissons du marché, crustacés, packs Pixit3D et KOFT), prix par poisson, versions rares (géant, albinos, doré), carnet de pêche et objectif.
+- Règles du crochet à main, casier, panneau de tutoriel.
+- Nage naturelle (animations en boucle, bancs séparés, pauses, virages), profondeur automatique selon le fond, gros poissons de décor.
+- Crédits des modèles de poissons, README.
+
+### Ayoube
+- Système de sons et sons du jeu : arc, grincement de la canne, apnée (cœur, inspiration).
+- Vente des poissons : argent, seau de vente (compté dans le quota), tableau des prix groupé par taille avec images.
+- Décor : ciel, horizon et nuages.
+- Panneaux du tutoriel avec images (dont la page sur la clé et le trésor), placés devant la porte du pont.
+- Tests en mode Play de la vente et du décor, crédits des sons, registre de l'IA.
 
 ---
 
