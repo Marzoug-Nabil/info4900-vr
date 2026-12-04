@@ -10,6 +10,7 @@ public sealed class RepereTeleportation : MonoBehaviour
     [SerializeField] private Material fond;
     [SerializeField] private Material normal;
     [SerializeField] private Material vise;
+    [SerializeField] private MeshRenderer cercleRepos;
 
     private Material[] materiauxNormaux;
     private Material[] materiauxVises;
@@ -20,16 +21,26 @@ public sealed class RepereTeleportation : MonoBehaviour
         materiauxVises = fond != null ? new[] { fond, vise } : new[] { vise };
         cible.firstHoverEntered.AddListener(AfficherVisee);
         cible.lastHoverExited.AddListener(AfficherRepos);
-        repere.sharedMaterials = cible.isHovered ? materiauxVises : materiauxNormaux;
+        Afficher(cible.isHovered);
     }
 
     private void OnDisable()
     {
         cible.firstHoverEntered.RemoveListener(AfficherVisee);
         cible.lastHoverExited.RemoveListener(AfficherRepos);
-        repere.sharedMaterials = materiauxNormaux;
+        Afficher(false);
     }
 
-    private void AfficherVisee(HoverEnterEventArgs _) => repere.sharedMaterials = materiauxVises;
-    private void AfficherRepos(HoverExitEventArgs _) => repere.sharedMaterials = materiauxNormaux;
+    private void AfficherVisee(HoverEnterEventArgs _) => Afficher(true);
+    private void AfficherRepos(HoverExitEventArgs _) => Afficher(false);
+
+    private void Afficher(bool enVisee)
+    {
+        repere.sharedMaterials = enVisee ? materiauxVises : materiauxNormaux;
+        if (cercleRepos == null)
+            return;
+
+        cercleRepos.enabled = !enVisee;
+        repere.enabled = enVisee;
+    }
 }
