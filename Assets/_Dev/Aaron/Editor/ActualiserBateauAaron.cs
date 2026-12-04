@@ -147,12 +147,48 @@ internal static class ActualiserBateauAaron
         Transform caisse = bateau.Find("CaisseCle");
         if (caisse == null)
             throw new InvalidOperationException("La caisse de la clé est introuvable.");
-        var modele = zones.Find("DestinationOutils").GetComponent<TeleportationAnchor>();
-        Physics.SyncTransforms();
+        var points = new System.Collections.Generic.List<Vector3>();
         foreach (float distance in new[] { 0.72f, 0.85f, 1f })
         foreach (float cote in new[] { 0f, 0.18f, -0.18f })
+            points.Add(caisse.position - caisse.forward * distance + caisse.right * cote);
+        AjouterDestination("DestinationCle", bateau, zones, points, caisse.position);
+        EditorSceneManager.MarkSceneDirty(scene);
+    }
+
+    [MenuItem("Outils/Aaron/Ajouter la destination devant les panneaux")]
+    public static void AjouterDestinationPanneaux()
+    {
+        Scene scene = SceneManager.GetActiveScene();
+        if (scene.path != SceneBateau || EditorApplication.isPlayingOrWillChangePlaymode)
+            throw new InvalidOperationException("Ouvrir 01_Bateau en mode édition.");
+
+        Transform bateau = scene.GetRootGameObjects().Single(objet => objet.name == "Bateau").transform;
+        Transform zones = bateau.Find("ZonesTeleportationBateau");
+        if (zones.Find("DestinationPanneaux") != null)
+            return;
+
+        // Entre le tableau des prix et le tutoriel, face aux deux (le joueur est du côté -Z des panneaux).
+        Transform prix = bateau.GetComponentInChildren<TableauPrix>().transform;
+        Transform tutoriel = bateau.GetComponentInChildren<PanneauTutoriel>().transform;
+        Vector3 milieu = (prix.position + tutoriel.position) * 0.5f;
+        Vector3 devant = -Vector3.ProjectOnPlane(prix.forward + tutoriel.forward, Vector3.up).normalized;
+        Vector3 droite = Vector3.Cross(Vector3.up, devant);
+        var points = new System.Collections.Generic.List<Vector3>();
+        foreach (float distance in new[] { 1.5f, 1.35f, 1.65f, 1.2f, 1.8f, 2f })
+        foreach (float cote in new[] { 0f, 0.2f, -0.2f, 0.4f, -0.4f })
+            points.Add(milieu + devant * distance + droite * cote);
+        AjouterDestination("DestinationPanneaux", bateau, zones, points, milieu);
+        EditorSceneManager.MarkSceneDirty(scene);
+    }
+
+    // Place une destination au premier point dégagé du pont, tournée vers « regarder ».
+    private static void AjouterDestination(string nom, Transform bateau, Transform zones,
+        System.Collections.Generic.IEnumerable<Vector3> points, Vector3 regarder)
+    {
+        var modele = zones.Find("DestinationOutils").GetComponent<TeleportationAnchor>();
+        Physics.SyncTransforms();
+        foreach (Vector3 point in points)
         {
-            Vector3 point = caisse.position - caisse.forward * distance + caisse.right * cote;
             if (!Physics.Raycast(point + Vector3.up * 0.20f, Vector3.down, out RaycastHit sol, 0.42f,
                     Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ||
                 !sol.collider.transform.IsChildOf(bateau) || sol.normal.y < 0.97f ||
@@ -160,10 +196,10 @@ internal static class ActualiserBateauAaron
                     Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 continue;
 
-            var objet = new GameObject("DestinationCle");
-            Undo.RegisterCreatedObjectUndo(objet, "Ajouter la destination devant la clé");
+            var objet = new GameObject(nom);
+            Undo.RegisterCreatedObjectUndo(objet, "Ajouter une destination");
             objet.transform.SetParent(zones, false);
-            Vector3 regard = Vector3.ProjectOnPlane(caisse.position - sol.point, Vector3.up);
+            Vector3 regard = Vector3.ProjectOnPlane(regarder - sol.point, Vector3.up);
             objet.transform.SetPositionAndRotation(sol.point + Vector3.up * 0.006f, Quaternion.LookRotation(regard));
             Vector3 echelle = objet.transform.lossyScale;
             var collider = objet.AddComponent<BoxCollider>();
@@ -179,11 +215,10 @@ internal static class ActualiserBateauAaron
             ancre.colliders.Clear();
             ancre.colliders.Add(collider);
             InstallerFaisceau(ancre, 1.08f);
-            EditorSceneManager.MarkSceneDirty(scene);
             return;
         }
 
-        throw new InvalidOperationException("Aucune arrivée dégagée devant la caisse de la clé.");
+        throw new InvalidOperationException($"Aucune arrivée dégagée pour {nom}.");
     }
 
     [MenuItem("Outils/Aaron/Garder les trois destinations du bateau")]

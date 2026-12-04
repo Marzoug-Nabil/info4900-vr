@@ -88,7 +88,7 @@ Filmer dans le casque, puis insérer des **MP4 muets en boucle** plutôt que des
 | 3:40 | Descente vers le trésor avec la montre (accélérée) |
 | 4:30 | Ouverture du coffre, écran de victoire |
 
-**Argent pour le tournage :** tout acheter coûte 2 335 $. Dans le menu pause (bouton ☰ de la manette gauche), le bouton de test **+250 $** en donne à chaque appui : 10 appuis suffisent. Couper ces passages au montage.
+**Argent pour le tournage :** tout acheter coûte 2 335 $. Le bouton de test +250 $ du menu pause a été retiré de la version finale : il faut gagner l'argent en vendant des poissons.
 
 **Conseils :**
 - Filmer la démo en premier : la plupart des clips peuvent en être extraits.

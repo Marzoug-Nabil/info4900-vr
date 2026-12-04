@@ -10,8 +10,7 @@ using UnityEngine.XR.Interaction.Toolkit.UI;
 /// Menu pause : bouton Menu (☰) de la manette gauche (Échap ou M au clavier) pour ouvrir ou fermer.
 /// Le jeu s'arrête (Time.timeScale = 0) et un panneau apparaît devant le joueur.
 /// En haut : l'argent du joueur (portefeuille Argent).
-/// Lignes du menu : tous les IOptionMenu de la scène (déplacement, vagues, ciel…), le bouton de test
-/// qui donne de l'argent (argentTest), puis Reprendre et Recommencer.
+/// Lignes du menu : tous les IOptionMenu de la scène (déplacement, vagues, ciel…), puis Reprendre et Recommencer.
 /// On choisit avec le rayon de la main + gâchette, ou en touchant le bouton du doigt.
 /// Au clavier : 1, 2, 3… change l'option de la ligne, R recommence.
 /// Quand ce menu est dans la scène, ReinitialiserScene ne réagit plus au bouton Menu.
@@ -23,8 +22,6 @@ public class MenuPause : MonoBehaviour
 
     [Tooltip("Distance du panneau devant les yeux (m).")]
     public float distance = 0.75f;
-    [Tooltip("TEST : argent donné à chaque appui sur le bouton du menu. 0 = bouton caché (version finale).")]
-    public int argentTest = 250;
 
     static readonly Color Fond = new Color(0.07f, 0.11f, 0.17f, 0.94f);
     static readonly Color Choisi = new Color(0.16f, 0.58f, 0.86f, 1f);
@@ -114,13 +111,6 @@ public class MenuPause : MonoBehaviour
         ReinitialiserScene.Recharger();
     }
 
-    void DonnerArgentTest()
-    {
-        Argent.Ajouter(argentTest);
-        Rafraichir();
-        Sons.Jouer2D("UIClic");
-    }
-
     void Choisir(IOptionMenu option, int index)
     {
         option.Choisir(index);
@@ -160,7 +150,6 @@ public class MenuPause : MonoBehaviour
         var options = FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None)
             .OfType<IOptionMenu>().OrderBy(o => o.Ordre).ToList();
         float hauteur = Marge + 70f + 56f + options.Count * HauteurLigne + 20f + HauteurLigne + Marge;
-        if (argentTest > 0) hauteur += HauteurLigne;
 
         var go = new GameObject("PanneauMenuPause", typeof(RectTransform));
         go.layer = LayerMask.NameToLayer("UI") >= 0 ? LayerMask.NameToLayer("UI") : 0;
@@ -200,13 +189,6 @@ public class MenuPause : MonoBehaviour
                 fonds[i] = Bouton(go.transform, option.Choix[i], x0 + i * (l + 8f), y, l, HauteurLigne - 12f, () => Choisir(o, index));
             }
             lignes.Add((option, fonds));
-            y += HauteurLigne;
-        }
-
-        if (argentTest > 0)
-        {
-            Texte(go.transform, "Test", Marge, y, 190f, HauteurLigne - 12f, 30f, TextAlignmentOptions.MidlineLeft);
-            Bouton(go.transform, $"+{argentTest} $", Marge + 200f, y, Largeur - 2 * Marge - 200f, HauteurLigne - 12f, DonnerArgentTest);
             y += HauteurLigne;
         }
 
