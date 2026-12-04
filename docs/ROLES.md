@@ -62,8 +62,6 @@ Les tests dans le casque Quest 3 ont été faits par toute l'équipe, chaque ven
 
 ## Contributions de chaque membre
 
-D'après l'historique des commits du dépôt.
-
 ### Noah
 - Structure du projet : dossiers, 7 scènes (2 principales et 5 de test), documentation (`AGENTS.md`, `docs/STRUCTURE.md`, guide débutant).
 - Canne à pêche : modèle Blender, lancer par le geste, ligne en corde simulée, moulinet, poissons accrochés à l'hameçon.
@@ -90,7 +88,7 @@ D'après l'historique des commits du dépôt.
 - Premier fond marin, puis fond plus profond, et téléportation simplifiée.
 
 ### Nabil
-- Création du projet Unity et passage au template VR (OpenXR, XR Interaction Toolkit), première répartition des rôles.
+- Création du projet Unity et passage au template VR (OpenXR, XR Interaction Toolkit)
 - Poissons : apparition, nage, bancs, sauts, hitbox, morsure, liaison avec la canne de Noah (ferrage, moulinet, vibrations, flotteur).
 - 50 espèces (poissons du marché, crustacés, packs Pixit3D et KOFT), prix par poisson, versions rares (géant, albinos, doré), carnet de pêche et objectif.
 - Règles du crochet à main, casier, panneau de tutoriel.
