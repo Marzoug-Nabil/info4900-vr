@@ -22150,31 +22150,31 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4937320298290533000, guid: 012b06e103c632d65b63ece8b1780af2, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 5
+      value: -48.5
       objectReference: {fileID: 0}
     - target: {fileID: 4937320298290533000, guid: 012b06e103c632d65b63ece8b1780af2, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -110.03001
+      value: -83.55329
       objectReference: {fileID: 0}
     - target: {fileID: 4937320298290533000, guid: 012b06e103c632d65b63ece8b1780af2, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 73.00001
+      value: 26.500002
       objectReference: {fileID: 0}
     - target: {fileID: 4937320298290533000, guid: 012b06e103c632d65b63ece8b1780af2, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0.95371693
+      value: 0.9974785
       objectReference: {fileID: 0}
     - target: {fileID: 4937320298290533000, guid: 012b06e103c632d65b63ece8b1780af2, type: 3}
       propertyPath: m_LocalRotation.x
-      value: 0
+      value: 0.0029695174
       objectReference: {fileID: 0}
     - target: {fileID: 4937320298290533000, guid: 012b06e103c632d65b63ece8b1780af2, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0.3007058
+      value: 0.07088865
       objectReference: {fileID: 0}
     - target: {fileID: 4937320298290533000, guid: 012b06e103c632d65b63ece8b1780af2, type: 3}
       propertyPath: m_LocalRotation.z
-      value: 0
+      value: -0.001625144
       objectReference: {fileID: 0}
     - target: {fileID: 4937320298290533000, guid: 012b06e103c632d65b63ece8b1780af2, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -25038,6 +25038,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MenuPause
   distance: 0.75
+  argentTest: 250
 --- !u!4 &1417436572
 Transform:
   m_ObjectHideFlags: 0

@@ -1686,7 +1686,7 @@ MonoBehaviour:
     texte: "1. Ach\xE8te la cl\xE9 (2000 $) sur sa caisse : prends-la quand le prix
       est blanc.\n2. L\xE2ch\xE9e, elle reste sur ta hanche droite : reprends-la
       quand tu veux.\n3. Ta montre pointe maintenant vers le tr\xE9sor : fl\xE8che
-      et distance.\n4. Plonge jusqu'au coffre, tout au fond du gouffre.\n5. Plus
+      et distance.\n4. Plonge jusqu'au coffre, tout au fond du trou bleu.\n5. Plus
       tu approches, plus il brille. Mets la cl\xE9 dans la serrure !"
     condition: 12
     image: {fileID: 21300000, guid: 620d2073830331d4ab182da65fc48fa4, type: 3}

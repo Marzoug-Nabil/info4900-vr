@@ -264,10 +264,61 @@ public static class CreerTresorNoah
         t.materiauEtincelles = MateriauEtincelles();
         t.materiauEcranBlanc = MateriauEcranBlanc();
 
+        AjouterAffiche(racine.transform);
+
         var prefab = PrefabUtility.SaveAsPrefabAsset(racine, PrefabCoffre);
         Object.DestroyImmediate(racine);
         rapport.AppendLine($"Prefab {PrefabCoffre}");
         return prefab;
+    }
+
+    // Affiche lumineuse à côté du coffre, tournée vers le joueur qui arrive devant la serrure (+Z).
+    static void AjouterAffiche(Transform coffre)
+    {
+        var ancienne = coffre.Find("Affiche");
+        if (ancienne != null) Object.DestroyImmediate(ancienne.gameObject);
+        var affiche = new GameObject("Affiche").transform;
+        affiche.SetParent(coffre, false);
+        affiche.localPosition = new Vector3(1.15f, 0f, 0f);
+        affiche.localRotation = Quaternion.LookRotation(new Vector3(1.15f, 0f, -2.6f)); // le texte se lit depuis -Z
+        var bois = Materiau("Coffre_BoisFonce");
+        Piece(PrimitiveType.Cube, "Poteau", affiche, new Vector3(0f, 0.4f, 0.04f), new Vector3(0.07f, 1.2f, 0.05f), bois, false);
+        Piece(PrimitiveType.Cube, "Planche", affiche, new Vector3(0f, 0.95f, 0f), new Vector3(0.96f, 0.56f, 0.03f), bois, false);
+
+        var texte = new GameObject("Texte").AddComponent<TextMeshPro>();
+        texte.transform.SetParent(affiche, false);
+        texte.transform.localPosition = new Vector3(0f, 0.95f, -0.02f);
+        texte.rectTransform.sizeDelta = new Vector2(0.9f, 0.5f);
+        texte.text = $"<size=108%>COFFRE VERROUILLÉ</size>\nIl faut une clé.\nAchète-la sur le bateau\n({PrixCle} $)";
+        texte.fontSize = 0.66f;
+        texte.fontStyle = FontStyles.Bold;
+        texte.alignment = TextAlignmentOptions.Center;
+        texte.fontSharedMaterial = MateriauTexteLumineux(texte);
+    }
+
+    // Même police, couleur plus forte que 1 : le texte reste lisible malgré l'assombrissement des grands fonds.
+    static Material MateriauTexteLumineux(TextMeshPro texte)
+    {
+        string chemin = $"{DossierMateriaux}/TexteLumineux.mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(chemin);
+        if (m == null) { m = new Material(texte.font.material); AssetDatabase.CreateAsset(m, chemin); }
+        m.SetColor("_FaceColor", new Color(1.8f, 1.5f, 0.9f, 1f));
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    // Met à jour les prefabs existants sans les regénérer (les liens de la scène sont gardés).
+    [MenuItem("Outils/Noah/Trésor caché : affiche du coffre et flèche de la montre")]
+    public static void AfficheEtFleche()
+    {
+        var coffre = PrefabUtility.LoadPrefabContents(PrefabCoffre);
+        try { AjouterAffiche(coffre.transform); PrefabUtility.SaveAsPrefabAsset(coffre, PrefabCoffre); }
+        finally { PrefabUtility.UnloadPrefabContents(coffre); }
+
+        var montre = PrefabUtility.LoadPrefabContents(PrefabMontre);
+        try { ReglerFleche(montre); PrefabUtility.SaveAsPrefabAsset(montre, PrefabMontre); }
+        finally { PrefabUtility.UnloadPrefabContents(montre); }
+        AssetDatabase.SaveAssets();
     }
 
     // ---------- Clé à vendre sur sa caisse ----------
@@ -398,13 +449,11 @@ public static class CreerTresorNoah
             // Flèche (pointe vers +Y du cadran, tournée par BoussoleTresor) et distance dessous.
             var fleche = new GameObject("Fleche");
             fleche.transform.SetParent(visuel, false);
-            fleche.transform.localPosition = new Vector3(0f, -0.0015f, zTexte);
+            fleche.transform.localPosition = new Vector3(0f, 0f, zTexte);
             var pivot = new GameObject("Forme");
             pivot.transform.SetParent(fleche.transform, false);
-            pivot.transform.localScale = Vector3.one * 0.013f;
             pivot.AddComponent<MeshFilter>().sharedMesh = MaillageFleche();
             var mr = pivot.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = Materiau("Montre_Fleche");
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
             var dist = new GameObject("Distance").AddComponent<TextMeshPro>();
@@ -426,6 +475,7 @@ public static class CreerTresorNoah
             so.FindProperty("positionTemps").vector3Value = new Vector3(0f, 0f, zTexte);
             so.FindProperty("positionTempsCle").vector3Value = new Vector3(0f, 0.0085f, zTexte);
             so.ApplyModifiedPropertiesWithoutUndo();
+            ReglerFleche(racine);
             fleche.SetActive(false);
             dist.gameObject.SetActive(false);
 
@@ -433,6 +483,29 @@ public static class CreerTresorNoah
             rapport.AppendLine($"Montre : nouveau modèle, écran à z = {zEcran:F4} dans le repère de la montre");
         }
         finally { PrefabUtility.UnloadPrefabContents(racine); }
+    }
+
+    // Grande flèche vive au centre du cadran ; le temps et la distance s'écartent pour lui laisser la place.
+    static void ReglerFleche(GameObject montre)
+    {
+        var visuel = montre.transform.Find("Visuel");
+        var fleche = visuel.Find("Fleche");
+        var distance = visuel.Find("Distance");
+        float z = fleche.localPosition.z;
+        fleche.localPosition = new Vector3(0f, -0.0008f, z);
+        var forme = fleche.Find("Forme");
+        forme.localScale = Vector3.one * 0.0175f;
+        forme.GetComponent<MeshFilter>().sharedMesh = MaillageFleche();
+        var m = Materiau("Montre_Fleche");
+        m.shader = Shader.Find("Universal Render Pipeline/Unlit"); // pas d'ombre : toujours vive
+        m.SetColor("_BaseColor", new Color(2.5f, 1.5f, 0.12f));    // plus de 1 : reste visible dans les grands fonds
+        EditorUtility.SetDirty(m);
+        forme.GetComponent<MeshRenderer>().sharedMaterial = m;
+        distance.localPosition = new Vector3(0f, -0.0119f, z);
+        var so = new SerializedObject(montre.GetComponent<BoussoleTresor>());
+        so.FindProperty("positionTempsCle").vector3Value = new Vector3(0f, 0.0107f, z);
+        so.FindProperty("tailleTempsCle").floatValue = 0.05f;
+        so.ApplyModifiedPropertiesWithoutUndo();
     }
 
     // Flèche plate (unité) dans le plan XY, pointe vers +Y, visible depuis -Z.
@@ -444,8 +517,8 @@ public static class CreerTresorNoah
         m.Clear();
         m.vertices = new[]
         {
-            new Vector3(0f, 0.5f, 0f), new Vector3(0.32f, 0.05f, 0f), new Vector3(-0.32f, 0.05f, 0f), // pointe
-            new Vector3(-0.12f, 0.05f, 0f), new Vector3(0.12f, 0.05f, 0f), new Vector3(0.12f, -0.5f, 0f), new Vector3(-0.12f, -0.5f, 0f), // tige
+            new Vector3(0f, 0.5f, 0f), new Vector3(0.46f, 0f, 0f), new Vector3(-0.46f, 0f, 0f), // pointe
+            new Vector3(-0.18f, 0f, 0f), new Vector3(0.18f, 0f, 0f), new Vector3(0.18f, -0.5f, 0f), new Vector3(-0.18f, -0.5f, 0f), // tige
         };
         m.triangles = new[] { 0, 1, 2, 3, 4, 5, 3, 5, 6 };
         m.normals = Enumerable.Repeat(Vector3.back, 7).ToArray();
@@ -473,35 +546,72 @@ public static class CreerTresorNoah
         CaptureEditeur("caisse_cle_dessus.png", PositionCaisseCle + new Vector3(0f, 4f, -0.5f), PositionCaisseCle);
     }
 
-    // Le point le plus profond (et donc le plus sombre) du fond, à au moins 15 m des murs de la zone de nage.
+    // Trou bleu (même point que CreerFondMarinNoah.TrouBleu) : puits étroit qui descend à ~83 m.
+    static readonly Vector2 TrouBleu = new Vector2(-48f, 30f);
+    const float RayonRecherche = 4f;
+
     static void PlacerCoffre(GameObject prefab)
     {
+        var inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+        inst.name = NomCoffreScene;
+        PoserDansTrouBleu(inst.transform);
+    }
+
+    // Sans regénérer le reste (clé, montre) : déplace seulement le coffre déjà dans la scène.
+    [MenuItem("Outils/Noah/Trésor caché : placer le coffre dans le trou bleu")]
+    public static void DeplacerCoffre()
+    {
+        var scene = EditorSceneManager.GetActiveScene();
+        if (scene.path != Scene) scene = EditorSceneManager.OpenScene(Scene);
+        var coffre = scene.GetRootGameObjects().FirstOrDefault(r => r.name == NomCoffreScene);
+        if (coffre == null) throw new System.InvalidOperationException(NomCoffreScene + " introuvable dans " + Scene);
+        Undo.RecordObject(coffre.transform, "Placer le trésor");
+        PoserDansTrouBleu(coffre.transform);
+        PrefabUtility.RecordPrefabInstancePropertyModifications(coffre.transform);
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        Debug.Log("[Trésor] " + rapport);
+    }
+
+    public static void DeplacerCoffreCLI()
+    {
+        int code = 0;
+        rapport.Clear();
+        try { DeplacerCoffre(); }
+        catch (System.Exception e) { Debug.LogError("[Trésor] " + e); code = 1; }
+        EditorApplication.Exit(code);
+    }
+
+    // Le point le plus plat au fond du trou bleu, avec de la place autour ; la serrure regarde le centre du puits.
+    static void PoserDansTrouBleu(Transform coffre)
+    {
         var eau = Object.FindAnyObjectByType<NaughtyWaterBuoyancy.WaterVolume>(FindObjectsInactive.Include);
-        Bounds b = eau.GetComponent<Collider>().bounds;
-        float surface = b.max.y;
-        var fond = EditorSceneManager.GetActiveScene().GetRootGameObjects().FirstOrDefault(r => r.name == "FondMarin");
-        var colliders = fond != null ? fond.GetComponentsInChildren<Collider>().Where(c => !c.isTrigger).ToArray() : new Collider[0];
+        float surface = eau.GetComponent<Collider>().bounds.max.y;
+        var fond = EditorSceneManager.GetActiveScene().GetRootGameObjects().First(r => r.name == "FondMarin");
+        var colliders = fond.GetComponentsInChildren<Collider>().Where(c => !c.isTrigger).ToArray();
         Physics.SyncTransforms();
-        Vector3 meilleur = Vector3.zero, normale = Vector3.up;
-        float plusBas = float.MaxValue;
-        const float marge = 15f, pas = 2f;
-        for (float x = b.min.x + marge; x <= b.max.x - marge; x += pas)
-            for (float z = b.min.z + marge; z <= b.max.z - marge; z += pas)
+        RaycastHit meilleur = default;
+        float meilleurePente = float.MaxValue;
+        for (float x = -RayonRecherche; x <= RayonRecherche; x += 0.5f)
+            for (float z = -RayonRecherche; z <= RayonRecherche; z += 0.5f)
             {
-                var ray = new Ray(new Vector3(x, surface + 1f, z), Vector3.down);
+                if (x * x + z * z > RayonRecherche * RayonRecherche) continue;
+                var ray = new Ray(new Vector3(TrouBleu.x + x, surface + 1f, TrouBleu.y + z), Vector3.down);
                 bool touche = false; RaycastHit best = default;
                 foreach (var c in colliders)
                     if (c.Raycast(ray, out RaycastHit h, 400f) && (!touche || h.point.y > best.point.y)) { best = h; touche = true; }
-                if (!touche) continue;
-                // Assez plat autour (le coffre ne doit pas pendre dans le vide).
-                if (Vector3.Angle(best.normal, Vector3.up) > 20f) continue;
-                if (best.point.y < plusBas) { plusBas = best.point.y; meilleur = best.point; normale = best.normal; }
+                if (!touche || surface - best.point.y < 70f) continue; // au fond du puits seulement
+                if (Physics.OverlapSphere(best.point + Vector3.up * 1.6f, 1.2f, ~0, QueryTriggerInteraction.Ignore)
+                    .Any(c => !c.transform.IsChildOf(coffre))) continue; // place pour le joueur
+                float pente = Vector3.Angle(best.normal, Vector3.up);
+                if (pente < meilleurePente) { meilleurePente = pente; meilleur = best; }
             }
-        var inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
-        inst.name = NomCoffreScene;
-        Quaternion pente = Quaternion.FromToRotation(Vector3.up, Vector3.Slerp(Vector3.up, normale, 0.5f));
-        inst.transform.SetPositionAndRotation(meilleur - Vector3.up * 0.03f, pente * Quaternion.Euler(0f, 35f, 0f));
-        rapport.AppendLine($"Trésor en {meilleur}, {surface - meilleur.y:F0} m sous la surface (pente {Vector3.Angle(normale, Vector3.up):F0}°)");
+        if (meilleurePente > 20f) throw new System.InvalidOperationException("Pas de place assez plate dans le trou bleu.");
+        Vector3 versCentre = new Vector3(TrouBleu.x - meilleur.point.x, 0f, TrouBleu.y - meilleur.point.z);
+        if (versCentre.sqrMagnitude < 0.01f) versCentre = Vector3.forward;
+        Quaternion inclinaison = Quaternion.FromToRotation(Vector3.up, Vector3.Slerp(Vector3.up, meilleur.normal, 0.5f));
+        coffre.SetPositionAndRotation(meilleur.point - Vector3.up * 0.03f, inclinaison * Quaternion.LookRotation(versCentre));
+        rapport.AppendLine($"Trésor en {meilleur.point}, {surface - meilleur.point.y:F0} m sous la surface (pente {meilleurePente:F0}°)");
     }
 
     static void CaptureEditeur(string nom, Vector3 oeil, Vector3 cible)

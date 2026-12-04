@@ -76,7 +76,7 @@ public class PanneauTutoriel : MonoBehaviour
             "1. Achète la clé (2000 $) sur sa caisse : prends-la quand le prix est blanc.\n" +
             "2. Lâchée, elle reste sur ta hanche droite : reprends-la quand tu veux.\n" +
             "3. Ta montre pointe maintenant vers le trésor : flèche et distance.\n" +
-            "4. Plonge jusqu'au coffre, tout au fond du gouffre.\n" +
+            "4. Plonge jusqu'au coffre, tout au fond du trou bleu.\n" +
             "5. Plus tu approches, plus il brille. Mets la clé dans la serrure !",
             EtapeTutoriel.Condition.Page),
     };

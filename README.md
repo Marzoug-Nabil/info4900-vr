@@ -5,7 +5,7 @@
 
 ![Le bateau de Fishing for Treasure](docs/images/jeu_bateau.png)
 
-Un jeu de pêche en réalité virtuelle : on pêche depuis un bateau, on vend ses prises pour s'équiper, puis on plonge de plus en plus profond pour attraper des poissons rares et trouver un trésor caché au fond d'un gouffre.
+Un jeu de pêche en réalité virtuelle : on pêche depuis un bateau, on vend ses prises pour s'équiper, puis on plonge de plus en plus profond pour attraper des poissons rares et trouver un trésor caché au fond d'un trou bleu.
 
 ## Membres et rôles
 
@@ -33,7 +33,7 @@ Offrir une expérience de pêche **naturelle et physique** en VR : on lance la c
    - la **bouteille d'oxygène** et la **lampe de plongée**, pour rester plus longtemps sous l'eau et voir dans les grands fonds. La montre (temps d'apnée restant) vient avec la bouteille.
 5. **Plongée.** Il saute à l'eau, nage avec les bras ou avec le propulseur de poignet, et attrape les poissons au crochet ou à la flèche. Il les range dans le filet à sa taille. Plus il descend, plus les poissons sont rares et chers. Les gros poissons (requins, baleine…) sont du décor : on les croise sans pouvoir les attraper.
 6. **Apnée.** Sans bouteille, il peut rester sous l'eau peu de temps : son cœur bat plus fort, sa vue se rétrécit, puis il se réveille sur le bateau.
-7. **Le trésor.** Une fois assez riche, il achète la **clé** (2 000 $). La montre pointe alors vers le trésor caché à environ 111 m. S'il ouvre le coffre, un écran de victoire s'affiche, avec un bouton **Recommencer**.
+7. **Le trésor.** Une fois assez riche, il achète la **clé** (2 000 $). La montre pointe alors vers le trésor caché au fond du trou bleu, à environ 84 m. S'il ouvre le coffre, un écran de victoire s'affiche, avec un bouton **Recommencer**.
 
 | Sur le pont | Le tutoriel | Sous l'eau |
 |---|---|---|
