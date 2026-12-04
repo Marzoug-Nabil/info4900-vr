@@ -90,4 +90,42 @@ public static class DiagnosticNage
         }
         Debug.Log("[Diagnostic nage]\n" + string.Join("\n", lignes));
     }
+
+    [MenuItem("Outils/Nabil/20. Vérifier les crabes au sol (en Play)")]
+    static void VerifierCrabes()
+    {
+        if (!EditorApplication.isPlaying) { Debug.LogWarning("[Crabes] Lance d'abord le jeu (Play)."); return; }
+        var lignes = new List<string>();
+        int enfonces = 0, total = 0;
+        // Même ceux mis en pause au loin (OptimiseurPoissons coupe leur comportement).
+        foreach (CrustaceComportement c in Object.FindObjectsByType<CrustaceComportement>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+        {
+            if (!c.gameObject.activeInHierarchy) continue;
+            // Bas du modèle, et premier sol réellement touché en descendant depuis 3 m au-dessus du crabe.
+            // Si ce sol est plus haut que les pattes, le crabe est dans la roche.
+            Bounds b = default; bool trouve = false;
+            foreach (Renderer r in c.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r is ParticleSystemRenderer) continue;
+                if (!trouve) { b = r.bounds; trouve = true; } else b.Encapsulate(r.bounds);
+            }
+            if (!trouve) continue;
+            Vector3 origine = new Vector3(c.transform.position.x, b.max.y + 3f, c.transform.position.z);
+            float reste = 10f, sol = float.NaN;
+            for (int essai = 0; essai < 8 && reste > 0f; essai++)
+            {
+                if (!Physics.Raycast(origine, Vector3.down, out RaycastHit h, reste, ~0, QueryTriggerInteraction.Ignore)) break;
+                if (h.collider.transform.IsChildOf(c.transform) || h.collider.attachedRigidbody != null || h.collider.GetComponentInParent<Poisson>() != null)
+                { reste -= h.distance + 0.01f; origine = h.point + Vector3.down * 0.01f; continue; }
+                sol = h.point.y; break;
+            }
+            if (float.IsNaN(sol)) continue;
+            float ecart = b.min.y - sol, profondeur = -b.min.y;
+            total++;
+            if (ecart < -0.05f) enfonces++;
+            Poisson p = c.GetComponent<Poisson>();
+            lignes.Add($"{(p != null && p.Espece != null ? p.Espece.nomAffiche : c.name)} : {(ecart < -0.05f ? "ENFONCÉ" : "ok")} ({ecart * 100f:0} cm du sol, à {profondeur:0.0} m de profondeur)");
+        }
+        Debug.Log($"[Crabes] {enfonces} enfoncés sur {total} crustacés mesurés\n" + string.Join("\n", lignes.OrderBy(l => l)));
+    }
 }

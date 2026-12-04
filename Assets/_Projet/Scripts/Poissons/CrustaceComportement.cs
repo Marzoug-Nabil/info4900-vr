@@ -17,8 +17,8 @@ public class CrustaceComportement : MonoBehaviour
     [SerializeField] bool marcheDeCote = false;
 
     [Header("Fond")]
-    [Tooltip("Coché = suit le vrai sol (collider) sous lui ; sinon, le bas de la zone")]
-    [SerializeField] bool suivreLeSol = false;
+    [Tooltip("Coché = marche sur le vrai sol (relief, rochers) sous lui. Décoché = sur la grille de la zone (moins précis : il peut s'enfoncer dans le sol)")]
+    [SerializeField] bool collerAuVraiSol = true; // nouveau nom : l'ancien réglage « suivreLeSol » (décoché partout) est ignoré
     [SerializeField] LayerMask calquesSol = ~0;
 
     [Header("Casier")]
@@ -73,10 +73,13 @@ public class CrustaceComportement : MonoBehaviour
         minuteurPause = Random.Range(0f, pause.y);
         if (zone == null) return;
 
+        transform.rotation = Quaternion.identity; // mesure le modèle bien à plat (il a pu rester penché d'une vie précédente)
+        MesurerBasDuModele();
         Vector3 p = transform.position;
-        p.y = Fond(p);
+        p.y = Fond(p, true, 1f);
         transform.position = p;
-        transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+        Vector3 cap = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward;
+        transform.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(cap, normalSol), normalSol);
         NouvelleCible();
         Animer(false);
     }
@@ -122,16 +125,17 @@ public class CrustaceComportement : MonoBehaviour
 
         // Un crabe regarde sur le côté de sa marche ; un homard regarde devant.
         Vector3 regard = marcheDeCote ? Vector3.Cross(Vector3.up, dir) : dir;
-        Quaternion voulu = Quaternion.LookRotation(regard, Vector3.up);
+        // Le corps suit la pente du sol (sinon un côté rentre dans la pente).
+        Quaternion voulu = Quaternion.LookRotation(Vector3.ProjectOnPlane(regard, normalSol), normalSol);
         transform.rotation = Quaternion.RotateTowards(transform.rotation, voulu, vitesseRotation * dt);
 
         // Avance seulement quand il est à peu près tourné dans la bonne direction.
-        float alignement = Vector3.Dot(transform.forward, regard);
+        float alignement = Vector3.Dot(Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized, regard);
         if (alignement > 0.7f)
         {
             pos += dir * (vitesse * dt);
             pos = zone.LimiterXZ(pos);
-            pos.y = Fond(pos);
+            pos.y = Fond(pos, false, 0.25f);
             transform.position = pos;
         }
         Animer(true);
@@ -151,28 +155,70 @@ public class CrustaceComportement : MonoBehaviour
     void NouvelleCible()
     {
         Vector3 p = zone.PointAleatoire(Vector2.zero);
-        p.y = Fond(p);
+        p.y = Fond(p, true);
         cible = p;
 
         EspecePoisson e = poisson.Espece;
         vitesse = e != null ? Random.Range(e.vitesseMin, e.vitesseMax) : 0.15f;
     }
 
-    float Fond(Vector3 p)
+    // Distance entre le point de pivot et le bas du modèle : un modèle dont le pivot est au milieu
+    // ne doit pas avoir la moitié du corps dans le sol.
+    float basDuModele;
+    Vector3 normalSol = Vector3.up; // pente du sol sous le crabe (max 35°)
+
+    void MesurerBasDuModele()
     {
-        float bas = zone.FondA(p); // fond mesuré par la zone (grille : approché au pied des falaises)
-        if (suivreLeSol)
+        basDuModele = 0f;
+        bool trouve = false;
+        Bounds b = default;
+        foreach (Renderer r in GetComponentsInChildren<Renderer>())
         {
-            // Le vrai sol sous le crabe a la priorité : on cherche un peu plus bas que la grille (pied d'une falaise).
-            Vector3 depart = new Vector3(p.x, zone.SurfaceY, p.z);
-            float distance = zone.SurfaceY - bas + 25f;
-            float sol = float.NegativeInfinity;
-            foreach (RaycastHit hit in Physics.RaycastAll(depart, Vector3.down, distance, calquesSol, QueryTriggerInteraction.Ignore))
-                if (!hit.collider.transform.IsChildOf(transform) && hit.collider.GetComponentInParent<Poisson>() == null)
-                    sol = Mathf.Max(sol, hit.point.y);
-            if (!float.IsNegativeInfinity(sol)) bas = sol;
+            if (r is ParticleSystemRenderer || r is LineRenderer || r is TrailRenderer) continue;
+            if (!trouve) { b = r.bounds; trouve = true; } else b.Encapsulate(r.bounds);
         }
-        return bas + hauteurAuSol;
+        if (trouve) basDuModele = Mathf.Max(0f, transform.position.y - b.min.y);
+    }
+
+    // Hauteur du sol sous ce point (+ le bas du modèle + hauteurAuSol).
+    // depuisLaSurface : on cherche depuis la surface (apparition, nouvelle destination) ; sinon depuis
+    // un peu au-dessus du crabe, pour qu'il reste sur le sol où il marche (pas sur le haut d'une arche).
+    float Fond(Vector3 p, bool depuisLaSurface, float suivrePente = 0f)
+    {
+        float bas = zone.FondA(p); // grille de la zone : approximative entre deux mesures
+        if (collerAuVraiSol)
+        {
+            float departY = depuisLaSurface ? zone.SurfaceY : Mathf.Min(zone.SurfaceY, transform.position.y - basDuModele + 1.5f);
+            var depart = new Vector3(p.x, departY, p.z);
+            float distance = Mathf.Max(2f, departY - bas + 25f);
+            // Premier sol réellement touché en descendant (on passe à travers les poissons et les objets mobiles).
+            // Un seul contact à la fois : avec des milliers de rochers, une liste de contacts peut oublier le plus proche.
+            float sol = float.NaN;
+            Vector3 normale = Vector3.up;
+            Vector3 origine = depart;
+            float reste = distance;
+            for (int essai = 0; essai < 8 && reste > 0f; essai++)
+            {
+                if (!Physics.Raycast(origine, Vector3.down, out RaycastHit hit, reste, calquesSol, QueryTriggerInteraction.Ignore)) break;
+                Collider c = hit.collider;
+                if (c.transform.IsChildOf(transform) || c.attachedRigidbody != null || c.GetComponentInParent<Poisson>() != null)
+                {
+                    reste -= hit.distance + 0.01f;
+                    origine = hit.point + Vector3.down * 0.01f;
+                    continue;
+                }
+                sol = hit.point.y;
+                normale = hit.normal;
+                break;
+            }
+            if (!float.IsNaN(sol)) bas = sol;
+            if (suivrePente > 0f)
+            {
+                if (Vector3.Angle(Vector3.up, normale) > 35f) normale = Vector3.RotateTowards(Vector3.up, normale, 35f * Mathf.Deg2Rad, 0f);
+                normalSol = Vector3.Slerp(normalSol, normale, suivrePente).normalized; // en marchant : doucement, pas de secousses
+            }
+        }
+        return bas + basDuModele + hauteurAuSol;
     }
 
     void Animer(bool marche)
