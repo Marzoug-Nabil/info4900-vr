@@ -9,15 +9,59 @@ Un jeu de pêche en réalité virtuelle : on pêche depuis un bateau, on vend se
 
 ## Membres et rôles
 
-| Membre | GitHub | Rôle principal | Contributions principales |
-|---|---|---|---|
-| Noah Léger-Andrade | [@nono5822](https://github.com/nono5822) | Gestion de projet et intégration | Canne à pêche, arc et flèche, mains virtuelles, nage fluide et propulseur, lampe de plongée, fond marin en niveaux, trésor et clé, menu pause, intégration dans `01_Bateau` |
-| Issa TOBINORD | [@issatobinord-ux](https://github.com/issatobinord-ux) | Interactions VR | Système d'eau (à partir de Unity-WaterBuoyancy : vagues, flottaison, effet sous-marin), première nage avec les bras, apnée, bouteille d'oxygène et montre, crochet court et filet, achat de l'arc et du crochet, murs de nage |
-| Aaron Rakotoarimanana | [@hendrybe21](https://github.com/hendrybe21) | Locomotion, ergonomie, interface et scènes | Bateau, points de téléportation, échelle, horizon côtier, premier fond marin, assemblage de la scène `01_Bateau` |
-| Nabil Marzoug | [@Marzoug-Nabil](https://github.com/Marzoug-Nabil) | Systèmes et logique du jeu (secondaire : tests, build et performance) | Poissons : 50 espèces, nage, bancs, profondeurs, morsure, versions rares, prix, carnet de pêche, règles du crochet à main, tutoriel |
-| Ayoube | [@Ayoube2005](https://github.com/Ayoube2005) | Environnement visuel et sonore | Ambiance sonore et effets, seau de vente, argent, tableau des prix, panneaux du tutoriel avec images |
+| Membre | GitHub | Rôle principal |
+|---|---|---|
+| Noah Léger-Andrade | [@nono5822](https://github.com/nono5822) | Gestion de projet et intégration |
+| Issa TOBINORD | [@issatobinord-ux](https://github.com/issatobinord-ux) | Interactions VR |
+| Aaron Rakotoarimanana | [@hendrybe21](https://github.com/hendrybe21) | Locomotion, ergonomie, interface et scènes |
+| Nabil Marzoug | [@Marzoug-Nabil](https://github.com/Marzoug-Nabil) | Systèmes et logique du jeu (secondaire : tests, build et performance) |
+| Ayoube | [@Ayoube2005](https://github.com/Ayoube2005) | Environnement visuel et sonore |
 
-Chaque membre a aussi testé ses propres fonctionnalités. Détail des responsabilités : [docs/ROLES.md](docs/ROLES.md) · Vue d'ensemble technique : [AGENTS.md](AGENTS.md)
+Noah a le casque Quest 3 et a fait les tests dans le casque ; chaque vendredi, toute l'équipe testait le jeu ensemble. Détail des rôles : [docs/ROLES.md](docs/ROLES.md) · Vue d'ensemble technique : [AGENTS.md](AGENTS.md)
+
+### Contributions de chaque membre
+
+D'après l'historique des commits du dépôt.
+
+**Noah**
+- Structure du projet : dossiers, 7 scènes (2 principales et 5 de test), documentation (`AGENTS.md`, `docs/STRUCTURE.md`, guide débutant).
+- Canne à pêche : modèle Blender, lancer par le geste, ligne en corde simulée, moulinet, poissons accrochés à l'hameçon.
+- Arc et flèches : flèches à corde, viseur, flèche qui harponne les poissons.
+- Mains virtuelles avec poses par objet, aura sur l'objet visé, hauteur du joueur.
+- Nage fluide, propulseur de poignet, lampe de plongée, menu pause (choix du déplacement, main dominante, vignette).
+- Crochet court (modèle Blender), physique des objets longs, bouton de réinitialisation des objets.
+- Fond marin en niveaux, poissons répartis sur toute la carte, trésor caché (coffre, clé, boussole, écran de victoire).
+- Intégration de tout le travail dans `01_Bateau`, outils de vérification, tests dans le casque Quest 3.
+
+**Issa**
+- Mer qui paraît infinie (`EauJour`, `EauHorizonJour`), amélioration de l'eau et flottaison du corps.
+- Première nage, au joystick ou avec les bras ; la tête suit le niveau des vagues.
+- Apnée et manque d'oxygène sous l'eau.
+- Bouteille d'oxygène et montre de plongée.
+- Crochet court pour pêcher sous l'eau et filet à la taille.
+- Murs invisibles qui limitent la zone de nage.
+- Achat du crochet, de l'arc et des flèches avec l'argent gagné.
+
+**Aaron**
+- Intégration du bateau et de la pêche dans `01_Bateau` : bateau, caisse à poissons, râtelier, rampe de saut.
+- Points de téléportation, échelle et retour à bord par l'échelle.
+- Horizon côtier et embellissement de l'environnement.
+- Premier fond marin, puis fond plus profond, et téléportation simplifiée.
+
+**Nabil**
+- Création du projet Unity et passage au template VR (OpenXR, XR Interaction Toolkit), première répartition des rôles.
+- Poissons : apparition, nage, bancs, sauts, hitbox, morsure, liaison avec la canne de Noah (ferrage, moulinet, vibrations, flotteur).
+- 50 espèces (poissons du marché, crustacés, packs Pixit3D et KOFT), prix par poisson, versions rares (géant, albinos, doré), carnet de pêche et objectif.
+- Règles du crochet à main, casier, panneau de tutoriel.
+- Nage naturelle (animations en boucle, bancs séparés, pauses, virages), profondeur automatique selon le fond, gros poissons de décor.
+- Crédits des modèles de poissons, README.
+
+**Ayoube**
+- Système de sons et sons du jeu : arc, grincement de la canne, apnée (cœur, inspiration).
+- Vente des poissons : argent, seau de vente (compté dans le quota), tableau des prix groupé par taille avec images.
+- Décor : ciel, horizon et nuages.
+- Panneaux du tutoriel avec images (dont la page sur la clé et le trésor), placés devant la porte du pont.
+- Tests en mode Play de la vente et du décor, crédits des sons, registre de l'IA.
 
 ## Objectif
 
@@ -52,7 +96,7 @@ Offrir une expérience de pêche **naturelle et physique** en VR : on lance la c
 | 5 | Interface immersive | Panneaux dans le monde 3D : tutoriel avec images, tableau des prix, argent au-dessus de la caisse, prix au-dessus des objets à vendre, montre au poignet (temps d'apnée, boussole du trésor), menu pause | Fait |
 | 6 | Gestion des états | Tutoriel → pêche → vente → achats → plongée → trésor → écran de victoire → recommencer ; carnet de pêche avec objectif (argent et nombre de poissons) ; apnée et réveil sur le bateau ; réinitialisation des objets | Fait |
 | 7 | Fonctionnalité avancée | Poissons à comportement réaliste (bancs, profondeur selon l'eau locale, morsure, fuite, sauts, nage par le code pour les modèles sans animation) ; ligne de canne et corde de flèche simulées (Verlet) ; nage par la physique des fluides ; économie complète | Fait |
-| 8 | Stabilité sur Quest 3 | Projet configuré pour Android (OpenXR, Meta Quest) ; testé par l'équipe dans le casque Quest 3 chaque vendredi | Fait |
+| 8 | Stabilité sur Quest 3 | Projet configuré pour Android (OpenXR, Meta Quest) ; testé dans le casque Quest 3 par Noah, et par toute l'équipe ensemble chaque vendredi | Fait |
 | 9 | Performance (72 Hz) | Poissons réutilisés (pool) et mis en pause au-delà de 40 m (`OptimiseurPoissons`) ; décor dessiné par instanciation GPU, seulement près et devant la caméra, avec versions simplifiées au-delà de 9 m ; shaders légers | Fait |
 
 ## Environnement technique
