@@ -80,6 +80,7 @@ public class PoissonComportement : MonoBehaviour
     bool enGroupe;         // faux = apparu seul
     float graine;          // pour que chaque poisson nage un peu différemment
     float finPause, finEscapade, roulis, lacetPrecedent;
+    float tempsCumule;     // temps écoulé depuis le dernier calcul
     Vector3 directionLissee; // direction voulue, lissée : pas de tremblements dans les bancs
 
     public bool EnFuite { get; private set; }
@@ -129,16 +130,13 @@ public class PoissonComportement : MonoBehaviour
         enGroupe = avecDautres;
     }
 
-    // Fait sauter le poisson maintenant (utile pour les tests).
-    public void Sauter()
-    {
-        if (enabled && mode == Mode.Nage && zone != null) mode = Mode.MonteeSaut;
-    }
-
     void Update()
     {
         if (zone == null || poisson.Espece == null) return;
-        float dt = Time.deltaTime;
+        tempsCumule += Time.deltaTime;
+        if (mode == Mode.Nage && !poisson.CalculeCetteImage) return; // loin ou hors de vue
+        float dt = tempsCumule;
+        tempsCumule = 0f;
 
         if (mode == Mode.EnVol) { MettreAJourVol(dt); Animer(dt, 3f); return; }
         if (mode == Mode.MonteeSaut) { MettreAJourMontee(dt); Animer(dt, 1.5f); return; }

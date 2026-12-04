@@ -69,7 +69,7 @@ public static class CreerSonsAyoube
         Debug.Log($"Sons installés : {banque.sons.Length} sons dans {CheminBanque}, prefab {CheminPrefab}.");
     }
 
-    [MenuItem("Outils/Ayoube/Placer l'ambiance + testeur dans la scène ouverte")]
+    [MenuItem("Outils/Ayoube/Placer l'ambiance dans la scène ouverte")]
     static void Placer()
     {
         var scene = EditorSceneManager.GetActiveScene();
@@ -86,12 +86,6 @@ public static class CreerSonsAyoube
         var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
         Undo.RegisterCreatedObjectUndo(go, "Ambiance sonore");
 
-        // Testeur clavier : seulement dans les scènes de test.
-        if (!scene.path.Contains("_Projet/Scenes") && Object.FindAnyObjectByType<TesteurSons>() == null)
-        {
-            var t = new GameObject("TesteurSons", typeof(TesteurSons));
-            Undo.RegisterCreatedObjectUndo(t, "Testeur sons");
-        }
         EditorSceneManager.MarkSceneDirty(scene);
         Selection.activeGameObject = go;
     }

@@ -33,7 +33,7 @@ Les tests dans le casque Quest 3 ont été faits par toute l'équipe, chaque ven
 - Au moins une locomotion confortable : téléportation, déplacement continu, rotation par paliers.
 - Confort : échelle correcte, hauteur du joueur, options anti-nausée (vignette).
 - Interface immersive dans le monde 3D : menu de départ, panneaux d'information, boutons.
-- **Seul à modifier les vraies scènes** (`01_Bateau`, `02_SousLeau`) : y place les prefabs des autres.
+- **Seul à modifier les vraies scènes** (`01_Bateau`) : y place les prefabs des autres.
 - Outils : XR Origin, Teleportation Area/Anchor, Canvas en World Space.
 
 ## 4. Systèmes et logique du jeu (Nabil)

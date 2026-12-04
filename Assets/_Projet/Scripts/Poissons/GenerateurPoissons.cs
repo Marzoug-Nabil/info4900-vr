@@ -15,6 +15,10 @@ public class GenerateurPoissons : MonoBehaviour
     [Tooltip("Secondes entre deux réapparitions quand il manque des poissons")]
     [SerializeField] float delaiReapparition = 3f;
     [SerializeField] bool apparitionAuDemarrage = true;
+    [Tooltip("Part des poissons en moins sous « Profondeur Surface » (0.2 = 20 % de moins), pour la performance près du bateau. Ceux de la surface restent.")]
+    [Range(0f, 1f)] [SerializeField] float reductionEnProfondeur = 0f;
+    [Tooltip("Jusqu'à cette profondeur (m), les poissons ne sont pas réduits")]
+    [SerializeField] float profondeurSurface = 3f;
 
     [Header("Effets")]
     [Tooltip("Prefab de particules pour les éclaboussures (créé par Outils > Nabil)")]
@@ -48,7 +52,7 @@ public class GenerateurPoissons : MonoBehaviour
     readonly Dictionary<int, float> prochainChangementBanc = new Dictionary<int, float>();
     int prochainGroupe = 1;
     ParticleSystem eclaboussure;
-    float minuteur;
+    float minuteur, tempsCumule;
 
     public IReadOnlyList<Poisson> PoissonsActifs => actifs;
     public bool ApparitionActive { get; set; } = true;
@@ -103,12 +107,29 @@ public class GenerateurPoissons : MonoBehaviour
     {
         if (!apparitionAuDemarrage) return;
         RemplirJusquAuMax();
+        ReduireEnProfondeur();
         while (decor.Count < grosPoissons && FaireApparaitreDecor() != null) { }
         minuteur = delaiReapparition;
     }
 
+    // Retire une part des poissons du dessous, sans les remplacer (le maximum baisse d'autant).
+    void ReduireEnProfondeur()
+    {
+        if (reductionEnProfondeur <= 0f) return;
+        var dessous = actifs.FindAll(p => zone.SurfaceY - p.transform.position.y > profondeurSurface);
+        int enMoins = Mathf.RoundToInt(dessous.Count * reductionEnProfondeur);
+        for (int i = 0; i < enMoins; i++) dessous[i * dessous.Count / enMoins].Retirer();
+        maxPoissons -= enMoins;
+    }
+
     void Update()
     {
+        // 4 fois par seconde suffit : il y a une centaine de générateurs.
+        tempsCumule += Time.deltaTime;
+        if (tempsCumule < 0.25f) return;
+        float dt = tempsCumule;
+        tempsCumule = 0f;
+
         // Retire de la liste les poissons détruits (ex. avec leur flèche) et ceux qui ne nagent plus
         // (attrapés : au crochet, à la flèche, sur le pont) : un autre poisson apparaît à leur place.
         actifs.RemoveAll(p => p == null || p.EtatActuel != Poisson.Etat.Nage);
@@ -117,7 +138,7 @@ public class GenerateurPoissons : MonoBehaviour
         if (decor.Count < grosPoissons) FaireApparaitreDecor();
         if (actifs.Count >= maxPoissons) return;
 
-        minuteur -= Time.deltaTime;
+        minuteur -= dt;
         if (minuteur <= 0f)
         {
             FaireApparaitre();
@@ -218,8 +239,6 @@ public class GenerateurPoissons : MonoBehaviour
         decor.Add(poisson);
         return poisson;
     }
-
-    public IReadOnlyList<Poisson> GrosPoissons => decor;
 
     public ZoneNage Zone => zone;
     public int MaxPoissons => maxPoissons;

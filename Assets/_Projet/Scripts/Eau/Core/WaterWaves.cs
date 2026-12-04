@@ -56,13 +56,6 @@ namespace NaughtyWaterBuoyancy
         private Renderer waterRenderer;
 
         public WaveMode CurrentMode => mode;
-        public float HeightMultiplier => heightMultiplier;
-        public float SpeedMultiplier => speed;
-
-        public Vector4 WaveA => waveA;
-        public Vector4 WaveB => waveB;
-        public Vector4 WaveC => waveC;
-        public Vector4 WaveD => waveD;
 
         protected virtual void Awake()
         {
@@ -188,20 +181,6 @@ namespace NaughtyWaterBuoyancy
             EvaluateGerstnerWave(this.waveD, worldX, worldZ, t, this.heightMultiplier, ref disp, ref norm);
 
             return disp.y;
-        }
-
-        public Vector3 GetWaveNormal(float worldX, float worldZ, float time)
-        {
-            float t = time * this.speed;
-            Vector3 disp = Vector3.zero;
-            Vector3 norm = new Vector3(0f, 1f, 0f);
-
-            EvaluateGerstnerWave(this.waveA, worldX, worldZ, t, this.heightMultiplier, ref disp, ref norm);
-            EvaluateGerstnerWave(this.waveB, worldX, worldZ, t, this.heightMultiplier, ref disp, ref norm);
-            EvaluateGerstnerWave(this.waveC, worldX, worldZ, t, this.heightMultiplier, ref disp, ref norm);
-            EvaluateGerstnerWave(this.waveD, worldX, worldZ, t, this.heightMultiplier, ref disp, ref norm);
-
-            return norm.normalized;
         }
 
         public Vector3 GetWaveDisplacement(float worldX, float worldZ, float time)

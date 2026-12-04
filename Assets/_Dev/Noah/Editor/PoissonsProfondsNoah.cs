@@ -72,7 +72,7 @@ public static class PoissonsProfondsNoah
                 {
                     var source = mats[i];
                     if (source == null) continue;
-                    if (source.name.StartsWith("CrabeDore_")) { n++; continue; } // déjà doré (menu relancé)
+                    if (source.name.StartsWith("CrabeDore_")) { Dorer(source); n++; continue; } // déjà doré (menu relancé)
                     string chemin = $"{Materiaux}/CrabeDore_{n++}.mat";
                     var m = AssetDatabase.LoadAssetAtPath<Material>(chemin);
                     if (m == null) { m = new Material(source); AssetDatabase.CreateAsset(m, chemin); }
@@ -107,25 +107,39 @@ public static class PoissonsProfondsNoah
         rapport.AppendLine($"Crabe doré : espèce {cheminEspece}, {PrixCrabeDore} $");
     }
 
-    // Même teinte que la version dorée des poissons (Poisson.MateriauRare), un peu plus brillante.
+    // Vraie texture dorée (la teinte seule donnait un crabe rouge brillant), qui éclaire un peu : visible dans le noir.
     static void Dorer(Material m)
     {
-        Color or = new Color(1f, 0.75f, 0.15f);
-        string prop = m.HasProperty("_BaseColor") ? "_BaseColor" : m.HasProperty("_Color") ? "_Color" : null;
-        if (prop != null)
-        {
-            Color c = m.GetColor(prop);
-            if (c.grayscale > 0.12f) { Color nouvelle = Color.Lerp(c, or, 0.9f); nouvelle.a = c.a; m.SetColor(prop, nouvelle); }
-        }
-        if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0.8f);
-        if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.8f);
-        if (m.HasProperty("_EmissionColor"))
-        {
-            m.EnableKeyword("_EMISSION");
-            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
-            m.SetColor("_EmissionColor", or * 1.2f);
-        }
+        string chemin = $"{Materiaux}/CrabeDore_Texture.png";
+        CreerTextureDoree("Assets/ThirdParty/Crabe/crab.png", chemin);
+        var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(chemin);
+        m.SetTexture("_BaseMap", texture);
+        m.SetColor("_BaseColor", Color.white);
+        m.SetFloat("_Metallic", 0.45f); // plus haut, il reflète surtout l'eau sombre
+        m.SetFloat("_Smoothness", 0.75f);
+        m.SetTexture("_EmissionMap", texture);
+        m.SetColor("_EmissionColor", Color.white * 0.6f);
+        m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmissive;
+        m.EnableKeyword("_EMISSION");
         EditorUtility.SetDirty(m);
+    }
+
+    // Garde les détails (clair / foncé) de la texture d'origine, du doré au doré pâle ; les yeux restent noirs.
+    static void CreerTextureDoree(string source, string chemin)
+    {
+        var t = new Texture2D(2, 2);
+        t.LoadImage(File.ReadAllBytes(source));
+        var pixels = t.GetPixels();
+        Color or = new Color(1f, 0.66f, 0.05f), pale = new Color(1f, 0.82f, 0.25f);
+        for (int i = 0; i < pixels.Length; i++)
+        {
+            float v = pixels[i].maxColorComponent;
+            pixels[i] = Color.Lerp(Color.black, Color.Lerp(or, pale, v), Mathf.InverseLerp(0.12f, 0.35f, v)); // yeux noirs, le reste doré
+        }
+        t.SetPixels(pixels);
+        File.WriteAllBytes(chemin, t.EncodeToPNG());
+        Object.DestroyImmediate(t);
+        AssetDatabase.ImportAsset(chemin);
     }
 
     // ---------- Baudroie lumineuse ----------

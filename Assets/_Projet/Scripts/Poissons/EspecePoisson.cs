@@ -9,17 +9,6 @@ public class EspecePoisson : ScriptableObject
     // (Les nombres sont fixés pour ne pas casser les espèces déjà créées.)
     public enum Rarete { Commun = 0, PeuCommun = 1, Rare = 2, TresRare = 4, Legendaire = 3 }
 
-    // Ancien barème simple (5 $ à 25 $), gardé au cas où.
-    public static float PrixPourRarete(Rarete r) => r switch
-    {
-        Rarete.Commun => 5f,
-        Rarete.PeuCommun => 10f,
-        Rarete.Rare => 15f,
-        Rarete.TresRare => 20f,
-        Rarete.Legendaire => 25f,
-        _ => 5f
-    };
-
     [Header("Identité")]
     public string nomAffiche = "Poisson";
     [Tooltip("Prefab avec les composants Poisson + PoissonComportement")]

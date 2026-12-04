@@ -9,18 +9,16 @@ using UnityEngine.Rendering;
 // Menus Outils > Nabil :
 //  1. Créer les poissons : à partir des modèles 3D sélectionnés, crée les prefabs et les espèces.
 //  2. Créer le poisson doré : copie dorée et brillante de l'espèce sélectionnée.
-//  3. Installer / mettre à jour les poissons dans la scène ouverte (zone, générateur, éclaboussures, test).
-//  4-6. Pêche à la canne (mordeur, appât de test, canne de Noah).
+//  3. Installer / mettre à jour les poissons dans la scène ouverte (zone, générateur, éclaboussures).
+//  4. Pêche à la canne (mordeur).
 //  7. Espèces du marché : hareng, maquereau, bar, morue, saumon, flétan, thon rouge, requin (prix au kilo).
 //  8. Crustacés : crabe, crabe des neiges, homard (marchent au fond, se prennent au casier).
-//  9. Casier de test (clavier).
 // 10. Créatures du pack Pixit3D : seiche, poisson-globe (canne) ; crevette, crabe rouge, pieuvre (casier).
 // 11. Panneau de tutoriel (prefab Prefabs/Interface/PanneauTutoriel).
 // 12. Placer le panneau devant le joueur (sur le pont).
 // 13. Les 25 poissons animés du pack KOFT (espadon, thon, mérou, poisson-clown…).
 // 14. Prix par poisson (5 $ à 300 $, ordre réaliste), rareté et fréquence selon le prix.
-// 15. Tester toutes les espèces dans la scène ouverte (en Play, rien n'est enregistré).
-// 16. Crochet à main (gaffe) : prefab Prefabs/Objets/CrochetMain + crochet de test (G / H).
+// 16. Crochet à main (gaffe) : prefab Prefabs/Objets/CrochetMain.
 // 17. Profondeurs (4 niveaux), gros poissons de décor (non attrapables), groupes de copies, réparation des animations.
 public static class CreerPoissonsNabil
 {
@@ -294,16 +292,9 @@ public static class CreerPoissonsNabil
             Undo.RegisterCreatedObjectUndo(carnetGo, "Carnet de pêche");
         }
 
-        if (Object.FindFirstObjectByType<TestPoissonsSouris>() == null)
-        {
-            GameObject testGo = new GameObject("TestPoissonsSouris");
-            testGo.AddComponent<TestPoissonsSouris>();
-            Undo.RegisterCreatedObjectUndo(testGo, "Test souris");
-        }
-
         Selection.activeGameObject = generateur.gameObject;
         EditorSceneManager.MarkSceneDirty(scene);
-        Debug.Log("[Poissons] Scène à jour : zone, générateur, éclaboussures et test souris.");
+        Debug.Log("[Poissons] Scène à jour : zone, générateur et éclaboussures.");
     }
 
     // ---------- 4. Ajouter la pêche à la canne aux prefabs existants ----------
@@ -333,62 +324,6 @@ public static class CreerPoissonsNabil
 
         AssetDatabase.SaveAssets();
         EditorUtility.DisplayDialog("Pêche à la canne", $"Composant PoissonMordeur ajouté à {ajoutes} prefab(s).", "OK");
-    }
-
-    // ---------- 5. Appât de test ----------
-
-    [MenuItem("Outils/Nabil/5. Créer un appât de test dans la scène")]
-    static void CreerAppatTest()
-    {
-        ZoneNage zone = Object.FindFirstObjectByType<ZoneNage>();
-        if (zone == null)
-        {
-            EditorUtility.DisplayDialog("Appât de test", "Lance d'abord le menu 3 (il faut une zone de nage).", "OK");
-            return;
-        }
-
-        GameObject appat = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        appat.name = "AppatTest";
-        Object.DestroyImmediate(appat.GetComponent<Collider>());
-        appat.transform.localScale = Vector3.one * 0.08f;
-        appat.transform.position = new Vector3(zone.transform.position.x, zone.SurfaceY - 0.3f, zone.transform.position.z);
-        appat.AddComponent<Appat>();
-        appat.AddComponent<TestAppatClavier>();
-        Selection.activeGameObject = appat;
-
-        // En Play, Unity interdit de marquer la scène comme modifiée : on le fait seulement hors Play.
-        if (!EditorApplication.isPlaying)
-        {
-            Undo.RegisterCreatedObjectUndo(appat, "Appât de test");
-            EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
-        }
-        Debug.Log("[Pêche] Appât de test créé. En Play : K = ferrer, L = mouliner, O = reset.");
-    }
-
-    // ---------- 6. Brancher la canne de Noah (test en Play) ----------
-
-    [MenuItem("Outils/Nabil/6. Brancher la canne de Noah aux poissons (en Play)")]
-    static void BrancherCanne()
-    {
-        if (!EditorApplication.isPlaying)
-        {
-            EditorUtility.DisplayDialog("Canne de Noah",
-                "Lance d'abord le jeu (▶). Ce menu ajoute la liaison seulement pendant le test, sans modifier la scène.", "OK");
-            return;
-        }
-
-        CanneAPeche[] cannes = Object.FindObjectsByType<CanneAPeche>(FindObjectsSortMode.None);
-        if (cannes.Length == 0)
-        {
-            EditorUtility.DisplayDialog("Canne de Noah", "Aucune CanneAPeche dans la scène.", "OK");
-            return;
-        }
-
-        foreach (CanneAPeche canne in cannes)
-            if (canne.GetComponent<LiaisonCannePoissons>() == null)
-                canne.gameObject.AddComponent<LiaisonCannePoissons>();
-
-        Debug.Log($"[Pêche] Canne branchée aux poissons ({cannes.Length} canne(s)). Lance le flotteur dans la zone des poissons.");
     }
 
     // ---------- 7. Espèces du marché (variantes de couleur et de taille) ----------
@@ -796,39 +731,6 @@ public static class CreerPoissonsNabil
         }
     }
 
-    // ---------- 9. Casier de test ----------
-
-    [MenuItem("Outils/Nabil/9. Créer un casier de test dans la scène")]
-    static void CreerCasierTest()
-    {
-        ZoneNage zone = Object.FindFirstObjectByType<ZoneNage>();
-        if (zone == null)
-        {
-            EditorUtility.DisplayDialog("Casier de test", "Lance d'abord le menu 3 (il faut une zone de nage).", "OK");
-            return;
-        }
-
-        GameObject casier = new GameObject("CasierTest");
-        casier.transform.position = new Vector3(zone.transform.position.x, zone.SurfaceY + 0.6f, zone.transform.position.z);
-
-        GameObject visuel = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        visuel.name = "Visuel";
-        Object.DestroyImmediate(visuel.GetComponent<Collider>());
-        visuel.transform.SetParent(casier.transform, false);
-        visuel.transform.localScale = new Vector3(0.6f, 0.3f, 0.6f);
-
-        casier.AddComponent<Casier>();
-        casier.AddComponent<TestCasierClavier>();
-        Selection.activeGameObject = casier;
-
-        if (!EditorApplication.isPlaying)
-        {
-            Undo.RegisterCreatedObjectUndo(casier, "Casier de test");
-            EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
-        }
-        Debug.Log("[Casier] Casier de test créé. En Play : C = descendre/remonter, V = vider.");
-    }
-
     // ---------- 10. Créatures du pack Pixit3D (Asset Store) ----------
 
     class DefPixit
@@ -1212,56 +1114,11 @@ public static class CreerPoissonsNabil
         EditorUtility.DisplayDialog("Prix par poisson", message, "OK");
     }
 
-    // ---------- 15. Tester toutes les espèces (en Play, sans modifier la scène) ----------
-
-    [MenuItem("Outils/Nabil/15. Tester toutes les espèces dans cette scène (en Play)")]
-    static void TesterToutesLesEspeces()
-    {
-        if (!EditorApplication.isPlaying)
-        {
-            EditorUtility.DisplayDialog("Tester les espèces",
-                "Lance d'abord le jeu (▶). Ce menu change le générateur seulement pendant le test : rien n'est enregistré.", "OK");
-            return;
-        }
-        GenerateurPoissons generateur = Object.FindFirstObjectByType<GenerateurPoissons>();
-        if (generateur == null)
-        {
-            EditorUtility.DisplayDialog("Tester les espèces", "Aucun GenerateurPoissons dans la scène.", "OK");
-            return;
-        }
-
-        EspecePoisson[] toutes = AssetDatabase.FindAssets("t:EspecePoisson", new[] { DossierEspeces })
-            .Select(g => AssetDatabase.LoadAssetAtPath<EspecePoisson>(AssetDatabase.GUIDToAssetPath(g)))
-            .Where(e => e != null && e.prefab != null)
-            .ToArray();
-
-        // Zone assez profonde pour les 4 niveaux (surface, milieu, fond, abysses) — seulement pendant le test.
-        ZoneNage zoneTest = Object.FindFirstObjectByType<ZoneNage>();
-        if (zoneTest != null && zoneTest.taille.y < ProfondeurZoneConseillee)
-        {
-            float surface = zoneTest.SurfaceY;
-            zoneTest.taille.y = ProfondeurZoneConseillee;
-            // Le haut de la boîte reste à la surface ; elle descend plus bas.
-            zoneTest.transform.position = new Vector3(zoneTest.transform.position.x, surface - ProfondeurZoneConseillee * 0.5f, zoneTest.transform.position.z);
-        }
-
-        SerializedObject sg = new SerializedObject(generateur);
-        SerializedProperty liste = sg.FindProperty("especes");
-        liste.arraySize = toutes.Length;
-        for (int i = 0; i < toutes.Length; i++) liste.GetArrayElementAtIndex(i).objectReferenceValue = toutes[i];
-        SerializedProperty max = sg.FindProperty("maxPoissons");
-        if (max.intValue < 45) max.intValue = 45;
-        sg.ApplyModifiedPropertiesWithoutUndo();
-
-        generateur.Reinitialiser();
-        Debug.Log($"[Poissons] Test : {toutes.Length} espèces dans le générateur, {max.intValue} poissons. (Annulé à l'arrêt du jeu.)");
-    }
-
     // ---------- 16. Crochet à main (gaffe) ----------
 
     const string DossierObjets = "Assets/_Projet/Prefabs/Objets";
 
-    [MenuItem("Outils/Nabil/16. Créer le crochet à main (+ un crochet de test devant le joueur)")]
+    [MenuItem("Outils/Nabil/16. Créer le crochet à main")]
     static void CreerCrochet()
     {
         CreerDossier(DossierObjets);
@@ -1271,28 +1128,8 @@ public static class CreerPoissonsNabil
                 "Le prefab existe déjà. Le recréer ?", "Recréer", "Garder")))
             prefab = ConstruireCrochet(chemin);
 
-        // Un crochet de test (clavier) devant le joueur, au-dessus de l'eau. En Play : rien n'est enregistré.
-        Camera cam = Camera.main;
-        GameObject test = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
-        test.name = "CrochetTest";
-        if (cam != null)
-        {
-            Vector3 avant = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up).normalized;
-            if (avant.sqrMagnitude < 0.01f) avant = Vector3.forward;
-            test.transform.SetPositionAndRotation(cam.transform.position + avant * 0.5f + Vector3.down * 0.3f,
-                Quaternion.LookRotation(avant, Vector3.up));
-        }
-        Rigidbody rb = test.GetComponent<Rigidbody>();
-        if (rb != null) rb.isKinematic = true; // le test le tient en l'air
-        test.AddComponent<TestCrochetClavier>();
-        Selection.activeGameObject = test;
-
-        if (!EditorApplication.isPlaying)
-        {
-            Undo.RegisterCreatedObjectUndo(test, "Crochet de test");
-            EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
-        }
-        Debug.Log($"[Crochet] Prefab : {chemin}. Crochet de test ajouté : en Play, G = coup de crochet, H = vendre.");
+        Selection.activeObject = prefab;
+        Debug.Log($"[Crochet] Prefab : {chemin}.");
     }
 
     static GameObject ConstruireCrochet(string chemin)

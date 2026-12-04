@@ -31,11 +31,14 @@ public class NageProcedurale : MonoBehaviour
     Vector3[] axes;        // tentacules : axe d'ouverture de chaque os (dans l'espace du parent)
     float phase, courbure, lacetPrecedent;
     Vector3 positionPrecedente;
-
-    public int NombreOs => os.Length;
+    float tempsCumule;
+    Poisson poisson;
+    Renderer rendu;
 
     void Awake()
     {
+        poisson = GetComponent<Poisson>();
+        rendu = GetComponentInChildren<SkinnedMeshRenderer>();
         // Le modèle a déjà une vraie animation : on ne touche à rien.
         Animator a = GetComponentInChildren<Animator>();
         if (a != null && a.runtimeAnimatorController != null && a.runtimeAnimatorController.animationClips.Length > 0)
@@ -125,7 +128,11 @@ public class NageProcedurale : MonoBehaviour
 
     void LateUpdate()
     {
-        float dt = Time.deltaTime;
+        tempsCumule += Time.deltaTime;
+        if (poisson != null && !poisson.CalculeCetteImage) return; // loin ou hors de vue
+        if (rendu != null && !rendu.isVisible) return; // personne ne voit les os bouger
+        float dt = Mathf.Min(tempsCumule, 0.1f);
+        tempsCumule = 0f;
         if (dt <= 0f || os.Length < 2) return;
 
         float vitesse = Vector3.Distance(transform.position, positionPrecedente) / dt;

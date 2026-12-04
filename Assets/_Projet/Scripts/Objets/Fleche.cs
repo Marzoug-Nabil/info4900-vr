@@ -81,8 +81,6 @@ public class Fleche : MonoBehaviour
     public bool EstTenue => Grab.isSelected;
     public bool EstEncochee => arc != null;
     public IXRSelectInteractor MainQuiTient => Grab.isSelected ? Grab.firstInteractorSelecting : null;
-    /// La corde relie la flèche à une main.
-    public bool ACorde => mainCorde != null;
     /// Poisson harponné qui pend à la pointe (null si aucun, ou si le seau l'a pris).
     public Poisson PoissonPique => poissonPique != null && poissonPique.transform.IsChildOf(transform) ? poissonPique : null;
     /// Bout de la flèche (créé au démarrage).

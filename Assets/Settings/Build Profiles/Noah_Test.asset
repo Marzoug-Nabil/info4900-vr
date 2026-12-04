@@ -21,8 +21,6 @@ MonoBehaviour:
   m_OverrideGlobalSceneList: 1
   m_Scenes:
   - m_enabled: 1
-    m_path: Assets/_Dev/Noah/Noah_Test.unity
-  - m_enabled: 0
     m_path: Assets/_Projet/Scenes/01_Bateau.unity
   m_HasScriptingDefines: 0
   m_ScriptingDefines: []

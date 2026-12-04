@@ -51,8 +51,8 @@ public class ZoneDepotPoissons : MonoBehaviour
         Poisson poisson = autre.GetComponentInParent<Poisson>();
         if (poisson == null || poisson.EtatActuel == Poisson.Etat.Nage || enCours.Contains(poisson)) return;
 
-        // Poisson accroché à quelque chose (hameçon, flèche) : il doit rester un moment dans la zone.
-        if (poisson.transform.parent != null)
+        // Poisson accroché à quelque chose (hameçon, flèche, main) : il doit rester un moment dans la zone.
+        if (poisson.transform.parent != null || PrisePoisson.EstTenu(poisson))
         {
             if (!arrivees.TryGetValue(poisson, out float arrivee))
             {
@@ -69,6 +69,7 @@ public class ZoneDepotPoissons : MonoBehaviour
     IEnumerator Aspirer(Poisson poisson)
     {
         enCours.Add(poisson);
+        PrisePoisson.Desactiver(poisson); // la main le lâche
         quandAspiration?.Invoke();
         int prix = TablePrix.ValeurDe(poisson); // calculé avant que le poisson disparaisse
 
@@ -106,11 +107,4 @@ public class ZoneDepotPoissons : MonoBehaviour
         quandPoissonAjoute?.Invoke(NombrePoissons, PoidsTotal);
     }
 
-    public void ReinitialiserCompte()
-    {
-        NombrePoissons = 0;
-        PoidsTotal = 0f;
-        ValeurTotale = 0f;
-        PointsTotal = 0;
-    }
 }

@@ -70,11 +70,6 @@ namespace NaughtyWaterBuoyancy.Editor
             return row * columns + column;
         }
 
-        private static int GetRow(int vertexIndex)
-        {
-            return vertexIndex / columns;
-        }
-
         private static int GetColumn(int vertexIndex)
         {
             return vertexIndex % columns;

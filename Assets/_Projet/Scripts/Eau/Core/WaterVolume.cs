@@ -7,8 +7,6 @@ namespace NaughtyWaterBuoyancy
     [RequireComponent(typeof(MeshFilter))]
     public class WaterVolume : MonoBehaviour
     {
-        public const string TAG = "Water Volume";
-
         [SerializeField]
         private float density = 1f;
 
@@ -222,52 +220,6 @@ namespace NaughtyWaterBuoyancy
             return trianglePolygon;
         }
 
-        public Vector3[] GetClosestPointsOnWaterSurface(Vector3 worldPoint, int pointsCount)
-        {
-            MinHeap<Vector3> allPoints = new MinHeap<Vector3>(new Vector3HorizontalDistanceComparer(worldPoint));
-            for (int i = 0; i < this.meshWorldVertices.Length; i++)
-            {
-                allPoints.Add(this.meshWorldVertices[i]);
-            }
-
-            Vector3[] closestPoints = new Vector3[pointsCount];
-            for (int i = 0; i < closestPoints.Length; i++)
-            {
-                closestPoints[i] = allPoints.Remove();
-            }
-
-            return closestPoints;
-        }
-
-        public Vector3 GetSurfaceNormal(Vector3 worldPoint)
-        {
-            if (this.waterWaves == null)
-            {
-                this.waterWaves = this.GetComponent<WaterWaves>();
-            }
-
-            if (this.waterWaves != null && this.waterWaves.CurrentMode == WaterWaves.WaveMode.GpuGerstnerWaves)
-            {
-                return this.waterWaves.GetWaveNormal(worldPoint.x, worldPoint.z, Time.timeSinceLevelLoad);
-            }
-
-            Vector3[] meshPolygon = this.GetSurroundingTrianglePolygon(worldPoint);
-            if (meshPolygon != null)
-            {
-                Vector3 planeV1 = meshPolygon[1] - meshPolygon[0];
-                Vector3 planeV2 = meshPolygon[2] - meshPolygon[0];
-                Vector3 planeNormal = Vector3.Cross(planeV1, planeV2).normalized;
-                if (planeNormal.y < 0f)
-                {
-                    planeNormal *= -1f;
-                }
-
-                return planeNormal;
-            }
-
-            return this.transform.up;
-        }
-
         public float GetWaterLevel(Vector3 worldPoint)
         {
             if (this.waterWaves == null)
@@ -365,11 +317,6 @@ namespace NaughtyWaterBuoyancy
             return true;
         }
 
-        public bool IsPointUnderWater(Vector3 worldPoint)
-        {
-            return this.GetWaterLevel(worldPoint) - worldPoint.y > 0f;
-        }
-
         private int GetIndex(int row, int column)
         {
             return row * (this.Columns + 1) + column;
@@ -394,37 +341,6 @@ namespace NaughtyWaterBuoyancy
             }
 
             return worldPoints;
-        }
-
-        private class Vector3HorizontalDistanceComparer : IComparer<Vector3>
-        {
-            private Vector3 distanceToVector;
-
-            public Vector3HorizontalDistanceComparer(Vector3 distanceTo)
-            {
-                this.distanceToVector = distanceTo;
-            }
-
-            public int Compare(Vector3 v1, Vector3 v2)
-            {
-                v1.y = 0;
-                v2.y = 0;
-                float v1Distance = (v1 - distanceToVector).sqrMagnitude;
-                float v2Distance = (v2 - distanceToVector).sqrMagnitude;
-
-                if (v1Distance < v2Distance)
-                {
-                    return -1;
-                }
-                else if (v1Distance > v2Distance)
-                {
-                    return 1;
-                }
-                else
-                {
-                    return 0;
-                }
-            }
         }
     }
 }

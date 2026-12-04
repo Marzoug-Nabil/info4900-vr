@@ -12,7 +12,7 @@ using Object = UnityEngine.Object;
 using Random = System.Random;
 
 /// <summary>
-/// Menu Outils → Noah → Créer le fond marin (01_Bateau). Remplace le fond d'Aaron (désactivé, pas supprimé : « FondMarin_Aaron »).
+/// Menu Outils → Noah → Créer le fond marin (01_Bateau). Remplace le fond marin précédent.
 /// - Relief en niveaux (comme les grands fonds de Subnautica, en petit) : centre peu profond (~9 m) autour du bateau,
 ///   anneau à ~20 m, grands plateaux à ~42 m, gouffre (~110 m) seulement dans des canyons, un trou bleu et au large.
 ///   Falaises courtes entre les niveaux, plateaux larges et praticables, mesas rocheuses.
@@ -35,7 +35,6 @@ public static class CreerFondMarinNoah
     const string PolyHaven = "Assets/ThirdParty/PolyHaven";
     const string Sortie = "Logs/FondMarin";
     const int Graine = 2026;
-    const float FondLarge = -170f;
     const float ProfondeurNoire = 45f; // UnderwaterEffect : profondeur où l'eau est la plus sombre (25 m chez Issa)   // fond loin de la zone de nage
     const float BasDesIles = -185f;  // les îles et rochers du large descendent jusque-là
 
@@ -85,17 +84,10 @@ public static class CreerFondMarinNoah
         surface = eau != null ? eau.transform.position.y : 0f;
         zoneNage = eau != null ? eau.GetComponent<Collider>().bounds : new Bounds(Vector3.zero, new Vector3(200f, 5f, 200f));
 
-        // Ancien fond d'Aaron : renommé et désactivé (ses fichiers restent).
+        // Le nouveau fond garde le centre de l'ancien.
         var racines = scene.GetRootGameObjects();
-        var ancien = racines.FirstOrDefault(r => r.name == "FondMarin" && r.GetComponent<DecorInstancie>() == null)
-                  ?? racines.FirstOrDefault(r => r.name == "FondMarin_Aaron");
-        centre = Vector3.zero;
-        if (ancien != null)
-        {
-            centre = new Vector3(ancien.transform.position.x, 0f, ancien.transform.position.z);
-            ancien.name = "FondMarin_Aaron";
-            ancien.SetActive(false);
-        }
+        var ancien = racines.FirstOrDefault(r => r.GetComponent<DecorInstancie>() != null);
+        centre = ancien != null ? new Vector3(ancien.transform.position.x, 0f, ancien.transform.position.z) : Vector3.zero;
         foreach (var vieux in racines.Where(r => r.GetComponent<DecorInstancie>() != null)) Object.DestroyImmediate(vieux);
         var racine = new GameObject("FondMarin");
         racine.transform.position = centre;
@@ -173,10 +165,6 @@ public static class CreerFondMarinNoah
     }
 
     // ---------- Relief ----------
-
-    // Distance (m) au bord de la zone de nage, positive à l'intérieur.
-    static float DistanceBord(Vector3 monde) =>
-        Mathf.Min(Mathf.Min(monde.x - zoneNage.min.x, zoneNage.max.x - monde.x), Mathf.Min(monde.z - zoneNage.min.z, zoneNage.max.z - monde.z));
 
     static float Bruit(float x, float z, float echelle, float dx = 0f, float dz = 0f) => Mathf.PerlinNoise(x / echelle + dx, z / echelle + dz);
 

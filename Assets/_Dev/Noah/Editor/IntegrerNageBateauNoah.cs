@@ -34,6 +34,7 @@ public static class IntegrerNageBateauNoah
     const int MaxParCaseProche = 12;    // … dont les cases à moins de RayonBateau du bateau
     const int MaxParCaseLoin = 26;      // … et les autres ; OptimiseurPoissons met en pause ceux qui sont loin
     const float RayonBateau = 60f;
+    const float ReductionProfondeur = 0.2f; // près du bateau : 20 % de poissons en moins sous 3 m (performance)
     const float ChanceSolitaireCarte = 0.5f; // plus de poissons seuls dans les cases (moins de gros bancs groupés)
 
     // Les plus chers (≥ PrixGrandsFonds, baudroie, crabe doré) et les versions dorées / albinos : grands fonds seulement.
@@ -355,10 +356,26 @@ public static class IntegrerNageBateauNoah
                 carte += max;
             }
         int profonds = InstallerZonesProfondes(gen, zone, b, zone.SurfaceY);
+        ReduirePresDuBateau();
         int total = MaxPoissons + (point != null ? MaxPoissonsPeche + MaxPoissonsSurface : 0) + carte + profonds;
         Debug.Log($"01_Bateau : {total} poissons au plus ({MaxPoissons} bateau, {MaxPoissonsPeche} point de pêche, " +
                   $"{MaxPoissonsSurface} en surface au point de pêche, {carte} dans les {GrilleZones * GrilleZones} cases de la carte, " +
                   $"{profonds} dans les zones profondes).");
+    }
+
+    // Zones à moins de RayonBateau du bateau : moins de poissons en profondeur, autant à la surface.
+    public static void ReduirePresDuBateau()
+    {
+        Vector3 centre = Coque().bounds.center;
+        int n = 0;
+        foreach (var g in Object.FindObjectsByType<GenerateurPoissons>(FindObjectsSortMode.None))
+        {
+            Vector3 p = g.transform.position;
+            bool proche = Vector2.Distance(new Vector2(p.x, p.z), new Vector2(centre.x, centre.z)) < RayonBateau;
+            Regler(g, "reductionEnProfondeur", proche ? ReductionProfondeur : 0f);
+            if (proche) n++;
+        }
+        Debug.Log($"01_Bateau : {ReductionProfondeur:P0} de poissons en moins en profondeur dans {n} zones près du bateau.");
     }
 
     // Grille plus fine sur les grands fonds : on mesure la part d'eau profonde de chaque case (rayons vers le fond),

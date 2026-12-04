@@ -67,11 +67,8 @@ public sealed class ApneeJoueur : MonoBehaviour
 
     /// Temps maximum sous l'eau en ce moment (avec ou sans bouteille).
     public float DureeMax => BouteilleOxygene.Equipee ? dureeBouteille : dureeApnee;
-    /// Souffle restant, de 0 (vide) à 1 (plein).
-    public float Souffle => DureeMax > 0f ? souffle / DureeMax : 1f;
     /// Secondes restantes sous l'eau (affichées par la montre).
     public float SecondesRestantes => dureeActuelle != DureeMax ? DureeMax : souffle; // bouteille achetée cette image : déjà le plein
-    public bool TeteSousLEau => sousLEau;
 
     private void Start()
     {

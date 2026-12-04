@@ -8,8 +8,8 @@ using UnityEngine.XR.Interaction.Toolkit.Interactables;
 /// <summary>
 /// Clé du trésor, à vendre sur sa caisse comme la bouteille d'oxygène (2000 $). Le prix est affiché au-dessus,
 /// en rouge tant que le joueur n'a pas assez d'argent : la clé ne peut alors pas être prise.
-/// - On la prend : elle est payée et reste dans la main. Lâchée, elle va sur la hanche droite (comme le filet à gauche)
-///   et suit le joueur ; on la reprend quand on veut.
+/// - On la prend : elle est payée et s'attache toute seule sur la hanche droite (comme le filet à gauche).
+///   On la reprend quand on veut ; lâchée, elle y revient.
 /// - Achetée, la montre change : le temps devient plus petit, en haut, et une flèche pointe vers le trésor (BoussoleTresor).
 /// - Entrée dans la serrure du coffre (Tresor) : le trésor s'ouvre.
 /// Achetee est statique, comme la bouteille ; elle est perdue quand on recharge la scène (ReinitialiserScene).
@@ -41,8 +41,9 @@ public class CleTresor : MonoBehaviour
     public Vector3 Bout => bout != null ? bout.position : transform.position;
 
     XRGrabInteractable grab;
-    Transform tete;
+    Transform tete, rig;
     float cap;
+    bool aAttacher; // vient d'être achetée : quitte la main pour la hanche
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void Init() { Achetee = false; Change = null; Instance = null; }
@@ -71,7 +72,8 @@ public class CleTresor : MonoBehaviour
     {
         var origine = FindFirstObjectByType<XROrigin>();
         tete = origine != null ? origine.Camera.transform : Camera.main != null ? Camera.main.transform : null;
-        if (tete != null) cap = tete.eulerAngles.y;
+        rig = origine != null ? origine.transform : null;
+        if (tete != null) cap = CapTete();
         // La clé à la hanche ne doit ni bloquer ni pousser le joueur.
         if (origine != null)
             foreach (Collider joueur in origine.GetComponentsInChildren<Collider>(true))
@@ -106,7 +108,7 @@ public class CleTresor : MonoBehaviour
         Sons.Jouer("Vente", transform.position);
         Sons.Jouer2D("ObjectifAtteint", 0.6f);
         Haptique.Vibrer(args.interactorObject, 0.6f, 0.15f);
-        SurLaHanche();
+        aAttacher = true;
         Change?.Invoke();
     }
 
@@ -116,7 +118,21 @@ public class CleTresor : MonoBehaviour
         transform.SetParent(null, true);
         var rb = GetComponent<Rigidbody>();
         if (rb != null) { rb.isKinematic = true; rb.useGravity = false; }
+
+        // Zone de prise plus grande que la clé (fine, et on ne la voit pas sur la hanche). Elle ne touche rien d'autre.
+        grab.enabled = false; // la main la lâche
+        var zone = gameObject.AddComponent<SphereCollider>();
+        zone.radius = RayonPrise / Mathf.Max(0.01f, transform.lossyScale.x);
+        zone.excludeLayers = ~0;
+        grab.colliders.Add(zone);
+        grab.enabled = true;
     }
+
+    const float RayonPrise = 0.13f;
+
+    // Dans le repère du joueur : quand la nage incline le corps, la clé reste sur la hanche.
+    Quaternion Repere => rig != null ? rig.rotation : Quaternion.identity;
+    float CapTete() => (Quaternion.Inverse(Repere) * tete.rotation).eulerAngles.y;
 
     void LateUpdate()
     {
@@ -130,10 +146,11 @@ public class CleTresor : MonoBehaviour
             if (versJoueur.sqrMagnitude > 1e-4f) texte.transform.rotation = Quaternion.LookRotation(-versJoueur);
             return;
         }
+        if (aAttacher) { aAttacher = false; SurLaHanche(); }
         if (grab.isSelected || tete == null) return;
         // Lâchée : revient tout de suite sur la hanche droite. La taille suit le regard avec retard (comme le filet).
-        cap = Mathf.LerpAngle(cap, tete.eulerAngles.y, 1f - Mathf.Exp(-suiviRotation * Time.deltaTime));
-        Quaternion corps = Quaternion.Euler(0f, cap, 0f);
+        cap = Mathf.LerpAngle(cap, CapTete(), 1f - Mathf.Exp(-suiviRotation * Time.deltaTime));
+        Quaternion corps = Repere * Quaternion.Euler(0f, cap, 0f);
         transform.SetPositionAndRotation(tete.position + corps * decalage, corps * Quaternion.Euler(rotationHanche));
     }
 }

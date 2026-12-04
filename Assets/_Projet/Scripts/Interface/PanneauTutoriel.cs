@@ -141,8 +141,6 @@ public class PanneauTutoriel : MonoBehaviour
     readonly List<string> dernieresPrises = new List<string>();
     const int NombreDernieresPrises = 4;
 
-    public int EtapeActuelle => etapeActuelle;
-    public bool ModeLibre => modeLibre;
     bool EstPage(int i) => i >= 0 && i < etapes.Count && etapes[i].condition == EtapeTutoriel.Condition.Page;
     int PremierePage => etapes.FindIndex(e => e.condition == EtapeTutoriel.Condition.Page);
 

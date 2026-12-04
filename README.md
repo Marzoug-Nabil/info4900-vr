@@ -85,9 +85,9 @@ Tout le jeu se déroule dans **`01_Bateau`**, de la surface jusqu'au fond du gou
 ```
 Assets/
 ├── _Projet/                 ← le jeu final
-│   ├── Scenes/              ← 01_Bateau (le jeu), 02_SousLeau (non utilisée)
+│   ├── Scenes/              ← 01_Bateau (le jeu)
 │   ├── Scripts/
-│   │   ├── Poissons/        ← espèces, comportement, morsure, générateur, zone de nage, crochet, casier, carnet
+│   │   ├── Poissons/        ← espèces, comportement, morsure, générateur, zone de nage, crochet, carnet
 │   │   ├── Objets/          ← canne, arc, flèche, corde simulée, propulseur, bouton de réinitialisation
 │   │   ├── Eau/             ← vagues, flottaison, nage, apnée, bouteille d'oxygène, montre, limites de nage
 │   │   ├── Joueur/          ← mains virtuelles, menu pause, déplacement, latéralité, vignette, lampe
@@ -96,7 +96,7 @@ Assets/
 │   │   ├── Tresor/          ← clé, coffre, boussole, écran de victoire
 │   │   ├── Audio/  Decor/  Bateau/
 │   ├── Prefabs/  Materials/  Models/  Shaders/  Textures/  Audio/
-├── _Dev/<Nom>/              ← scène de test et scripts d'éditeur de chaque membre
+├── _Dev/<Nom>/              ← scripts d'éditeur de chaque membre
 └── ThirdParty/              ← ressources externes (voir CREDITS.md)
 ```
 

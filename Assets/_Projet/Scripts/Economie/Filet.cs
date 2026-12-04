@@ -5,8 +5,8 @@ using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
 /// <summary>
-/// Filet accroché à la taille du joueur (flanc gauche). Un poisson qui pend à un crochet (court ou long)
-/// et qu'on amène dans le filet y est rangé ; sa valeur (TablePrix) s'ajoute au total affiché au-dessus.
+/// Filet accroché à la taille du joueur (flanc gauche). Un poisson qui pend à un crochet (court ou long),
+/// ou décroché à la main de la canne ou de la flèche (PrisePoisson), et qu'on amène dans le filet y est rangé ; sa valeur (TablePrix) s'ajoute au total affiché au-dessus.
 ///  - On peut le prendre à la main : tenu au-dessus du bac (ZoneDepotPoissons) ou du seau (SeauVente),
 ///    il se vide un poisson à la fois, et c'est le bac qui le compte / le vend.
 ///  - Lâché, il revient tout de suite à la taille : on ne peut pas s'en séparer.
@@ -41,7 +41,7 @@ public class Filet : MonoBehaviour
     readonly Dictionary<Poisson, Vector3> echelles = new Dictionary<Poisson, Vector3>();
     readonly List<Collider> bacs = new List<Collider>();
     XRGrabInteractable grab;
-    Transform tete;
+    Transform tete, rig;
     float cap;
     float finGain = -10f;
     float tailleTexte = 1f;
@@ -61,7 +61,8 @@ public class Filet : MonoBehaviour
         grab = GetComponent<XRGrabInteractable>();
         var origine = FindFirstObjectByType<XROrigin>();
         tete = origine != null ? origine.Camera.transform : Camera.main != null ? Camera.main.transform : null;
-        if (tete != null) cap = tete.eulerAngles.y;
+        rig = origine != null ? origine.transform : null;
+        if (tete != null) cap = CapTete();
         if (texte != null) tailleTexte = texte.transform.localScale.x;
 
         // Le filet colle au corps : il ne doit ni bloquer ni pousser le joueur.
@@ -78,11 +79,12 @@ public class Filet : MonoBehaviour
     void OnTriggerEnter(Collider autre) => Ranger(autre.GetComponentInParent<Poisson>());
     void OnTriggerStay(Collider autre) => Ranger(autre.GetComponentInParent<Poisson>());
 
-    // Seulement les poissons qui pendent à un crochet : ceux de la canne ou de l'arc passent sans être pris.
+    // Seulement les poissons qui pendent à un crochet ou tenus à la main : ceux encore à la ligne ou à la flèche passent sans être pris.
     void Ranger(Poisson poisson)
     {
         if (poisson == null || poisson.EtatActuel == Poisson.Etat.Nage || poissons.Contains(poisson)) return;
-        if (poisson.GetComponentInParent<CrochetMain>() == null) return;
+        if (poisson.GetComponentInParent<CrochetMain>() == null && !PrisePoisson.VientDUneMain(poisson)) return;
+        PrisePoisson.Desactiver(poisson); // la main le lâche
 
         int valeur = TablePrix.ValeurDe(poisson);
         poissons.Add(poisson);
@@ -121,8 +123,8 @@ public class Filet : MonoBehaviour
         else if (tete != null)
         {
             // La taille suit le regard avec retard : tourner seulement la tête ne fait pas tourner le corps.
-            cap = Mathf.LerpAngle(cap, tete.eulerAngles.y, 1f - Mathf.Exp(-suiviRotation * Time.deltaTime));
-            Quaternion corps = Quaternion.Euler(0f, cap, 0f);
+            cap = Mathf.LerpAngle(cap, CapTete(), 1f - Mathf.Exp(-suiviRotation * Time.deltaTime));
+            Quaternion corps = Repere * Quaternion.Euler(0f, cap, 0f);
             transform.SetPositionAndRotation(tete.position + corps * decalage, corps); // lâché : revient tout de suite
         }
 
@@ -134,6 +136,10 @@ public class Filet : MonoBehaviour
         if (tete != null)
             texte.transform.rotation = Quaternion.LookRotation(texte.transform.position - tete.position, Vector3.up);
     }
+
+    // Dans le repère du joueur : quand la nage incline le corps, le filet reste à la taille.
+    Quaternion Repere => rig != null ? rig.rotation : Quaternion.identity;
+    float CapTete() => (Quaternion.Inverse(Repere) * tete.rotation).eulerAngles.y;
 
     Collider BacEnDessous()
     {
@@ -161,6 +167,7 @@ public class Filet : MonoBehaviour
             depart.y = Mathf.Max(depart.y, bac.center.y);
             poisson.transform.position = depart;
             poisson.LibererPhysique(); // objet physique qui tombe : le bac le détecte à l'entrée
+            PrisePoisson.Activer(poisson); // tombé à côté : on peut le ramasser
         }
         if (poissons.Count == 0 || Total < 0) Total = 0;
         Afficher();

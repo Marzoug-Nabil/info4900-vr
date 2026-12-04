@@ -55,7 +55,6 @@ public sealed class NageJoueur : MonoBehaviour
     private float vitesseVerticale; // élan vertical (> 0 : monte), freiné par l'eau
 
     public bool EnTrainDeNager => nage;
-    public float VitesseVerticale => vitesseVerticale;
 
     /// Brasse (BrasseJoueur) : ajoute de l'élan vers le haut (ou vers le bas si négatif).
     public void Pousser(float vitesseVersLeHaut)

@@ -49,9 +49,10 @@ public static class PriseCrochet
         // Poisson libre : la chance dépend de sa rareté.
         EspecePoisson e = poisson.Espece;
         int niveau = e != null ? Niveau(e.rarete) : 0;
-        if (niveau >= 3 && chances.grosSeulementEpuises)
+        // Un crustacé ne mord pas à l'hameçon : impossible de l'épuiser, il se prend comme un poisson rare.
+        if (niveau >= 3 && chances.grosSeulementEpuises && mordeur != null)
         {
-            if (mordeur != null) mordeur.Fuir(true);
+            mordeur.Fuir(true);
             raison = $"Trop gros pour {outil} ! Prends-le à la canne.";
             return false;
         }

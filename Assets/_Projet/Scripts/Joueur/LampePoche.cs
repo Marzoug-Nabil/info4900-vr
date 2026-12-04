@@ -36,8 +36,6 @@ public class LampePoche : MonoBehaviour
     InputAction boutonGauche, boutonDroit;
     bool manuel, allumeeManuel, allumee;
 
-    public bool Allumee => allumee;
-
     public static void Installer()
     {
         if (FindAnyObjectByType<LampePoche>() != null) return;

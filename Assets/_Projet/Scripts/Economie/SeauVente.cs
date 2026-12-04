@@ -46,7 +46,7 @@ public class SeauVente : MonoBehaviour
         var poisson = autre.GetComponentInParent<Poisson>();
         if (poisson == null || poisson.EtatActuel == Poisson.Etat.Nage || enCours.Contains(poisson)) return;
 
-        if (poisson.transform.parent != null) // encore accroché (hameçon, flèche, main)
+        if (poisson.transform.parent != null || PrisePoisson.EstTenu(poisson)) // encore accroché (hameçon, flèche, main)
         {
             if (!arrivees.TryGetValue(poisson, out float arrivee))
             {
@@ -63,6 +63,7 @@ public class SeauVente : MonoBehaviour
     IEnumerator Vendre(Poisson poisson)
     {
         enCours.Add(poisson);
+        PrisePoisson.Desactiver(poisson); // la main le lâche
         int valeur = TablePrix.ValeurDe(poisson); // calculé avant que le poisson disparaisse
 
         poisson.transform.SetParent(null, true);

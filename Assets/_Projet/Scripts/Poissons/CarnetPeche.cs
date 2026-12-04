@@ -43,8 +43,6 @@ public class CarnetPeche : MonoBehaviour
     public bool ObjectifAtteint { get; private set; }
     public int ObjectifNombre => objectifNombre;
     public float ObjectifArgent => objectifArgent;
-    public float ObjectifPoidsKg => objectifPoidsKg;
-    public IEnumerable<Entree> Entrees => entrees.Values;
 
     // Progression vers l'objectif, de 0 à 1 (pour une barre dans l'interface).
     public float Progression

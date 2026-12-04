@@ -43,7 +43,6 @@ public class CrochetMain : MonoBehaviour
     readonly Collider[] trouves = new Collider[16];
 
     public Poisson PoissonPorte => porte != null && porte.transform.IsChildOf(transform) ? porte : null;
-    public float VitessePointe => vitessePointe;
     public Transform Pointe => pointe != null ? pointe : transform;
 
     void Awake()
@@ -118,14 +117,6 @@ public class CrochetMain : MonoBehaviour
     {
         Vibrer(0.2f, 0.05f);
         quandRate?.Invoke(raison);
-    }
-
-    // Lâche le poisson (il tombe et peut être ramassé).
-    public void Lacher()
-    {
-        Poisson p = PoissonPorte;
-        porte = null;
-        if (p != null) p.LibererPhysique();
     }
 
     void Vibrer(float force, float duree)

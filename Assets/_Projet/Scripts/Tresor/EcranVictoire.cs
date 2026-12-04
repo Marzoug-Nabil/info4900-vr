@@ -129,6 +129,7 @@ public class EcranVictoire : MonoBehaviour
 
     void Recommencer()
     {
+        enabled = false; // sinon Update remet la pause avant le chargement, et la nouvelle partie démarre figée
         Time.timeScale = 1f;
         ReinitialiserScene.Recharger();
     }

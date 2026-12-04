@@ -85,6 +85,12 @@ public class Poisson : MonoBehaviour
     public bool PeutEtreAttrape => EtatActuel == Etat.Nage && (espece == null || espece.attrapable);
     public GenerateurPoissons Generateur { get; set; }
 
+    // Performance : un poisson loin ou hors de vue est calculé une image sur « Cadence » (réglé par OptimiseurPoissons).
+    public int Cadence { get; set; } = 1;
+    public bool CalculeCetteImage => Cadence <= 1 || (Time.frameCount + decalageCadence) % Cadence == 0;
+    static int compteur;
+    int decalageCadence; // les poissons ne sont pas tous calculés à la même image
+
     Rigidbody rb;
     CapsuleCollider hitbox;
     PoissonComportement comportement;
@@ -101,6 +107,7 @@ public class Poisson : MonoBehaviour
 
     void Awake()
     {
+        decalageCadence = compteur++ & 1023;
         rendus = GetComponentsInChildren<Renderer>(true);
         materiauxOriginaux = new Material[rendus.Length][];
         for (int i = 0; i < rendus.Length; i++) materiauxOriginaux[i] = rendus[i].sharedMaterials;
@@ -262,6 +269,7 @@ public class Poisson : MonoBehaviour
     // Retire le poisson sans le compter (ex. réinitialisation du jeu).
     public void Retirer()
     {
+        PrisePoisson.Desactiver(this);
         // Décroche les objets plantés (flèches) pour qu'ils ne reviennent pas avec le poisson.
         foreach (Rigidbody enfant in GetComponentsInChildren<Rigidbody>())
             if (enfant != rb) enfant.transform.SetParent(null, true);

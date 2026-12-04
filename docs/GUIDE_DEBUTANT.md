@@ -37,7 +37,7 @@ git pull
 Ça récupère le travail des autres. Fais-le **avant** d'ouvrir Unity, ou après avoir sauvegardé dans Unity.
 
 ### Pendant
-- Ouvre **ta** scène : `Assets/_Dev/<TonNom>/<TonNom>_Test.unity`.
+- Ouvre **ta** scène de test dans `Assets/_Dev/<TonNom>/` (crée-la si elle n'existe pas : `<TonNom>_Test.unity`).
 - Travaille seulement dans **ton** dossier et dans **tes** prefabs (voir le tableau dans STRUCTURE.md).
 - Sauvegarde souvent dans Unity : **Ctrl+S**.
 

@@ -46,9 +46,6 @@ public class TablePrix : ScriptableObject
     public int Valeur(EspecePoisson espece, float poidsKg) =>
         Mathf.Max(1, Mathf.RoundToInt(PrixParKg(espece) * poidsKg));
 
-    /// <summary>Prix d'un poisson de cette espèce (sans bonus), pour le panneau des prix.</summary>
-    public static float PrixDeLEspece(EspecePoisson espece) => espece != null ? espece.prixParPoisson : 0f;
-
     /// <summary>Valeur de vente d'un poisson : le prix de son espèce (+ bonus si rare).</summary>
     public static int ValeurDe(Poisson poisson)
     {

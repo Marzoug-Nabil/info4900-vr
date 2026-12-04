@@ -45,7 +45,6 @@ public class Appat : MonoBehaviour
     public PoissonMordeur PoissonInteresse { get; private set; }
     // Peut-on encore accepter un poisson dans la course ?
     public bool PeutAccueillir => PoissonInteresse == null && candidats.Count < maxCandidats;
-    public int NombreCandidats => candidats.Count;
     public float Tension { get; private set; }
     public float VitesseMoulinet { get; private set; }
     public Vector3 DirectionTraction => PoissonInteresse != null ? PoissonInteresse.DirectionTraction : Vector3.zero;

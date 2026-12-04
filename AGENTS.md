@@ -15,8 +15,7 @@ Lis ce fichier en premier. Les détails sont dans les documents listés à la se
 
 | Scène | Fichier | Contenu |
 |---|---|---|
-| 1. Sur le bateau | `Assets/_Projet/Scenes/01_Bateau.unity` | Tutoriel (bouger, ramasser), pêche à la canne ou à l'arc jusqu'à un objectif de poissons. Un bateau arrive, prend les poissons et donne une combinaison de plongée. |
-| 2. Sous l'eau | `Assets/_Projet/Scenes/02_SousLeau.unity` | Attraper des poissons avec les mains, un filet ou un harpon. Victoire quand la quantité est atteinte. |
+| Tout le jeu | `Assets/_Projet/Scenes/01_Bateau.unity` | Tutoriel, pêche (canne, arc, crochet), vente des poissons, achat d'équipement, plongée et trésor au fond du trou bleu. |
 
 ### Jalons
 
@@ -80,14 +79,14 @@ Lis ce fichier en premier. Les détails sont dans les documents listés à la se
 ```
 Assets/
 ├── _Projet/            ← le jeu final
-│   ├── Scenes/         ← 01_Bateau, 02_SousLeau (Aaron seulement)
+│   ├── Scenes/         ← 01_Bateau (Aaron seulement)
 │   ├── Prefabs/<Catégorie>/
 │   ├── Scripts/        ← scripts du jeu (Objets/ = canne, arc, flèche)
 │   ├── Materials/  Models/  Audio/
-├── _Dev/<Nom>/         ← scène de test perso de chaque membre (<Nom>_Test.unity)
+├── _Dev/<Nom>/         ← outils d'éditeur de chaque membre (menus Outils → <Nom>)
 ├── ThirdParty/         ← assets externes (à privilégier pour les nouveaux packs)
 ├── Free medieval weapons/  ← pack Asset Store (modèles de l'arc et des flèches)
-└── Samples/, VRTemplateAssets/, XR/, XRI/, Settings/, TextMesh Pro/  ← template VR, ne pas modifier
+└── Samples/, XR/, XRI/, Settings/, TextMesh Pro/  ← template VR, ne pas modifier
 ```
 
 ### Code existant
@@ -96,26 +95,23 @@ Assets/
 |---|---|
 | `_Projet/Scripts/Objets/CanneAPeche.cs` | Canne : tige qui plie (aussi sous la tension de la ligne), lancer par le geste (élan arrière puis avant, ou coup franc vers l'avant, sans bouton, relance possible sans mouliner), ligne en corde simulée (Verlet), moulinet à tourner avec l'autre main, flotte si elle tombe à l'eau. Position neutre (début du jeu, ligne ramenée sans poisson, canne ramassée avec la ligne hors de l'eau) : flotteur remonté au bout, le premier coup vers l'avant lance. Seule une main compte : le support du râtelier ne lance pas la canne et ne peut pas attraper la manivelle |
 | `_Projet/Scripts/Objets/BoutonReinitialiser.cs` | Bouton rouge à côté du râtelier (01_Bateau) : remet canne, arc, flèches et crochet à leur place de départ (objet tenu lâché, retour dans son support, ligne rentrée). Placé par **Outils → Noah → Bouton de réinitialisation des objets (01_Bateau)** (`_Dev/Noah/Editor/BoutonReinitialiserNoah.cs`, captures dans `Logs/Bouton`) |
-| `_Dev/Noah/Editor/TesterCanneNoah.cs` | Menu **Outils → Noah → Tester la canne et le bouton de réinitialisation** (ou `-executeMethod TesterCanneNoah.LancerCLI`) : canne au neutre au début, premier coup vers l'avant qui lance, bouton, ligne restée sur le pont ; rapport dans `Logs/TestCanne` |
-| `_Dev/Noah/Editor/TesterPoissonsNoah.cs` | Menu **Outils → Noah → Tester la quantité de poissons** (ou `-executeMethod TesterPoissonsNoah.LancerCLI`) : poissons par zone, répartition en profondeur, au moins 8 poissons attrapables à portée au point de pêche ; rapport dans `Logs/TestPoissons` |
 | `_Dev/Noah/Editor/PoissonsProfondsNoah.cs` + `_Projet/Shaders/Lueur.shader` | Menu **Outils → Noah → Poissons des grands fonds (crabe doré, baudroie lumineuse)** : espèce `Espece_CrabeDore` (100 $, prefab `Poisson_CrabeDore` aux matériaux dorés), lueur qui pulse au bout de l'antenne de la baudroie (accrochée à l'os de l'antenne). À lancer avant *Intégrer les poissons* ; captures dans `Logs/PoissonsProfonds` |
 | `_Dev/Noah/Editor/ArgentCaisseNoah.cs` | Menu **Outils → Noah → Argent au-dessus de la caisse (01_Bateau)** : montant du portefeuille (`AffichageArgent`) au-dessus de la caisse de dépôt. L'argent est aussi affiché en haut du menu pause (`MenuPause`) |
-| `_Projet/Scripts/Tresor/` | Trésor caché : `CleTresor` (clé à 2000 $ sur sa caisse comme la bouteille ; achetée, elle va sur la hanche droite comme le filet), `Tresor` (coffre au fond du trou bleu, ~84 m : lumière, halo, étincelles et son généré qui augmentent quand on approche ; la clé dans la serrure l'ouvre), `EcranVictoire` (tout blanc, « Félicitations, vous avez trouvé le trésor ! », bouton Recommencer), `BoussoleTresor` (montre : temps plus petit en haut, flèche et distance vers le trésor) |
-| `_Dev/Noah/Editor/CreerTresorNoah.cs` | Menus **Outils → Noah → Trésor caché : importer les modèles** (Blender `Modeles_Blender/` → `_Projet/Models/Tresor/`, matériaux URP) et **… : installer dans 01_Bateau**, **… : placer le coffre dans le trou bleu**, **… : affiche du coffre et flèche de la montre**, **… : jouer l'ouverture du coffre** (`MontrerTresorNoah`, sans clé ni casque) (prefabs `_Projet/Prefabs/Tresor/`, nouveau modèle de la montre dans `MontrePlongee.prefab`, ancien visuel désactivé). Test : **Outils → Noah → Tester le trésor caché** (`TesterTresorNoah`, rapport et captures dans `Logs/TestTresor`) |
+| `_Projet/Scripts/Tresor/` | Trésor caché : `CleTresor` (clé à 2000 $ sur sa caisse comme la bouteille ; achetée, elle s'attache toute seule sur la hanche droite, comme le filet à gauche), `Tresor` (coffre au fond du trou bleu, ~84 m : lumière, halo, étincelles et son généré qui augmentent quand on approche ; la clé dans la serrure l'ouvre), `EcranVictoire` (tout blanc, « Félicitations, vous avez trouvé le trésor ! », bouton Recommencer), `BoussoleTresor` (montre : temps plus petit en haut, flèche et distance vers le trésor) |
+| `_Dev/Noah/Editor/CreerTresorNoah.cs` | Menus **Outils → Noah → Trésor caché : importer les modèles** (Blender `Modeles_Blender/` → `_Projet/Models/Tresor/`, matériaux URP) et **… : installer dans 01_Bateau**, **… : placer le coffre dans le trou bleu**, **… : affiche du coffre et flèche de la montre**, **… : jouer l'ouverture du coffre** (`MontrerTresorNoah`, sans clé ni casque) (prefabs `_Projet/Prefabs/Tresor/`, nouveau modèle de la montre dans `MontrePlongee.prefab`, ancien visuel désactivé). |
 | `Modeles_Blender/` (hors de Assets) | Source Blender du coffre, de la clé et de la montre (`Coffre_Cle_Montre.blend`) et leurs FBX |
 | `_Projet/Scripts/Objets/Arc.cs` | Arc : encoche, tension de la corde, tir |
 | `_Projet/Scripts/Objets/Fleche.cs` | Flèche à corde : vol, se plante dans les surfaces (et suit ce qu'elle a touché), continue 5-7 m sous l'eau puis coule (~2,4 m/s) ; harponne les poissons (règles de `PriseCrochet`, poisson qui pend à la pointe, raté = elle le traverse) ; reliée par une corde à la main qui a tiré. Grip fermé + coup sec vers soi : elle revient (queue en premier) et on la rattrape en gardant le grip fermé, sinon elle pend sous la main |
+| `_Projet/Scripts/Poissons/PrisePoisson.cs` | Poisson attrapé (canne, flèche, crochet) : on le décroche avec la main (grip) pour le ranger dans le filet à la taille. Ajouté tout seul au poisson attrapé |
 | `_Projet/Scripts/Poissons/PriseCrochet.cs` | Règles communes du crochet à main (`CrochetMain`) et de la flèche : chance selon la rareté, poisson épuisé au bout de la ligne, poisson qui pend par la bouche |
 | `_Dev/Noah/Editor/AmenagerBateauNoah.cs` | Menu **Outils → Noah → Affiches et téléportation du dépôt (01_Bateau)** : tableau des prix et tutoriel deux fois plus grands, affiche de la bouteille d'oxygène (vraies valeurs lues dans la scène), `DestinationDepot` 20 % plus près de la caisse. Relançable ; captures dans `Logs/AmenagerBateau` |
-| `_Dev/Noah/Editor/CreerFondMarinNoah.cs` | Menu **Outils → Noah → Créer le fond marin (01_Bateau)** : remplace le fond d'Aaron (désactivé : `FondMarin_Aaron`) par des niveaux à la Subnautica : centre ~9 m, anneau ~20 m, grands plateaux ~42 m, gouffre ~110 m (canyons, trou bleu, au large) ; tunnels, arches, piliers en champignon ; ~6 400 éléments de décor posés par lancer de rayons et vérifiés ; îles prolongées, rochers du large, brume, murs de nage jusqu'au fond ; assombrissement de la plongée au plus fort à 45 m. Relance ensuite *Intégrer les poissons*. Rapport et captures dans `Logs/FondMarin` |
+| `_Dev/Noah/Editor/CreerFondMarinNoah.cs` | Menu **Outils → Noah → Créer le fond marin (01_Bateau)** : crée le fond en niveaux à la Subnautica : centre ~9 m, anneau ~20 m, grands plateaux ~42 m, gouffre ~110 m (canyons, trou bleu, au large) ; tunnels, arches, piliers en champignon ; ~6 400 éléments de décor posés par lancer de rayons et vérifiés ; îles prolongées, rochers du large, brume, murs de nage jusqu'au fond ; assombrissement de la plongée au plus fort à 45 m. Relance ensuite *Intégrer les poissons*. Rapport et captures dans `Logs/FondMarin` |
 | `_Dev/Noah/Blender/CreerFondMarin_Modeles.py` | Script Blender des 25 modèles du décor marin (+ versions simplifiées `_Loin`), des tunnels, arches et rochers du large : `_Projet/Models/FondMarin/FondMarin_Modeles.fbx`. Couleurs de sommet : ombrage (RVB) et ondulation (A) |
 | `_Projet/Scripts/Decor/DecorInstancie.cs` + `_Projet/Shaders/FondMarin*.shader` | Rendu du décor marin : seulement ce qui est proche et devant la caméra, version simplifiée au-delà de 9 m ; `facteurDistance` pour alléger. Shaders légers avec caustiques, brouillard et stéréo |
-| `_Dev/Noah/Editor/TesterMainsNoah.cs` | Menu **Outils → Noah → Tester l'option droitier - gaucher** : propulseur et montre sur des poignets opposés, qui changent avec l'option |
-| `_Dev/Noah/Editor/TesterFlecheNoah.cs` | Menu **Outils → Noah → Tester la flèche sur les poissons** (ou `-executeMethod TesterFlecheNoah.LancerCLI`) : profondeur atteinte, poisson harponné qui pend, poisson raté traversé ; rapport dans `Logs/TestFleche` |
 | `_Projet/Scripts/Objets/ViseurArc.cs` | Viseur de l'arc (ajouté tout seul par `Arc`) : trajectoire prédite pendant la tension, cercle au point d'impact (surface de l'eau ou objet), suite du trajet sous l'eau |
 | `_Projet/Scripts/Objets/CordeSimulee.cs` | Corde simulée réutilisable (Verlet) : utilisée par la flèche, même méthode que la ligne de la canne |
 | `_Projet/Scripts/Objets/PropulseurPoignet.cs` | Propulseur de poignet (gauche avec le bouton X pour un droitier, droit avec le bouton A pour un gaucher : `Lateralite`) : dans l'eau, bouton gardé = jet à 2,7 m/s (4,05 m/s une fois la bouteille d'oxygène achetée) vers où pointe la main, bulles, son généré par le code. Prefab généré par *Outils → Noah → Créer propulseur de poignet* |
-| `_Projet/Scripts/Eau/NageFluide.cs` | Nage avec élan (01_Bateau et scène démo) : flottaison en surface et quasi neutre en profondeur, on avance à l'opposé du geste (aussi avec un objet dans la main), vitesse des manettes donnée par le casque. Voir `docs/NAGE_FLUIDE.md` |
+| `_Projet/Scripts/Eau/NageFluide.cs` | Nage avec élan (01_Bateau) : flottaison en surface et quasi neutre en profondeur, on avance à l'opposé du geste (aussi avec un objet dans la main), vitesse des manettes donnée par le casque. Voir `docs/NAGE_FLUIDE.md` |
 | `_Projet/Scripts/Haptique.cs` | Vibration des manettes |
 | `_Projet/Scripts/Joueur/Lateralite.cs` | Option « Main » du menu pause (Droitier, Gaucher) : droitier = propulseur au poignet gauche et montre au poignet droit, gaucher = inversé. Ajoutée toute seule au XR Origin |
 | `_Projet/Scripts/Joueur/LampePoche.cs` | Lampe de plongée au poignet de la montre, donnée avec la bouteille : s'allume seule sous 5 m, bouton B/Y. Vraie lumière URP (poissons, bateau) + variables globales `_Lampe*` pour les shaders du fond. Installée par `MontrePlongee` |
@@ -131,10 +127,7 @@ Assets/
 | `_Projet/Scripts/Joueur/Surbrillance.cs` + `_Projet/Shaders/Aura.shader` | Aura lumineuse sur l'objet visé par une main (matériau `_Projet/Materials/Aura.mat`) |
 | `_Dev/Noah/Editor/CreerMains.cs` | Menus **Outils → Noah** : *Ajouter les mains virtuelles* (installe les mains dans le XR Origin et crée le prefab `_Projet/Prefabs/Joueur/XR Origin Mains`) et *Afficher les mains sur l'objet sélectionné* (aperçu des poses) |
 | `_Dev/Noah/Editor/CreerObjetsNoah.cs` | Menu **Outils → Noah** : regénère les prefabs `CanneAPeche`, `Arc` et `Fleche`, et les place debout contre le mur de la scène (objet `Mur` ou `Cube`) avec 10 flèches. *Brancher la canne aux poissons (prefab existant)* ajoute `LiaisonCannePoissons` sans regénérer |
-| `_Dev/Noah/Editor/VerifierSceneBateau.cs` | Menus **Outils → Noah → Vérifier la scène…** (ou ligne de commande `-executeMethod VerifierSceneBateau.LancerCLI`) : teste téléportation, eau, poissons, canne, mains et sons en mode Play, rapport et captures dans `Logs/` |
-| `_Dev/Noah/Editor/CreerSceneDemoNoah.cs` | Menu **Outils → Noah → Créer la scène démo** : copie `01_Bateau` dans `Noah_Test` et y applique les correctifs (eau, canne, mains), la marche au joystick, la caméra à la vraie hauteur du joueur, un bateau réduit qui flotte (`_Dev/Noah/FlottementDemo.cs`), l'eau lointaine trouée et les poissons autour de la coque (`_Dev/Noah/PoissonsHorsCoque.cs`) |
-| `_Projet/Scripts/Joueur/ReinitialiserScene.cs` | Bouton Menu (☰) de la manette gauche gardé 0,6 s (ou R au clavier) : recharge la scène. Ajouté tout seul dans `Noah_Test` |
-| `_Projet/Scripts/Joueur/HauteurCamera.cs` | Sur le XR Origin : monte la caméra de `hauteurEnPlus` mètres (réappliqué même en mode Floor) |
+| `_Projet/Scripts/Joueur/ReinitialiserScene.cs` | Recommence le jeu (recharge la scène, argent et achats à zéro) : utilisé par le menu pause et l'écran de victoire |
 | `_Projet/Models/Objets/` | Modèles Blender de la canne (`Canne_Modele.fbx` : manche, moulinet, manivelle, anneaux, repères) et du flotteur, textures bois |
 
 > Les prefabs `CanneAPeche`, `Arc`, `Fleche` et `PropulseurPoignet` sont **générés** par le menu *Outils → Noah*. Pour les modifier, change `CreerObjetsNoah.cs`, pas le prefab : sinon le prochain lancement du menu écrase tes changements.
@@ -143,7 +136,7 @@ Assets/
 
 ## 4. Façon de travailler
 
-1. Chacun travaille dans **sa scène de test** : `Assets/_Dev/<Nom>/<Nom>_Test.unity`.
+1. Chacun teste dans **sa propre scène**, créée dans `Assets/_Dev/<Nom>/` (les anciennes scènes de test sont sur la branche `main`).
 2. Ce qui marche devient un **prefab** dans `Assets/_Projet/Prefabs/<Catégorie>/`.
 3. **Seul Aaron modifie les vraies scènes**, en y plaçant les prefabs.
 4. Si tu modifies `ProjectSettings/` (tags, layers, physique) ou `Packages/` (ajout d'un package), **préviens le groupe**.
@@ -202,7 +195,7 @@ git pull
 - **Ne pas écrire à la main les fichiers `.unity`, `.prefab` ou `.asset`**, sauf pour un changement trivial. Pour créer ou modifier des objets, écrire un **script d'éditeur** (dans un dossier `Editor/`) que l'utilisateur lance depuis un menu Unity. Exemple : `_Dev/Noah/Editor/CreerObjetsNoah.cs`.
 - **Ne pas déplacer, renommer ou supprimer un fichier de `Assets/` sans son `.meta`.**
 - Rester dans le dossier du membre qui demande. Ne pas toucher aux dossiers des autres ni aux vraies scènes, sauf si c'est demandé explicitement.
-- Ne pas modifier le template VR (`Samples/`, `VRTemplateAssets/`, `XR/`, `XRI/`), ni la version de Unity ou des packages, sans accord du groupe.
+- Ne pas modifier le template VR (`Samples/`, `XR/`, `XRI/`), ni la version de Unity ou des packages, sans accord du groupe.
 - Le code doit compiler pour **Android / Quest 3**. Penser à la performance : peu de polygones, pas de traitement lourd dans `Update`.
 - **Ne pas faire de commit ni de push sans que l'utilisateur le demande.**
 - Après une contribution importante, rappeler à l'utilisateur de l'ajouter dans `docs/AI_USAGE.md` (exigence du cours).

@@ -21,10 +21,6 @@ public class CrustaceComportement : MonoBehaviour
     [SerializeField] bool collerAuVraiSol = true; // nouveau nom : l'ancien réglage « suivreLeSol » (décoché partout) est ignoré
     [SerializeField] LayerMask calquesSol = ~0;
 
-    [Header("Casier")]
-    [Tooltip("Distance à laquelle il sent l'appât d'un casier (m)")]
-    [SerializeField] float rayonCasier = 4f;
-
     [Header("Pas sans animation (modèles sans Animator)")]
     [Tooltip("Le modèle 3D (enfant). Il se dandine en marchant s'il n'y a pas d'animation.")]
     [SerializeField] Transform modele;
@@ -45,14 +41,11 @@ public class CrustaceComportement : MonoBehaviour
     Vector3 cible;
     float vitesse;
     float minuteurPause;
-    float prochaineRecherche;
-    Casier casierVise;
     bool enMarche;
     Vector3 positionModele;
     Quaternion rotationModele;
     float phasePas;
-
-    public bool VersUnCasier => casierVise != null;
+    float tempsCumule, prochainSol, hauteurSol;
 
     void Awake()
     {
@@ -69,7 +62,6 @@ public class CrustaceComportement : MonoBehaviour
     public void Initialiser(ZoneNage nouvelleZone)
     {
         zone = nouvelleZone;
-        casierVise = null;
         minuteurPause = Random.Range(0f, pause.y);
         if (zone == null) return;
 
@@ -87,14 +79,10 @@ public class CrustaceComportement : MonoBehaviour
     void Update()
     {
         if (zone == null) return;
-        float dt = Time.deltaTime;
-
-        ChercherCasier();
-        if (casierVise != null)
-        {
-            if (!casierVise.Accepte) casierVise = null;
-            else { cible = casierVise.Entree; minuteurPause = 0f; }
-        }
+        tempsCumule += Time.deltaTime;
+        if (!poisson.CalculeCetteImage) return; // loin ou hors de vue
+        float dt = tempsCumule;
+        tempsCumule = 0f;
 
         if (minuteurPause > 0f)
         {
@@ -109,12 +97,6 @@ public class CrustaceComportement : MonoBehaviour
 
         if (vers.magnitude < 0.08f)
         {
-            if (casierVise != null)
-            {
-                Casier c = casierVise;
-                casierVise = null;
-                if (c.Capturer(poisson)) return; // il est dans le casier
-            }
             minuteurPause = Random.Range(pause.x, pause.y);
             NouvelleCible();
             Animer(false);
@@ -135,21 +117,16 @@ public class CrustaceComportement : MonoBehaviour
         {
             pos += dir * (vitesse * dt);
             pos = zone.LimiterXZ(pos);
-            pos.y = Fond(pos, false, 0.25f);
+            // Le sol est cherché 8 fois par seconde (le rayon est le calcul le plus cher) ; entre deux, il y glisse.
+            if (Time.time >= prochainSol)
+            {
+                prochainSol = Time.time + 0.12f;
+                hauteurSol = Fond(pos, false, 0.6f);
+            }
+            pos.y = Mathf.Lerp(pos.y, hauteurSol, 1f - Mathf.Exp(-12f * dt));
             transform.position = pos;
         }
         Animer(true);
-    }
-
-    void ChercherCasier()
-    {
-        if (casierVise != null || Time.time < prochaineRecherche) return;
-        prochaineRecherche = Time.time + 1f;
-
-        EspecePoisson e = poisson.Espece;
-        float appetit = e != null ? e.appetit : 0.5f;
-        Casier c = Casier.ChercherProche(transform.position, rayonCasier);
-        if (c != null && Random.value < appetit) casierVise = c;
     }
 
     void NouvelleCible()
@@ -248,9 +225,4 @@ public class CrustaceComportement : MonoBehaviour
     }
 
     void OnEnable() => enMarche = !enMarche; // force la mise à jour de l'animation au prochain Animer()
-
-    void OnDisable()
-    {
-        casierVise = null;
-    }
 }

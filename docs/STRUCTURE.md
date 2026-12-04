@@ -6,8 +6,7 @@
 Assets/
 ├── _Projet/                         ← le jeu final
 │   ├── Scenes/
-│   │   ├── 01_Bateau.unity          ← scène 1 : pêche sur le bateau
-│   │   └── 02_SousLeau.unity        ← scène 2 : sous l'eau
+│   │   └── 01_Bateau.unity          ← tout le jeu, de la surface au fond
 │   ├── Prefabs/
 │   │   ├── Eau/                     ← Issa
 │   │   ├── Bateau/                  ← Aaron
@@ -19,23 +18,18 @@ Assets/
 │   ├── Models/
 │   └── Audio/
 │
-├── _Dev/                            ← zone de test perso (pas dans le jeu final)
-│   ├── Issa/     Issa_Test.unity
-│   ├── Aaron/    Aaron_Test.unity
-│   ├── Noah/     Noah_Test.unity
-│   ├── Nabil/    Nabil_Test.unity
-│   └── Ayoube/   Ayoube_Test.unity
+├── _Dev/<Nom>/Editor/               ← outils d'éditeur de chaque membre (pas dans le jeu final)
 │
 └── ThirdParty/                      ← assets externes (Asset Store, modèles téléchargés)
 ```
 
-Les autres dossiers (`Samples`, `VRTemplateAssets`, `XR`, `XRI`, `TextMesh Pro`, `Settings`) viennent du template VR. **On n'y touche pas.**
+Les autres dossiers (`Samples`, `XR`, `XRI`, `TextMesh Pro`, `Settings`) viennent du template VR. **On n'y touche pas.**
 
 ## Principe
 
-1. Chacun travaille dans **sa scène de test** (`_Dev/<nom>/`).
+1. Chacun teste dans **sa propre scène**, créée dans `_Dev/<nom>/`.
 2. Ce qui est prêt devient un **prefab** dans `_Projet/Prefabs/<catégorie>/`.
-3. **Aaron** place les prefabs dans les vraies scènes (`01_Bateau`, `02_SousLeau`).
+3. **Aaron** place les prefabs dans la vraie scène (`01_Bateau`).
 
 > Seul Aaron modifie les vraies scènes. Pour y changer quelque chose, modifiez le prefab ou demandez-lui.
 

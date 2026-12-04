@@ -87,8 +87,6 @@ namespace NaughtyWaterBuoyancy
         private ColorAdjustments colorAdjustmentsComponent;
 
         public bool IsUnderwater => isUnderwater;
-        public float CurrentDepth => currentDepth;
-        public float CurrentDepthFactor => currentDepthFactor;
 
         private void OnEnable()
         {

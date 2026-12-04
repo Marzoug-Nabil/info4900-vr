@@ -49,9 +49,6 @@ public class ZoneNage : MonoBehaviour
     // Hauteur d'eau de la zone (de la surface au bas de la boîte), en mètres.
     public float Profondeur => Mathf.Max(0.1f, SurfaceY - Boite.min.y);
 
-    // Vrai si la zone a trouvé le fond marin au début du jeu.
-    public bool FondMesure => hauteursFond != null;
-
     void Awake()
     {
         if (profondeurAuto) MesurerFond();
